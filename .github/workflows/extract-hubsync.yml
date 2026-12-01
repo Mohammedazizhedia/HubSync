@@ -69,6 +69,15 @@ jobs:
             --exclude='*.keystore' \
             --exclude='*.jks'
 
+          # The importer itself is preserved by rsync, but copy the CI workflow
+          # from the imported source so persistent Release signing can be enabled.
+          CI_SOURCE=$(find "$ROOT/.github/workflows" -maxdepth 1 -type f \
+            -name 'hubsync-ci.yml' -print -quit)
+          if [ -n "$CI_SOURCE" ]; then
+            mkdir -p "$GITHUB_WORKSPACE/.github/workflows"
+            cp "$CI_SOURCE" "$GITHUB_WORKSPACE/.github/workflows/hubsync-ci.yml"
+          fi
+
       - name: Verify project structure
         shell: bash
         run: |
