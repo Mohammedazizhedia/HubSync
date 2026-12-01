@@ -18,48 +18,46 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Locate and validate ZIP
+      - name: Locate ZIP
         shell: bash
         run: |
-          echo "Repository files:"
-          ls -la
-
           ZIP=$(find . -maxdepth 4 -type f \
             -iname 'HubSync-New-Repository.zip' \
             -print -quit)
 
           if [ -z "$ZIP" ]; then
-            echo "::error::HubSync-New-Repository.zip was not uploaded."
-            echo "Upload the ZIP to the repository root."
+            echo "::error::HubSync ZIP not found"
             exit 1
           fi
 
-          echo "Found: $ZIP"
+          echo "ZIP=$GITHUB_WORKSPACE/$ZIP" >> "$GITHUB_ENV"
+
+      - name: Validate ZIP
+        run: |
           file "$ZIP"
           unzip -t "$ZIP"
 
-          echo "ZIP_PATH=$ZIP" >> "$GITHUB_ENV"
-
-      - name: Extract project
+      - name: Extract outside repository
         shell: bash
         run: |
-          mkdir extracted
-          unzip -q "$ZIP_PATH" -d extracted
+          mkdir -p /tmp/hubsync-source
+          unzip -q "$ZIP" -d /tmp/hubsync-source
 
-          SETTINGS=$(find extracted -type f \
+          SETTINGS=$(find /tmp/hubsync-source -type f \
             \( -name settings.gradle.kts -o -name settings.gradle \) \
             -print -quit)
 
           if [ -z "$SETTINGS" ]; then
-            echo "::error::Gradle settings file not found."
+            echo "::error::Gradle settings not found"
             exit 1
           fi
 
           ROOT=$(dirname "$SETTINGS")
           echo "Project root: $ROOT"
 
-          rsync -a "$ROOT/" ./ \
+          rsync -a "$ROOT/" "$GITHUB_WORKSPACE/" \
             --exclude='.git/' \
+            --exclude='.github/' \
             --exclude='.gradle/' \
             --exclude='**/.gradle/' \
             --exclude='**/build/' \
@@ -68,9 +66,20 @@ jobs:
             --exclude='*.apk' \
             --exclude='*.aab' \
             --exclude='local.properties' \
-            --exclude='HubSync-New-Repository.zip'
+            --exclude='*.keystore' \
+            --exclude='*.jks'
 
-      - name: Commit extracted project
+      - name: Verify project structure
+        shell: bash
+        run: |
+          test -f settings.gradle.kts -o -f settings.gradle
+          test -f gradlew
+          test -d androidApp
+
+          echo "HubSync project imported successfully."
+          find . -maxdepth 2 -type f | sort | head -100
+
+      - name: Commit project
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -78,5 +87,11 @@ jobs:
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
-          git commit -m "Import HubSync project" || exit 0
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git commit -m "Import HubSync project"
           git push
