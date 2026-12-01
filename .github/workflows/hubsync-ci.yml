@@ -14,6 +14,11 @@ jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -31,16 +36,48 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x ./gradlew
 
+      - name: Prepare persistent release signing
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hubsync-release.jks"
+            test -s "$RUNNER_TEMP/hubsync-release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/hubsync-release.jks" >> "$GITHUB_ENV"
+            keytool -list -keystore "$RUNNER_TEMP/hubsync-release.jks" \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" >/dev/null
+            echo "SIGNING_CONFIGURED=true" >> "$GITHUB_ENV"
+          else
+            if [ -n "$KEYSTORE_BASE64$KEYSTORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]; then
+              echo "::error::Some release-signing secrets are missing. Required: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD."
+              exit 1
+            fi
+            echo "SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
+            echo "Signing secrets are not configured in this repository; only Debug APK will be built."
+          fi
+
       - name: Build Debug APK
         run: ./gradlew :androidApp:assembleDebug
+
+      - name: Build signed Release APK
+        if: ${{ env.SIGNING_CONFIGURED == 'true' }}
+        run: ./gradlew :androidApp:assembleRelease
 
       - name: Run Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest
 
-      - name: Upload APK
+      - name: Upload Debug APK (not for update installs)
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: HubSync-Debug-APK
           path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload persistent-signed Release APK
+        if: success() && env.SIGNING_CONFIGURED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HubSync-Release-APK
+          path: androidApp/build/outputs/apk/release/*.apk
           if-no-files-found: error
