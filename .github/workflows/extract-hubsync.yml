@@ -10,44 +10,70 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Download source ZIP
+      - name: Validate ZIP
+        shell: bash
         run: |
-          curl -L \
-            "https://drive.google.com/uc?export=download&id=1UZkWg9iCQ-8_jdRa-Y_PUEZAGpoNFXy5" \
-            -o hubsource.zip
+          ZIP="source/HubSync-New-Repository.zip"
 
-      - name: Extract project
-        run: |
-          mkdir extracted
-          unzip -q hubsource.zip -d extracted
-
-          SOURCE=$(find extracted -name settings.gradle.kts \
-            -o -name settings.gradle | head -n 1)
-
-          if [ -z "$SOURCE" ]; then
-            echo "Gradle settings file not found"
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::ZIP not found at $ZIP"
             exit 1
           fi
 
-          ROOT=$(dirname "$SOURCE")
+          file "$ZIP"
+          unzip -t "$ZIP"
+
+      - name: Extract project
+        shell: bash
+        run: |
+          mkdir extracted
+          unzip -q source/HubSync-New-Repository.zip -d extracted
+
+          SETTINGS=$(find extracted -type f \
+            \( -name settings.gradle.kts -o -name settings.gradle \) \
+            -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::Gradle settings file not found"
+            find extracted -maxdepth 3 -type f | head -100
+            exit 1
+          fi
+
+          ROOT=$(dirname "$SETTINGS")
+
+          echo "Project root: $ROOT"
 
           rsync -a "$ROOT/" ./ \
             --exclude='.git/' \
-            --exclude='.github/workflows/extract-hubsync.yml' \
-            --exclude='build/' \
-            --exclude='.gradle/'
+            --exclude='.github/' \
+            --exclude='.gradle/' \
+            --exclude='**/.gradle/' \
+            --exclude='**/build/' \
+            --exclude='**/.idea/' \
+            --exclude='**/.kotlin/' \
+            --exclude='*.apk' \
+            --exclude='*.aab' \
+            --exclude='local.properties'
 
-      - name: Commit extracted project
+      - name: Commit project
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
-          git commit -m "Extract HubSync project into repository" || true
+          git commit -m "Import HubSync project" || {
+            echo "No changes to commit"
+            exit 0
+          }
+
           git push
