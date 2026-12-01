@@ -1,0 +1,53 @@
+
+name: Extract HubSync Project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download source ZIP
+        run: |
+          curl -L \
+            "https://drive.google.com/uc?export=download&id=1UZkWg9iCQ-8_jdRa-Y_PUEZAGpoNFXy5" \
+            -o hubsource.zip
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q hubsource.zip -d extracted
+
+          SOURCE=$(find extracted -name settings.gradle.kts \
+            -o -name settings.gradle | head -n 1)
+
+          if [ -z "$SOURCE" ]; then
+            echo "Gradle settings file not found"
+            exit 1
+          fi
+
+          ROOT=$(dirname "$SOURCE")
+
+          rsync -a "$ROOT/" ./ \
+            --exclude='.git/' \
+            --exclude='.github/workflows/extract-hubsync.yml' \
+            --exclude='build/' \
+            --exclude='.gradle/'
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+          git commit -m "Extract HubSync project into repository" || true
+          git push
