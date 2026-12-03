@@ -75,6 +75,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
     // حد أقصى لحماية الذاكرة إذا علّق النظام في إتاحة الحافظة.
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
+    // Snapshot currently being processed (or reserved as the next queued request).
+    // Tracking it prevents the listener and polling fallback from enqueueing the same
+    // clipboard edge twice while the first request has not yet updated lastClipTs.
+    private var activeSnapshot: ClipSnap? = null
     private val pending = ArrayDeque<CaptureReq>()
     private val maxPendingCaptures = 64
 
@@ -172,7 +176,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private fun pollClipboard() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (!pm.isInteractive || isLockedNow()) return
-        if (!ShelfBehavior.autoCapture || captureBusy) return
+        if (!ShelfBehavior.autoCapture) return
         val ignoring = System.currentTimeMillis() < maxOf(ignoreClipUntil, HistoryRepository.ignoreClipUntil)
         val snap = readClipSnap()
         if (snap == null) {
@@ -188,7 +192,14 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         DiagLog.d("poll", "new clip ts=${snap.ts}")
-        processSnap(snap, CaptureReq(false, false, false, 0), lastClipTs, lastCaptured, 0, true)
+        requestCapture(
+            manual = false,
+            passive = true,
+            expectChange = false,
+            maxAttempts = 0,
+            snapshot = snap,
+            sourcePkg = sourceAt(snap.ts.takeIf { it > 0L } ?: System.currentTimeMillis())
+        )
     }
 
     // ---------- تمييز التطبيقات ----------
@@ -326,16 +337,23 @@ class ClipboardAccessibilityService : AccessibilityService() {
                 DiagLog.d("svc", "auto capture is off")
                 return@OnPrimaryClipChangedListener
             }
-            // استخدم ختم وقت النسخة نفسها، لا وقت وصول callback؛ قد يكون المستخدم انتقل لتطبيق آخر بالفعل.
-            val clipTs = readClipSnap()?.ts ?: 0L
+            // Read immediately at the clipboard callback edge and enqueue that immutable
+            // snapshot. Never process it outside the queue: rapid callbacks must stay ordered.
+            val edgeSnapshot = readClipSnap()
+            val clipTs = edgeSnapshot?.ts ?: 0L
             val pkg = sourceAt(clipTs.takeIf { it > 0L } ?: System.currentTimeMillis())
             if (!PrivacyPolicy.allowsCapture(pkg)) {
                 dbg(tr("الالتقاط متوقف", "Capture blocked") + " [" + (pkg ?: "?") + "]")
                 return@OnPrimaryClipChangedListener
             }
-            if (!readDirect()) {
-                requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
-            }
+            requestCapture(
+                manual = false,
+                passive = false,
+                expectChange = false,
+                maxAttempts = if (edgeSnapshot == null || (!edgeSnapshot.skipped && edgeSnapshot.uri == null && edgeSnapshot.text.isNullOrBlank())) 2 else 0,
+                snapshot = edgeSnapshot,
+                sourcePkg = pkg
+            )
         }
         clipListener = l
         clipboardManager.addPrimaryClipChangedListener(l)
@@ -384,13 +402,6 @@ class ClipboardAccessibilityService : AccessibilityService() {
         } catch (e: Exception) {
             null
         }
-    }
-
-    private fun readDirect(): Boolean {
-        val snap = readClipSnap() ?: return false
-        if (!snap.skipped && snap.uri == null && snap.text.isNullOrBlank()) return false
-        processSnap(snap, CaptureReq(false, false, false, 0), lastClipTs, lastCaptured, 0, true)
-        return true
     }
 
     /**
@@ -523,33 +534,59 @@ class ClipboardAccessibilityService : AccessibilityService() {
 
     // ---------- الالتقاط بالتركيز (بطابور) ----------
 
-    private fun requestCapture(manual: Boolean, passive: Boolean, expectChange: Boolean, maxAttempts: Int) {
+    private fun requestCapture(
+        manual: Boolean,
+        passive: Boolean,
+        expectChange: Boolean,
+        maxAttempts: Int,
+        snapshot: ClipSnap? = null,
+        sourcePkg: String? = null
+    ) {
         if (!manual && !ShelfBehavior.autoCapture) {
             DiagLog.d("svc", "auto capture is off")
             return
         }
         // بلاش نسرق التركيز لو الالتقاط ممنوع؛ استخدم ختم الحافظة الفعلي إن أمكن، لا وقت وصول الطلب.
-        val clipTs = if (!manual) readClipSnap()?.ts ?: 0L else 0L
+        val initialSnapshot = snapshot ?: if (!manual) readClipSnap() else null
+        val clipTs = initialSnapshot?.ts ?: 0L
         val sourceTime = clipTs.takeIf { it > 0L } ?: System.currentTimeMillis()
-        if (!manual && !PrivacyPolicy.allowsCapture(sourceAt(sourceTime))) {
+        val resolvedSource = sourcePkg ?: sourceAt(sourceTime)
+        if (!manual && !PrivacyPolicy.allowsCapture(resolvedSource)) {
             DiagLog.d("svc", "capture skipped by privacy before focus")
             return
         }
         // Snapshot the clipboard now, before a later rapid copy can overwrite it.
         // If Android blocks this read, keep a queued focus-capture request as fallback.
-        val snap = readClipSnap()?.takeIf { it.skipped || it.uri != null || !it.text.isNullOrBlank() }
-        val snapPkg = snap?.let { sourceAt(it.ts.takeIf { ts -> ts > 0L } ?: System.currentTimeMillis()) }
+        val snap = initialSnapshot?.takeIf { it.skipped || it.uri != null || !it.text.isNullOrBlank() }
+        val snapPkg = sourcePkg ?: snap?.let { sourceAt(it.ts.takeIf { ts -> ts > 0L } ?: System.currentTimeMillis()) }
         val req = CaptureReq(manual, passive, expectChange, maxAttempts, snap, snapPkg)
-        if (captureBusy) {
-            if (pending.size < maxPendingCaptures) pending.addLast(req)
-            else DiagLog.d("svc", "capture queue full; request dropped")
+        if (snap != null && (snap.ts > 0L && snap.ts == lastClipTs ||
+                sameSnapshot(snap, activeSnapshot) || pending.any { sameSnapshot(snap, it.snapshot) })) {
+            DiagLog.d("svc", "duplicate clipboard snapshot ignored")
             return
         }
+        if (captureBusy) {
+            if (pending.size < maxPendingCaptures) {
+                pending.addLast(req)
+                DiagLog.d("capture", "queued ts=${snap?.ts ?: 0L} pending=${pending.size}")
+            } else DiagLog.d("capture", "queue full; request dropped")
+            return
+        }
+        DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${pending.size}")
         captureBusy = true
+        activeSnapshot = snap
         runCaptureRequest(req)
     }
 
+    private fun sameSnapshot(a: ClipSnap?, b: ClipSnap?): Boolean {
+        if (a == null || b == null) return false
+        val samePayload = a.skipped == b.skipped && a.text == b.text && a.uri == b.uri
+        if (!samePayload) return false
+        return if (a.ts > 0L && b.ts > 0L) a.ts == b.ts else a.ts <= 0L && b.ts <= 0L
+    }
+
     private fun runCaptureRequest(req: CaptureReq) {
+        activeSnapshot = req.snapshot
         val snap = req.snapshot
         if (snap != null) {
             val result = processSnap(snap, req, lastClipTs, lastCaptured, 0, true)
@@ -571,25 +608,47 @@ class ClipboardAccessibilityService : AccessibilityService() {
         }
         val token = ++captureToken
         // Safety timeout in case the overlay never returns a clipboard result.
-        handler.postDelayed({ if (captureToken == token && captureBusy) finishCapture() }, 8000)
-        captureLoop(s, 0, lastClipTs, lastCaptured, req)
+        handler.postDelayed({ if (captureToken == token && captureBusy) finishCapture(token) }, 8000)
+        captureLoop(s, 0, lastClipTs, lastCaptured, req, token)
     }
 
-    private fun finishCapture() {
-        captureToken++ // invalidate any outstanding safety timeout
+    /** Complete only the request that owns the current token; stale overlay callbacks must not
+     * release a newer queued request after the safety timeout has advanced the queue. */
+    private fun finishCapture(expectedToken: Int? = null) {
+        if (expectedToken != null && (captureToken != expectedToken || !captureBusy)) return
+        captureToken++ // invalidate any outstanding callback and safety timeout
         captureBusy = false
+        activeSnapshot = null
         val next = pending.pollFirst()
         if (next != null) {
             captureBusy = true
-            handler.postDelayed({ if (captureBusy) runCaptureRequest(next) }, 20)
+            activeSnapshot = next.snapshot
+            handler.postDelayed({
+                if (captureBusy) runCaptureRequest(next)
+            }, 20)
         }
     }
 
-    private fun captureLoop(s: ShelfController, attempt: Int, baseTs: Long, baseText: String?, req: CaptureReq) {
+    private fun captureLoop(
+        s: ShelfController,
+        attempt: Int,
+        baseTs: Long,
+        baseText: String?,
+        req: CaptureReq,
+        token: Int
+    ) {
+        if (captureToken != token || !captureBusy) return
         s.captureClip { snap ->
+            // The overlay can return after timeout. Never let an obsolete result mutate history
+            // or finish the request currently being processed.
+            if (captureToken != token || !captureBusy) return@captureClip
             when (processSnap(snap, req, baseTs, baseText, attempt, false)) {
-                Res.RETRY -> handler.postDelayed({ captureLoop(s, attempt + 1, baseTs, baseText, req) }, 250)
-                Res.DONE -> finishCapture()
+                Res.RETRY -> handler.postDelayed({
+                    if (captureToken == token && captureBusy) {
+                        captureLoop(s, attempt + 1, baseTs, baseText, req, token)
+                    }
+                }, 250)
+                Res.DONE -> finishCapture(token)
             }
         }
     }

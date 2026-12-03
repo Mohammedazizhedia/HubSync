@@ -37,6 +37,7 @@ object ShelfSettings {
 
     private var appIconKey: String = "shelf"
     private var tileIconKey: String = "shelf"
+    private var visualPresetKey: String = "classic"
 
     // قيم افتراضية من ShelfStyle نفسه (قبل أي تحميل)
     private fun n(key: String, read: () -> Float, write: (Float) -> Unit) {
@@ -100,6 +101,7 @@ object ShelfSettings {
             { Color.alpha(ShelfStyle.panelColor) / 255f },
             { ShelfStyle.panelColor = withAlpha(ShelfStyle.panelColor, (it * 255f).toInt().coerceIn(0, 255)) }
         )
+        n("idleOpacity", { ShelfStyle.idleOpacity }, { ShelfStyle.idleOpacity = it.coerceIn(0.10f, 0.75f) })
 
         // ---- أرقام (ShelfBehavior) ----
         nb("groupWindowSec", 120f, { ShelfBehavior.groupWindowSec.toFloat() }, { ShelfBehavior.groupWindowSec = it.toInt() })
@@ -172,6 +174,18 @@ object ShelfSettings {
         for (e in txts) if (e.stored && p.contains(e.key)) e.write(p.getString(e.key, e.def) ?: e.def)
         appIconKey = p.getString("appIcon", "shelf") ?: "shelf"
         tileIconKey = p.getString("tileIcon", "shelf") ?: "shelf"
+        visualPresetKey = p.getString("visualPreset", "classic") ?: "classic"
+
+        // Stage-4 presets Frost/Professional shipped with nearly opaque card fills.
+        // Migrate only those unmistakable legacy defaults; preserve ordinary custom values.
+        val legacyOpaquePreset = visualPresetKey in setOf("frost", "professional")
+        if (legacyOpaquePreset && ShelfStyle.cardFillAlpha >= 0x80) {
+            ShelfStyle.cardFillAlpha = 0x30
+            ShelfStyle.cardGradient = false
+            ShelfStyle.cardTintByKind = false
+            ShelfStyle.rotateTextColors = false
+            persistAll()
+        }
     }
 
     private fun persistAll() {
@@ -182,6 +196,7 @@ object ShelfSettings {
         for (e in txts) if (e.stored) ed.putString(e.key, e.read())
         ed.putString("appIcon", appIconKey)
         ed.putString("tileIcon", tileIconKey)
+        ed.putString("visualPreset", visualPresetKey)
         ed.apply()
     }
 
@@ -251,7 +266,35 @@ object ShelfSettings {
 
     // ---------- ثيمات جاهزة ----------
     fun applyPreset(name: String) {
+        visualPresetKey = when (name.lowercase()) {
+            "glass", "ocean" -> "ocean"
+            "amoled", "graphite" -> "graphite"
+            "day", "professional" -> "professional"
+            "aurora" -> "aurora"
+            "frost" -> "frost"
+            "emerald" -> "emerald"
+            else -> "classic"
+        }
         ShelfStyle.applyPreset(name)
+        persistAll()
+        bump()
+    }
+
+    fun selectedPreset(): String = visualPresetKey
+
+    /** Reset only the requested setting keys; unrelated preferences and history remain untouched. */
+    fun resetKeys(keys: Set<String>, resetPreset: Boolean = false) {
+        if (keys.isEmpty() && !resetPreset) return
+        for (e in nums) if (e.key in keys) e.write(e.def)
+        for (e in cols) if (e.key in keys) e.write(e.def)
+        for (e in flags) if (e.key in keys) e.write(e.def)
+        for (e in txts) if (e.key in keys) e.write(e.def)
+        if (resetPreset) {
+            visualPresetKey = "classic"
+            ShelfStyle.applyPreset("classic")
+        }
+        if ("appIcon" in keys) appIconKey = "shelf"
+        if ("tileIcon" in keys) tileIconKey = "shelf"
         persistAll()
         bump()
     }
@@ -263,6 +306,7 @@ object ShelfSettings {
         for (e in txts) e.write(e.def)
         appIconKey = "shelf"
         tileIconKey = "shelf"
+        visualPresetKey = "classic"
         prefs?.edit()?.clear()?.apply()
         bump()
     }
@@ -294,6 +338,7 @@ object ShelfSettings {
         for (e in txts) o.put(e.key, e.read())
         o.put("appIcon", appIconKey)
         o.put("tileIcon", tileIconKey)
+        o.put("visualPreset", visualPresetKey)
         val priv = JSONObject()
         priv.put("mode", PrivacyPolicy.mode())
         priv.put("blocked", JSONArray(PrivacyPolicy.blockedApps().toList()))
@@ -313,6 +358,7 @@ object ShelfSettings {
             for (e in txts) if (o.has(e.key)) e.write(o.getString(e.key))
             if (o.has("appIcon")) appIconKey = o.getString("appIcon")
             if (o.has("tileIcon")) tileIconKey = o.getString("tileIcon")
+            if (o.has("visualPreset")) visualPresetKey = o.getString("visualPreset")
             val priv = o.optJSONObject("privacy")
             if (priv != null) {
                 PrivacyPolicy.setMode(priv.optString("mode", PrivacyPolicy.MODE_ALL))

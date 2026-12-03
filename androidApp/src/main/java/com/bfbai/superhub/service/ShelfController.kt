@@ -99,6 +99,9 @@ private val GROUP_COLORS: IntArray = intArrayOf(
 
 /** كل شكل الرف وسلوكه في مكان واحد. القيم بتتحمل من الإعدادات (ShelfSettings) */
 object ShelfStyle {
+    /** Opacity used only while the shelf is collapsed/idle. */
+    var idleOpacity: Float = 0.28f
+
     var panelColor: Int = Color.parseColor("#E60B1B3A")
     var panelGradient: Boolean = false
     var panelTop: Int = Color.parseColor("#D91A3563")
@@ -204,28 +207,50 @@ object ShelfStyle {
         neutralColor = Color.parseColor(neutral)
     }
 
-    // ثيمات جاهزة: classic, glass, aurora, day, amoled
+    // ستة قوالب احترافية، مع الإبقاء على أسماء القوالب القديمة للتوافق.
     fun applyPreset(name: String) {
-        when (name) {
-            "glass" -> p(
-                "#CC0F2147", "#E6102448", "#40FFFFFF", "#4DE1E1", "#F2F7FF",
-                "#9FB3D1", "#9FB3D1", "#F20E1F42", "#FFFFFF", 0x2E,
-                "#FFFFFF", 0x40, false, 28f, "#B7C7E4"
+        // Reset flags that are not part of p(); otherwise a previous preset can leak
+        // saturated kind-tints, gradients, or rotating text colors into the next one.
+        panelGradient = false
+        cardGradient = false
+        cardTintByKind = false
+        rotateTextColors = false
+        cardGradientEndAlpha = 0x18
+        when (name.lowercase()) {
+            "ocean", "glass" -> p(
+                "#C90B2038", "#C9152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
+                "#A9BBCB", "#9BCBD2", "#D91A2B40", "#8299AD", 0x25,
+                "#91B8C7", 0x38, false, 22f, "#B4C4D2"
+            )
+            "graphite", "amoled" -> p(
+                "#D0121720", "#D91B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
+                "#A5AFBA", "#C0CAD4", "#E5161D27", "#8995A3", 0x22,
+                "#AAB6C3", 0x35, false, 16f, "#AAB4C0"
             )
             "aurora" -> p(
-                "#E6070716", "#E6151528", "#1CFFFFFF", "#06B6D4", "#FFFFFF",
-                "#9EFFFFFF", "#06B6D4", "#F2151528", "#A855F7", 0x30,
-                "#A855F7", 0x66, false, 20f, "#C9B8F5"
+                "#C9121428", "#D41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
+                "#C0B9D1", "#B8B0D9", "#DF1B2038", "#8D83A8", 0x25,
+                "#B5A5D9", 0x3A, false, 24f, "#D0C9DD"
             )
-            "day" -> p(
-                "#F2F5F7FB", "#F2FFFFFF", "#1F0F172A", "#A855F7", "#0F172A",
-                "#9E0F172A", "#7C3AED", "#FFFFFFFF", "#FFFFFF", 0xE6,
-                "#0F172A", 0x1F, false, 20f, "#475569"
+            "frost" -> p(
+                "#C91B2A38", "#D4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
+                "#B1C2CB", "#A7C5CF", "#E51B2A38", "#91AAB5", 0x20,
+                "#B4CDD5", 0x35, false, 26f, "#C3D1D8"
             )
-            "amoled" -> p(
-                "#F2000000", "#FF000000", "#26FFFFFF", "#4DE1E1", "#FFFFFF",
-                "#99FFFFFF", "#4DE1E1", "#FF0A0A0A", "#1A1A1A", 0xFF,
-                "#FFFFFF", 0x22, true, 20f, "#B7C7E4"
+            "emerald" -> p(
+                "#C9102925", "#D51A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
+                "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x22,
+                "#9CC8B4", 0x38, false, 21f, "#B7D0C3"
+            )
+            "professional", "day" -> p(
+                "#D51B2733", "#E0253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
+                "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x20,
+                "#A9BBC8", 0x35, false, 20f, "#C3CFD8"
+            )
+            "classic" -> p(
+                "#E60B1B3A", "#E60B1B3A", "#334DE1E1", "#4DE1E1", "#FFFFFF",
+                "#9FB3D1", "#4DE1E1", "#F20E1F42", "#1E3A6D", 0x59,
+                "#4DE1E1", 0x66, true, 28f, "#B7C7E4"
             )
             else -> p(
                 "#E60B1B3A", "#E60B1B3A", "#334DE1E1", "#4DE1E1", "#FFFFFF",
@@ -638,7 +663,9 @@ class ShelfController(
         dropTv.gravity = Gravity.CENTER
         dropTv.textSize = 15f
 
-        root.addView(grip, FrameLayout.LayoutParams(px(3), px(40), Gravity.CENTER))
+        // The old vertical grip looked like an accidental divider in the collapsed shelf.
+        // Drag/touch handling remains on the shelf root, so the visual handle is unnecessary.
+        grip.visibility = View.GONE
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, headerPx))
         val cbp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, categoryBarPx)
         cbp.topMargin = headerPx
@@ -904,6 +931,7 @@ class ShelfController(
         selectBar.addView(selectCountTv)
         selectRow.addView(pill(tr("الكل", "All"), ShelfStyle.accent, false, true) { selectAll() })
         selectRow.addView(pill(tr("تجميع", "Group"), ShelfStyle.accent, true, true) { doGroupSelected() })
+        selectRow.addView(pill(tr("إضافة لمجموعة", "Add to group"), ShelfStyle.accent, false, true) { showExistingGroupsForSelection() })
         selectRow.addView(pill(tr("إخراج", "Ungroup"), ShelfStyle.accent, false, true) { doUngroupSelected() })
         selectRow.addView(pill(tr("حذف", "Delete"), ShelfStyle.deleteColorStart, false, true) { doDeleteSelected() })
         selectRow.addView(pill(tr("إلغاء", "Cancel"), ShelfStyle.subTextColor, false, true) { exitSelect(true) })
@@ -1119,7 +1147,7 @@ class ShelfController(
         categoryBar.visibility = if (open && !selectMode) View.VISIBLE else View.GONE
         selectBar.visibility = if (open && selectMode) View.VISIBLE else View.GONE
         scroll.visibility = if (open || mode == Mode.PEEK) View.VISIBLE else View.GONE
-        grip.visibility = if (mode == Mode.BAR) View.VISIBLE else View.GONE
+        grip.visibility = View.GONE
         dropTv.visibility = if (mode == Mode.DROP && dropActive) View.VISIBLE else View.GONE
         undoBar.visibility = if (open && undoShown) View.VISIBLE else View.GONE
 
@@ -1129,7 +1157,11 @@ class ShelfController(
 
         // الشاشة متقفلة: الرف مخفي تماماً
         root.visibility = if (locked) View.GONE else View.VISIBLE
-        root.alpha = if (userHidden && mode == Mode.BAR) 0f else 1f
+        root.alpha = when {
+            userHidden && mode == Mode.BAR -> 0f
+            mode == Mode.BAR -> ShelfStyle.idleOpacity.coerceIn(0.10f, 0.75f)
+            else -> 1f
+        }
         updateTitle()
     }
 
@@ -1793,6 +1825,36 @@ class ShelfController(
         toast(tr("اتجمّع ${sel.size} عناصر", "Grouped ${sel.size} items"))
         exitSelect(true)
         openNameDialog(GroupNameActivity.MODE_NAME_NEW, gid, null)
+    }
+
+    private fun showExistingGroupsForSelection() {
+        val chosen = selectedItems()
+        if (chosen.isEmpty()) {
+            toast(tr("حدد عناصر أولاً", "Select items first"))
+            return
+        }
+        val groups = HistoryRepository.items.value
+            .filter { !it.groupId.isNullOrBlank() }
+            .groupBy { it.groupId!! }
+            .mapNotNull { (id, members) ->
+                val name = members.mapNotNull { it.groupName?.takeIf { value -> value.isNotBlank() } }.firstOrNull()
+                    ?: tr("مجموعة", "Group")
+                Triple(id, name, members.size)
+            }
+            .sortedBy { it.second.lowercase() }
+        if (groups.isEmpty()) {
+            toast(tr("لا توجد مجموعات حالية. أنشئ مجموعة أولاً.", "No existing groups. Create a group first."))
+            return
+        }
+        val entries = groups.map { (id, name, count) ->
+            ShelfMenuEntry("$name · $count", {
+                HistoryRepository.addToGroup(chosen, id, name)
+                toast(tr("تمت إضافة ${chosen.size} عناصر إلى $name", "Added ${chosen.size} items to $name"))
+                exitSelect(true)
+            })
+        }.toMutableList()
+        entries.add(ShelfMenuEntry(tr("رجوع", "Back"), { enterSelect() }))
+        showMenuPanel(tr("إضافة إلى مجموعة", "Add to group"), entries)
     }
 
     private fun doUngroupSelected() {

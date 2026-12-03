@@ -430,6 +430,20 @@ object HistoryRepository {
         }
     }
 
+    /** Add selected items to an existing group without duplicating membership or changing item identity. */
+    fun addToGroup(targets: List<ShelfItem>, groupId: String, groupName: String?) {
+        if (targets.isEmpty() || groupId.isBlank()) return
+        _items.update { list ->
+            normalize(
+                list.map { item ->
+                    if (targets.any { same(item, it) }) item.copy(groupId = groupId, groupName = groupName)
+                    else item
+                }
+            )
+        }
+        DiagLog.d("repo", "addToGroup id=$groupId targets=${targets.size}")
+    }
+
     fun removeFromGroup(targets: List<ShelfItem>) {
         _items.update { list ->
             normalize(

@@ -687,12 +687,77 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
     var pmode by remember { mutableStateOf(PrivacyPolicy.mode()) }
     var wipe by remember { mutableStateOf(PrivacyPolicy.autoWipeDays()) }
     var priv by remember { mutableStateOf(PrivacyPolicy.isPrivateMode()) }
+    var settingsQuery by remember { mutableStateOf("") }
+    var settingsCategory by remember { mutableStateOf("all") }
+    var resetCategory by remember { mutableStateOf("all") }
+
+    fun resetSelectedSection(category: String) {
+        when (category) {
+            "general" -> {
+                AppPrefs.lang = "ar"
+                ShelfSettings.notifyChanged()
+            }
+            "appearance" -> {
+                ShelfSettings.resetKeys(setOf(
+                    "cardFillAlpha", "cardStrokeAlpha", "cardGradientEndAlpha", "cornerDp", "cardCornerDp",
+                    "textScale", "panelAlpha", "panelColor", "panelStroke", "handleColor", "cardFillColor",
+                    "cardStrokeColor", "accent", "textColor", "subTextColor", "metaColor", "menuColor",
+                    "neutralColor", "imageColor", "panelGradient", "cardGradient", "cardTintByKind",
+                    "rotateTextColors", "boldText", "fontFamily"
+                ), resetPreset = true)
+            }
+            "shelf" -> ShelfSettings.resetKeys(setOf(
+                "idleOpacity", "blurEnabled", "blurRadiusDp", "closedWidthDp", "closedHeightDp",
+                "expandedWidthDp", "expandedHeightDp", "peekHeightDp", "snapThresholdDp", "autoCloseSec",
+                "idleDrift", "idleDriftSec"
+            ))
+            "capture" -> ShelfSettings.resetKeys(setOf(
+                "autoCapture", "ignoreSensitive", "openOnCopy", "peekMs", "previewChars", "debug", "otpAutoDelete"
+            ))
+            "groups" -> ShelfSettings.resetKeys(setOf(
+                "autoGroup", "groupWindowSec", "groupSameApp", "groupCodeFile", "groupAutoName",
+                "groupsStartCollapsed", "manualIdleMin", "dragToGroup", "pasteDim", "autoRemoveAfterPaste",
+                "sortUnpastedFirst"
+            ))
+            "privacy" -> {
+                PrivacyPolicy.stopPrivate()
+                PrivacyPolicy.setMode(PrivacyPolicy.MODE_ALL)
+                PrivacyPolicy.setBlockedApps(emptySet())
+                PrivacyPolicy.setAllowedApps(emptySet())
+                PrivacyPolicy.setBlockUnknown(true)
+                PrivacyPolicy.setAutoWipeDays(0)
+            }
+            "tools" -> {
+                ShelfSettings.resetKeys(setOf(
+                    "dragWakesShelf", "throwEnabled", "throwAction", "swipeThreshold", "deleteColorStart",
+                    "deleteColorEnd", "throwMinSpeedDp", "dropZoneWidthDp", "dropZoneHeightDp", "appIcon", "tileIcon"
+                ))
+                AppIconSwitcher.apply(ctx, "shelf")
+                SuperHubTileService.live?.refresh()
+            }
+        }
+    }
+
+    fun showSection(category: String, keywords: List<String>): Boolean =
+        (settingsCategory == "all" || settingsCategory == category) &&
+            (settingsQuery.isBlank() || keywords.any { it.contains(settingsQuery.trim(), ignoreCase = true) })
 
     if (pickKey.isNotEmpty()) {
         ColorPickerDialog(pickTitle, ShelfSettings.col(pickKey), { c ->
             ShelfSettings.setCol(pickKey, c)
             pickKey = ""
         }, { pickKey = "" })
+    }
+    if (dlg == "reset_section") {
+        Confirm(
+            t("إعادة ضبط القسم؟", "Reset this section?"),
+            t("هيتم إرجاع إعدادات القسم المحدد فقط للقيم الافتراضية. السجل والأجهزة المقترنة وباقي الأقسام مش هيتأثروا.", "Only this section returns to defaults. History, paired devices, and other sections are not changed."),
+            t("إعادة ضبط القسم", "Reset section"),
+            {
+                resetSelectedSection(resetCategory)
+                dlg = ""
+            }, { dlg = "" }
+        )
     }
     if (dlg == "reset") {
         Confirm(
@@ -772,8 +837,67 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
         Header(t("الإعدادات", "Settings"), onBack)
 
         // معاينة الرف ثابتة أعلى الشاشة: بتشوف نتيجة التعديل وإنت بتسكرول الإعدادات تحتها
-        Box(Modifier.fillMaxWidth().height(250.dp).padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxWidth().height(164.dp).padding(horizontal = 16.dp)) {
             ShelfPreview()
+        }
+
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            BasicTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                singleLine = true,
+                textStyle = TextStyle(color = p.text, fontSize = 14.sp),
+                cursorBrush = SolidColor(p.accent),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(p.card2)
+                            .border(1.dp, p.stroke, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Search, null, tint = p.sub)
+                        Spacer(Modifier.width(8.dp))
+                        Box {
+                            if (settingsQuery.isEmpty()) Text(t("ابحث داخل الإعدادات", "Search settings"), color = p.sub, fontSize = 13.sp)
+                            inner()
+                        }
+                    }
+                }
+            )
+            if (settingsQuery.isNotBlank()) {
+                TextButton(onClick = { settingsQuery = "" }) { Text(t("مسح البحث", "Clear search"), color = p.accent) }
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val categories = listOf(
+                "all" to t("الكل", "All"),
+                "general" to t("عام", "General"),
+                "appearance" to t("المظهر", "Appearance"),
+                "shelf" to t("الرف", "Shelf"),
+                "capture" to t("الالتقاط", "Capture"),
+                "groups" to t("المجموعات", "Groups"),
+                "privacy" to t("الخصوصية", "Privacy"),
+                "sync" to t("المزامنة", "Sync"),
+                "tools" to t("أدوات", "Tools")
+            )
+            categories.forEach { (key, label) ->
+                Chip(label, settingsCategory == key) { settingsCategory = key }
+            }
+        }
+        if (settingsCategory != "all" && settingsCategory != "sync" && settingsCategory != "general" && settingsQuery.isBlank()) {
+            TextButton(onClick = {
+                resetCategory = settingsCategory
+                dlg = "reset_section"
+            }, modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text(t("إعادة ضبط هذا القسم", "Reset this section"), color = p.danger, fontSize = 12.sp)
+            }
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -819,6 +943,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             }
 
             // ---- عام ----
+            if (showSection("general", listOf("عام", "General", "theme", "language", "system"))) {
             SectionCard(t("عام", "General"), Icons.Default.Settings, true) {
                 Label(t("اللغة", "Language"))
                 ChipRow {
@@ -850,9 +975,23 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 }
                 Note(t("تغيير الثيم أو الستايل بيرجّع ألوانه الأصلية. الألوان المخصصة بتفضل طالما الثيم ثابت.", "Changing theme/style restores its original colors. Custom colors stay while the theme is unchanged."))
             }
+            }
 
             // ---- المظهر ----
+            if (showSection("appearance", listOf("المظهر", "Appearance", "color", "opacity", "theme", "font", "شفافية", "لون", "خط", "استدارة"))) {
             SectionCard(t("المظهر", "Appearance"), Icons.Default.Star) {
+                Label(t("قوالب جاهزة", "Ready-made themes"))
+                ChipRow {
+                    Chip(t("زجاج المحيط", "Ocean Glass"), ShelfSettings.selectedPreset() == "ocean") { ShelfSettings.applyPreset("ocean") }
+                    Chip(t("جرافيت", "Graphite"), ShelfSettings.selectedPreset() == "graphite") { ShelfSettings.applyPreset("graphite") }
+                    Chip("Aurora", ShelfSettings.selectedPreset() == "aurora") { ShelfSettings.applyPreset("aurora") }
+                }
+                ChipRow {
+                    Chip(t("Frost", "Frost"), ShelfSettings.selectedPreset() == "frost") { ShelfSettings.applyPreset("frost") }
+                    Chip(t("زمردي", "Emerald"), ShelfSettings.selectedPreset() == "emerald") { ShelfSettings.applyPreset("emerald") }
+                    Chip(t("احترافي", "Professional"), ShelfSettings.selectedPreset() == "professional") { ShelfSettings.applyPreset("professional") }
+                }
+                Note(t("اختيار القالب يطبق ألوانه فوراً، وبعدها تقدر تعدل كل لون وشفافية وحجم بشكل مستقل.", "A theme applies immediately; you can then customize every color, opacity and size."))
                 Sl(t("شفافية اللوحة", "Panel opacity"), "panelAlpha", 0.3f, 1f) { "${(it * 100).toInt()}%" }
                 Sl(t("شفافية الكروت", "Card opacity"), "cardFillAlpha", 16f, 255f) { "${(it / 255f * 100).toInt()}%" }
                 Sl(t("وضوح حدود الكروت", "Card border"), "cardStrokeAlpha", 0f, 255f) { "${(it / 255f * 100).toInt()}%" }
@@ -885,9 +1024,13 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 ColorLine(t("لون المقبض", "Handle"), "handleColor") { pickKey = "handleColor"; pickTitle = tr("لون المقبض", "Handle") }
                 ColorLine(t("لون القايمة", "Menu"), "menuColor") { pickKey = "menuColor"; pickTitle = tr("لون القايمة", "Menu") }
             }
+            }
 
             // ---- الرف ----
+            if (showSection("shelf", listOf("الرف", "Shelf", "shelf", "size", "idle", "شفافية", "ارتفاع", "عرض", "حافة"))) {
             SectionCard(t("الرف", "Shelf"), Icons.Default.Menu) {
+                Sl(t("شفافية الرف وهو مغلق", "Idle shelf opacity"), "idleOpacity", 0.10f, 0.75f) { "${(it * 100).toInt()}%" }
+                Note(t("الشفافية تقل أثناء الخمول وتعود كاملة عند فتح الرف أو التفاعل معه.", "Opacity is reduced while idle and returns to full when opened or interacted with."))
                 Sl(t("ارتفاع الرف المفتوح", "Open height"), "expandedHeightDp", 300f, 900f) { "${it.toInt()} dp" }
                 Sl(t("عرض الرف المفتوح", "Open width"), "expandedWidthDp", 220f, 380f) { "${it.toInt()} dp" }
                 Sl(t("ارتفاع المعاينة", "Preview height"), "peekHeightDp", 120f, 380f) { "${it.toInt()} dp" }
@@ -900,8 +1043,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("ضبابية الخلفية", "Background blur"), "blurEnabled", t("أندرويد 12+ ولو الجهاز بيدعمها", "Android 12+ if supported"))
                 Sl(t("شدة الضبابية", "Blur strength"), "blurRadiusDp", 4f, 60f) { "${it.toInt()} dp" }
             }
+            }
 
             // ---- الحركات ----
+            if (showSection("tools", listOf("الحركات", "Gestures", "gesture", "swipe", "throw", "سحب", "حذف", "رمي"))) {
             SectionCard(t("الحركات", "Gestures"), Icons.Default.Refresh) {
                 Label(t("الحذف بالسحب", "Swipe to delete"))
                 Sl(t("نسبة السحب للحذف", "Swipe distance"), "swipeThreshold", 0.2f, 0.8f) { "${(it * 100).toInt()}%" }
@@ -917,8 +1062,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("حساسية الرمي", "Throw sensitivity"), "throwMinSpeedDp", 500f, 3000f) { "${it.toInt()}" }
                 Note(t("رقم أقل = أسهل في الرمي.", "Lower = easier to throw."))
             }
+            }
 
             // ---- السحب والإفلات ----
+            if (showSection("tools", listOf("السحب والإفلات", "Drag & drop", "drag", "drop", "إفلات", "منطقة"))) {
             SectionCard(t("السحب والإفلات", "Drag & drop"), Icons.Default.Share) {
                 Sw(t("السحب من أي تطبيق يظهر منطقة الإفلات", "Dragging from apps shows the drop zone"), "dragWakesShelf")
                 Sw(t("السحب داخل الرف يضم الكارت لمجموعة", "Drag inside the shelf to group"), "dragToGroup")
@@ -926,8 +1073,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("ارتفاع منطقة الإفلات", "Drop zone height"), "dropZoneHeightDp", 120f, 420f) { "${it.toInt()} dp" }
                 Note(t("سحب الصور محتاج صلاحية الصور. المشاركة (Share) هي الأضمن.", "Dragging images needs the Photos permission. Share is the most reliable."))
             }
+            }
 
             // ---- الالتقاط ----
+            if (showSection("capture", listOf("الالتقاط", "Capture", "clipboard", "copy", "capture", "نسخ", "حافظة"))) {
             SectionCard(t("الالتقاط", "Capture"), Icons.Default.Search) {
                 Sw(t("الالتقاط التلقائي عند النسخ", "Auto capture on copy"), "autoCapture", t("بيستخدم تركيز لحظي فممكن تلاحظ رمشة", "Uses a brief focus, you may notice a flicker"))
                 Sw(t("تجاهل المحتوى الحساس", "Ignore sensitive content"), "ignoreSensitive", t("زي كلمات المرور", "e.g. passwords"))
@@ -942,8 +1091,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("أقصى طول للنص في الكارت", "Max text in card"), "previewChars", 100f, 1500f) { "${it.toInt()}" }
                 Sw(t("رسائل التشخيص الصغيرة", "Debug toasts"), "debug", t("اقفلها لما كل حاجة تشتغل", "Turn off when all works"))
             }
+            }
 
             // ---- المجموعات واللصق ----
+            if (showSection("groups", listOf("المجموعات واللصق", "Groups & paste", "groups", "paste", "مجموعة", "لصق"))) {
             SectionCard(t("المجموعات واللصق", "Groups & paste"), Icons.Default.Add) {
                 Sw(t("تجميع تلقائي للنسخ المتقارب", "Auto-group close copies"), "autoGroup")
                 Sl(t("المدة بين النسختين", "Time between copies"), "groupWindowSec", 15f, 600f) { "${it.toInt()} s" }
@@ -962,8 +1113,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("امسح أكواد التحقق لوحدها", "Auto-delete OTP codes"), "otpAutoDelete")
                 Sl(t("مدة كود التحقق", "OTP lifetime"), "otpTtlSec", 15f, 300f) { "${it.toInt()} s" }
             }
+            }
 
             // ---- الخصوصية ----
+            if (showSection("privacy", listOf("الخصوصية", "Privacy", "security", "private", "sensitive", "حماية", "حساس"))) {
             SectionCard(t("الخصوصية", "Privacy"), Icons.Default.Lock) {
                 Label(t("مين يتلقط منه؟", "Capture from"))
                 ChipRow {
@@ -1006,8 +1159,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Note(t("بيتطبق لما التطبيق يشتغل. المثبّت بيفضل.", "Applied on app start. Pinned items are kept."))
                 Btn(t("امسح السجل دلوقتي", "Clear history now"), danger = true) { dlg = "clear" }
             }
+            }
 
             // ---- الأيقونات ----
+            if (showSection("tools", listOf("الأيقونات", "Icons", "icon", "launcher", "tile", "أيقونة"))) {
             SectionCard(t("الأيقونات", "Icons"), Icons.Default.Home) {
                 Label(t("أيقونة التطبيق", "App icon"))
                 val curApp = AppIconSwitcher.current(ctx)
@@ -1091,13 +1246,17 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                     }
                 }
             }
+            }
 
             // ---- المزامنة ----
+            if (showSection("sync", listOf("المزامنة", "Sync", "device", "pair", "sync", "جهاز", "اقتران"))) {
             SectionCard(t("المزامنة", "Sync"), Icons.Default.Refresh) {
                 SyncContent()
             }
+            }
 
             // ---- نسخ احتياطي ----
+            if (showSection("tools", listOf("نسخ احتياطي واستعادة", "Backup & restore", "backup", "restore", "export", "import", "نسخة", "استعادة", "تصدير"))) {
             SectionCard(t("نسخ احتياطي واستعادة", "Backup & restore"), Icons.Default.Check) {
                 Btn(t("نسخ الإعدادات (JSON) للحافظة", "Copy settings (JSON)")) {
                     HistoryRepository.ignoreClipUntil = System.currentTimeMillis() + 1500
@@ -1129,8 +1288,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 }
                 Btn(t("إعادة ضبط كل الإعدادات", "Reset all settings"), danger = true) { dlg = "reset" }
             }
+            }
 
             // ---- استكشاف الأخطاء ----
+            if (showSection("tools", listOf("استكشاف الأخطاء", "Troubleshooting", "diagnostic", "log", "debug", "error", "تشخيص", "سجل", "خطأ"))) {
             SectionCard(t("استكشاف الأخطاء", "Troubleshooting"), Icons.Default.Warning) {
                 Note(
                     if (running) t("الخدمة شغالة.", "The service is running.")
@@ -1160,12 +1321,15 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                     )
                 )
             }
+            }
 
             // ---- حول التطبيق وإزالته ----
+            if (showSection("general", listOf("حول التطبيق", "About", "version", "support", "bfb.ai", "إصدار", "دعم"))) {
             SectionCard(t("حول التطبيق", "About"), Icons.Default.Info) {
                 AboutContent()
                 Btn(t("إزالة التطبيق", "Uninstall"), danger = true) { dlg = "uninstall" }
                 Btn(t("مسح كل بيانات التطبيق", "Erase all app data"), danger = true) { dlg = "wipe" }
+            }
             }
             Spacer(Modifier.height(24.dp))
         }
