@@ -1,4 +1,13 @@
-# HubSync — Changelog
+# HubSync Changelog
+
+## 1.0.4 (build 331) — 2026-12-03
+- Added independent open and closed shelf opacity controls with live preview, including gradient panel colors.
+- Reworked the shelf menu hierarchy, added visual glyphs, and moved Settings to the final item.
+- Added a dedicated light palette instead of reusing the dark Professional preset.
+- Enlarged settings helper text and improved shelf preview proportions; preview now shows open and closed states.
+- Increased the FIFO clipboard capture queue capacity to handle longer rapid-copy bursts.
+- Preserve captured text in history if the shelf overlay is temporarily unavailable.
+
 
 > **BFB.AI · Built For Benefits, by AI**
 

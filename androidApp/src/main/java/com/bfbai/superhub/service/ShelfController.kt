@@ -99,8 +99,9 @@ private val GROUP_COLORS: IntArray = intArrayOf(
 
 /** كل شكل الرف وسلوكه في مكان واحد. القيم بتتحمل من الإعدادات (ShelfSettings) */
 object ShelfStyle {
-    /** Opacity used only while the shelf is collapsed/idle. */
+    /** Independent opacity controls for collapsed and expanded shelf states. */
     var idleOpacity: Float = 0.28f
+    var openOpacity: Float = 0.96f
 
     var panelColor: Int = Color.parseColor("#E60B1B3A")
     var panelGradient: Boolean = false
@@ -242,11 +243,24 @@ object ShelfStyle {
                 "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x22,
                 "#9CC8B4", 0x38, false, 21f, "#B7D0C3"
             )
-            "professional", "day" -> p(
+            "professional" -> p(
                 "#D51B2733", "#E0253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
                 "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x20,
                 "#A9BBC8", 0x35, false, 20f, "#C3CFD8"
             )
+            "day" -> {
+                p("#F2F5F9", "#FFFFFFFF", "#B8C7D8", "#1769AA", "#172B40",
+                    "#52677D", "#1769AA", "#F8FAFC", "#DCE6F0", 0x38,
+                    "#8CA4BC", 0x55, false, 8f, "#52677D")
+                panelTop = Color.parseColor("#F8FAFC")
+                panelBottom = Color.parseColor("#EAF0F6")
+                panelGradient = true
+                cardFillAlpha = 0x42
+                cardGradient = false
+                cardTintByKind = false
+                rotateTextColors = false
+                textScale = 1.05f
+            }
             "classic" -> p(
                 "#E60B1B3A", "#E60B1B3A", "#334DE1E1", "#4DE1E1", "#FFFFFF",
                 "#9FB3D1", "#4DE1E1", "#F20E1F42", "#1E3A6D", 0x59,
@@ -1159,8 +1173,8 @@ class ShelfController(
         root.visibility = if (locked) View.GONE else View.VISIBLE
         root.alpha = when {
             userHidden && mode == Mode.BAR -> 0f
-            mode == Mode.BAR -> ShelfStyle.idleOpacity.coerceIn(0.10f, 0.75f)
-            else -> 1f
+            mode == Mode.BAR -> ShelfStyle.idleOpacity.coerceIn(0.05f, 1f)
+            else -> ShelfStyle.openOpacity.coerceIn(0.10f, 1f)
         }
         updateTitle()
     }
@@ -1907,14 +1921,14 @@ class ShelfController(
         showMenuPanel(
             tr("HubSync · القائمة", "HubSync · Menu"),
             listOf(
-                ShelfMenuEntry(tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
-                ShelfMenuEntry(tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
-                ShelfMenuEntry(tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
-                ShelfMenuEntry(tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
-                ShelfMenuEntry(privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry(tr("الخصوصية والأمان والإعدادات", "Privacy, security & settings"), { openScreen(SettingsActivity::class.java) }),
-                ShelfMenuEntry(tr("حالة التطبيق وسجل التشخيص", "App status & diagnostics"), { showDiag() }),
-                ShelfMenuEntry(tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) })
+                ShelfMenuEntry("⌕  " + tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
+                ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
+                ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
+                ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
+                ShelfMenuEntry("ⓘ  " + tr("حالة التطبيق والتشخيص", "App status & diagnostics"), { showDiag() }),
+                ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
+                ShelfMenuEntry("×  " + tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) }),
+                ShelfMenuEntry("⚙  " + tr("الإعدادات", "Settings"), { openScreen(SettingsActivity::class.java) })
             )
         )
     }
@@ -2005,9 +2019,9 @@ class ShelfController(
                 val row = TextView(ctx).apply {
                     text = entry.label
                     typeface = ShelfStyle.tf(Typeface.NORMAL)
-                    textSize = 14f
+                    textSize = 14.5f
                     setTextColor(entry.color ?: ShelfStyle.textColor)
-                    setPadding(px(12), px(10), px(12), px(10))
+                    setPadding(px(14), px(13), px(14), px(13))
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {

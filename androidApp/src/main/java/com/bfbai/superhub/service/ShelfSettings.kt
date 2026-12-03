@@ -99,9 +99,15 @@ object ShelfSettings {
         nv(
             "panelAlpha",
             { Color.alpha(ShelfStyle.panelColor) / 255f },
-            { ShelfStyle.panelColor = withAlpha(ShelfStyle.panelColor, (it * 255f).toInt().coerceIn(0, 255)) }
+            {
+                val alpha = (it * 255f).toInt().coerceIn(0, 255)
+                ShelfStyle.panelColor = withAlpha(ShelfStyle.panelColor, alpha)
+                ShelfStyle.panelTop = withAlpha(ShelfStyle.panelTop, alpha)
+                ShelfStyle.panelBottom = withAlpha(ShelfStyle.panelBottom, alpha)
+            }
         )
-        n("idleOpacity", { ShelfStyle.idleOpacity }, { ShelfStyle.idleOpacity = it.coerceIn(0.10f, 0.75f) })
+        n("idleOpacity", { ShelfStyle.idleOpacity }, { ShelfStyle.idleOpacity = it.coerceIn(0.05f, 1f) })
+        n("openOpacity", { ShelfStyle.openOpacity }, { ShelfStyle.openOpacity = it.coerceIn(0.10f, 1f) })
 
         // ---- أرقام (ShelfBehavior) ----
         nb("groupWindowSec", 120f, { ShelfBehavior.groupWindowSec.toFloat() }, { ShelfBehavior.groupWindowSec = it.toInt() })
@@ -269,7 +275,8 @@ object ShelfSettings {
         visualPresetKey = when (name.lowercase()) {
             "glass", "ocean" -> "ocean"
             "amoled", "graphite" -> "graphite"
-            "day", "professional" -> "professional"
+            "day" -> "day"
+            "professional" -> "professional"
             "aurora" -> "aurora"
             "frost" -> "frost"
             "emerald" -> "emerald"

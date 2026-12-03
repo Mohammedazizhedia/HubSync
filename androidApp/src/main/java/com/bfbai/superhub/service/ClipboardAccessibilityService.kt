@@ -76,7 +76,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
     private val pending = ArrayDeque<CaptureReq>()
-    private val maxPendingCaptures = 64
+    private val maxPendingCaptures = 256
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
@@ -498,7 +498,15 @@ class ClipboardAccessibilityService : AccessibilityService() {
         }
         lastCaptured = text
         val name = nameOf(pkg)
-        shelf?.add(text, name, true, pkg)
+        val targetShelf = shelf
+        if (targetShelf != null) {
+            targetShelf.add(text, name, true, pkg)
+        } else {
+            // Keep clipboard capture independent from the overlay lifecycle. If the shelf
+            // view is temporarily unavailable, save directly to history instead of dropping it.
+            HistoryRepository.add(text, name, pkg)
+            DiagLog.d("capture", "saved text directly because shelf overlay is unavailable")
+        }
         dbg(tr("اتسجل من $name", "Saved from $name"))
     }
 

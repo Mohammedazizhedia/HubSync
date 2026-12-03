@@ -231,8 +231,8 @@ fun SwitchLine(title: String, hint: String?, checked: Boolean, onChange: (Boolea
     val hap = LocalHapticFeedback.current
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = p.text, fontSize = 14.sp)
-            if (hint != null) Text(hint, color = p.sub, fontSize = 11.sp)
+            Text(title, color = p.text, fontSize = 15.sp, lineHeight = 20.sp)
+            if (hint != null) Text(hint, color = p.sub, fontSize = 12.sp, lineHeight = 17.sp)
         }
         Switch(
             checked = checked,

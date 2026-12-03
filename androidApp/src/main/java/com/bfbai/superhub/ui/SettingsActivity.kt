@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -178,13 +179,13 @@ private fun ColorLine(title: String, key: String, onPick: () -> Unit) {
 @Composable
 private fun Label(text: String) {
     val p = LocalPal.current
-    Text(text, color = p.sub, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+    Text(text, color = p.sub, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp, bottom = 3.dp))
 }
 
 @Composable
 private fun Note(text: String) {
     val p = LocalPal.current
-    Text(text, color = p.sub, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+    Text(text, color = p.sub, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 5.dp))
 }
 
 @Composable
@@ -249,8 +250,8 @@ private fun ShelfPreview() {
     val p = LocalPal.current
     key(revision) {
     val shape = RoundedCornerShape(ShelfStyle.cornerDp.dp)
-    val previewWidth = (ShelfStyle.expandedWidthDp * 0.9f).coerceIn(190f, 280f).dp
-    val previewHeight = (ShelfStyle.expandedHeightDp * 0.42f).coerceIn(140f, 220f).dp
+    val previewWidth = (ShelfStyle.expandedWidthDp * 0.94f).coerceIn(220f, 340f).dp
+    val previewHeight = (ShelfStyle.expandedHeightDp * 0.62f).coerceIn(220f, 360f).dp
     val panelBrush = if (ShelfStyle.panelGradient) {
         Brush.verticalGradient(listOf(Color(ShelfStyle.panelTop), Color(ShelfStyle.panelBottom)))
     } else androidx.compose.ui.graphics.SolidColor(Color(ShelfStyle.panelColor))
@@ -269,7 +270,8 @@ private fun ShelfPreview() {
                 .width(previewWidth)
                 .heightIn(max = previewHeight)
                 .clip(shape)
-                .background(panelBrush)
+                .background(panelBrush, shape)
+                .graphicsLayer(alpha = ShelfStyle.openOpacity.coerceIn(0.10f, 1f))
                 .border(1.dp, Color(ShelfStyle.panelStroke), shape)
                 .padding(12.dp)
         ) {
@@ -283,6 +285,16 @@ private fun ShelfPreview() {
             PreviewCard(t("كود تحقق", "OTP"), Color(0xFFFFB020), "482913", true)
             PreviewCard(t("رابط", "Link"), Color(0xFF4DA3FF), "nile-store.com/orders/48213")
         }
+        // Closed-state sample: the small edge handle follows the independent idle opacity.
+        Box(
+            Modifier.align(Alignment.CenterEnd)
+                .padding(end = 2.dp)
+                .width(14.dp)
+                .height(92.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(ShelfStyle.handleColor).copy(alpha = ShelfStyle.idleOpacity.coerceIn(0.05f, 1f)))
+                .border(1.dp, Color(ShelfStyle.accent).copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+        )
     }
     }
 }
@@ -961,8 +973,9 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             // ---- الرف ----
             if (showSection("shelf", listOf("الرف", "Shelf", "shelf", "size", "idle", "شفافية", "ارتفاع", "عرض", "حافة"))) {
             SectionCard(t("الرف", "Shelf"), Icons.Default.Menu) {
-                Sl(t("شفافية الرف وهو مغلق", "Idle shelf opacity"), "idleOpacity", 0.10f, 0.75f) { "${(it * 100).toInt()}%" }
-                Note(t("الشفافية تقل أثناء الخمول وتعود كاملة عند فتح الرف أو التفاعل معه.", "Opacity is reduced while idle and returns to full when opened or interacted with."))
+                Sl(t("شفافية الرف وهو مغلق", "Closed / idle shelf opacity"), "idleOpacity", 0.05f, 1f) { "${(it * 100).toInt()}%" }
+                Sl(t("شفافية الرف وهو مفتوح", "Open shelf opacity"), "openOpacity", 0.10f, 1f) { "${(it * 100).toInt()}%" }
+                Note(t("كل حالة لها تحكم مستقل، والمعاينة تتحدث فور تغيير أي قيمة.", "Closed and open states have independent controls; the preview updates as you adjust them."))
                 Sl(t("ارتفاع الرف المفتوح", "Open height"), "expandedHeightDp", 300f, 900f) { "${it.toInt()} dp" }
                 Sl(t("عرض الرف المفتوح", "Open width"), "expandedWidthDp", 220f, 380f) { "${it.toInt()} dp" }
                 Sl(t("ارتفاع المعاينة", "Preview height"), "peekHeightDp", 120f, 380f) { "${it.toInt()} dp" }

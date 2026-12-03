@@ -105,7 +105,8 @@ object Palette {
     fun get(ctx: Context): Pal {
         val dark = ThemeEngine.resolveDark(ctx)
         val pc = ShelfStyle.panelColor
-        val bg = Color.rgb(Color.red(pc), Color.green(pc), Color.blue(pc))
+        val bg = if (dark) Color.rgb(Color.red(pc), Color.green(pc), Color.blue(pc))
+            else Color.parseColor("#F1F5F9")
         val cardA = maxOf(ShelfStyle.cardFillAlpha, 0x40)
         val card = over(withAlpha(ShelfStyle.cardFillColor, cardA), bg)
         val card2 = over(withAlpha(if (dark) Color.WHITE else Color.BLACK, 0x0C), card)
