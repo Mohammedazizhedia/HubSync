@@ -37,6 +37,6 @@ class MainViewModel : ViewModel() {
     }
 
     fun addSyncItem(text: String) {
-        HistoryRepository.add(text, "SuperHub")
+        HistoryRepository.add(text, "HubSync")
     }
 }

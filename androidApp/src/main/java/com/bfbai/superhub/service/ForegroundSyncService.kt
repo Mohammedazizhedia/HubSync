@@ -17,7 +17,7 @@ class ForegroundSyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("SuperHub نشط")
+            .setContentTitle("HubSync نشط")
             .setContentText("جاري المزامنة في الخلفية...")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .build()

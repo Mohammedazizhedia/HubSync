@@ -9,6 +9,7 @@ import android.widget.Toast
 import com.bfbai.superhub.service.ClipboardAccessibilityService
 import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
+import com.bfbai.superhub.utils.PrivacyPolicy
 
 // رسائل التشخيص المؤقتة
 private const val SHARE_DEBUG = true
@@ -21,9 +22,17 @@ class ShareReceiverActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         HistoryRepository.init(this)
+        PrivacyPolicy.init(this)
 
         val i: Intent? = intent
         if (i == null) {
+            finish()
+            return
+        }
+
+        val sourcePackage = referrer?.host?.takeIf { it.isNotBlank() && it != packageName }
+        if (!PrivacyPolicy.allowsCapture(sourcePackage)) {
+            Toast.makeText(this, "تم تجاهل المشاركة لأن مصدرها مستثنى أو غير مسموح", Toast.LENGTH_LONG).show()
             finish()
             return
         }

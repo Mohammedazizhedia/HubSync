@@ -213,6 +213,14 @@ object ShelfSettings {
     }
 
     // ---------- كتابة ----------
+    /** Update a slider-backed value immediately for the live shelf preview without disk I/O. */
+    fun setNumPreview(key: String, v: Float) {
+        val e = nums.firstOrNull { it.key == key } ?: return
+        e.write(v)
+        bump()
+    }
+
+    /** Persist the last preview value when the user releases the slider. */
     fun setNum(key: String, v: Float) {
         val e = nums.firstOrNull { it.key == key } ?: return
         e.write(v)

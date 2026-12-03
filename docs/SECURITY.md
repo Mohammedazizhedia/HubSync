@@ -1,4 +1,4 @@
-# SuperHub — Security Architecture
+# HubSync — Security Architecture
 
 > BFB.AI · Built For Benefits, by AI
 > Version: 1.0.0
@@ -7,7 +7,7 @@
 
 ## Threat Model
 
-SuperHub handles **clipboard content** (often passwords, OTPs, private messages). Adversaries we defend against:
+HubSync handles **clipboard content** (often passwords, OTPs, private messages). Adversaries we defend against:
 
 1. **Malicious app with Accessibility Service** — reading overlay content
 2. **Tapjacking overlay** — tricking user into unintended taps

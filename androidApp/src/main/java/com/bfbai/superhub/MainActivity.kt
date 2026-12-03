@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { showAccessDialog = false },
                         title = { Text("صلاحية قراءة الحافظة") },
-                        text = { Text("محتاجين نفعل خدمة SuperHub من إعدادات إمكانية الوصول.") },
+                        text = { Text("محتاجين نفعل خدمة HubSync من إعدادات إمكانية الوصول.") },
                         confirmButton = {
                             Button(onClick = {
                                 showAccessDialog = false

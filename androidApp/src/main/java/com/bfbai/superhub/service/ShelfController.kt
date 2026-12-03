@@ -44,6 +44,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.bfbai.superhub.ui.GroupNameActivity
 import com.bfbai.superhub.ui.HistoryActivity
+import com.bfbai.superhub.ui.PairingActivity
 import com.bfbai.superhub.ui.SettingsActivity
 import com.bfbai.superhub.utils.Detection
 import com.bfbai.superhub.utils.DiagLog
@@ -387,6 +388,13 @@ private class MaxHeightScroll(ctx: Context, private val maxPx: Int) : ScrollView
 }
 
 @SuppressLint("ClickableViewAccessibility")
+private data class ShelfMenuEntry(
+    val label: String,
+    val action: (() -> Unit)? = null,
+    val color: Int? = null,
+    val section: Boolean = false
+)
+
 class ShelfController(
     private val ctx: Context,
     private val onInsert: (String) -> Boolean
@@ -1313,14 +1321,18 @@ class ShelfController(
                     val sensitive = ShelfBehavior.ignoreSensitive &&
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
                         d?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
-                    val first = clip.getItemAt(0)
-                    val u = first.uri
+                    val items = (0 until clip.itemCount).map { clip.getItemAt(it) }
+                    val imageUri = items.firstNotNullOfOrNull { it.uri }
+                    val combinedText = items.mapNotNull { item ->
+                        try { item.coerceToText(ctx)?.toString()?.takeIf { it.isNotBlank() } }
+                        catch (_: Exception) { null }
+                    }.distinct().joinToString("\n").takeIf { it.isNotBlank() }
                     if (sensitive) {
                         skip = true
-                    } else if (d != null && d.hasMimeType("image/*") && u != null) {
-                        uri = u
-                    } else if (d == null || d.hasMimeType("text/*")) {
-                        text = first.coerceToText(ctx)?.toString()
+                    } else if (d != null && d.hasMimeType("image/*") && imageUri != null) {
+                        uri = imageUri
+                    } else if ((d == null || d.mimeTypeCount == 0 || (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }) && combinedText != null) {
+                        text = combinedText
                     } else {
                         skip = true
                     }
@@ -1408,6 +1420,18 @@ class ShelfController(
     }
 
     private fun handleDropped(item: ClipData.Item, desc: ClipDescription?) {
+        // السحب والإفلات مسار إدخال مثل النسخ تمامًا؛ يجب أن يخضع لنفس سياسة الخصوصية.
+        val sourcePkg = pkgProvider?.invoke()
+        if (!PrivacyPolicy.allowsCapture(sourcePkg)) {
+            Toast.makeText(
+                ctx,
+                tr("تم تجاهل المحتوى لأن مصدره مستثنى أو غير مسموح", "Dropped content ignored by privacy rules"),
+                Toast.LENGTH_SHORT
+            ).show()
+            DiagLog.d("privacy", "external drag blocked; source=${sourcePkg ?: "unknown"}")
+            return
+        }
+
         val uri = item.uri
         val imageMime = desc?.hasMimeType("image/*") == true
 
@@ -1431,7 +1455,7 @@ class ShelfController(
 
         if (isImage && uri != null) {
             val src = appNameProvider?.invoke() ?: tr("سحب", "Drag")
-            val pkg = pkgProvider?.invoke()
+            val pkg = sourcePkg
             dbgToast("image: ${uri.authority ?: "?"}")
             Thread {
                 val path = ImageStore.saveFromUri(ctx, uri)
@@ -1451,7 +1475,7 @@ class ShelfController(
             }.start()
         } else {
             val t = item.coerceToText(ctx)?.toString()
-            if (t != null) add(t, appNameProvider?.invoke() ?: tr("سحب", "Drag"), pkg = pkgProvider?.invoke())
+            if (t != null) add(t, appNameProvider?.invoke() ?: tr("سحب", "Drag"), pkg = sourcePkg)
         }
     }
 
@@ -1701,6 +1725,16 @@ class ShelfController(
             }
         }
 
+        val brandFooter = TextView(ctx).apply {
+            text = "BFB.AI · Built For Benefits, by AI"
+            textSize = 11f
+            typeface = ShelfStyle.tf(Typeface.NORMAL)
+            setTextColor(withAlpha(ShelfStyle.subTextColor, 0x99))
+            gravity = Gravity.CENTER
+            setPadding(0, px(10), 0, px(4))
+        }
+        list.addView(brandFooter)
+
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
@@ -1808,74 +1842,127 @@ class ShelfController(
     // ---------- القايمة وسجل التشخيص ----------
 
     private fun showCustomMenu() {
+        showMenuPanel(
+            tr("HubSync · إدارة الرف", "HubSync · Shelf"),
+            listOf(
+                ShelfMenuEntry(tr("السجل", "History"), { openScreen(HistoryActivity::class.java) }),
+                ShelfMenuEntry(tr("ربط جهاز · QR", "Pair device · QR"), { openScreen(PairingActivity::class.java) }),
+                ShelfMenuEntry(tr("المجموعات", "Groups"), { showGroupsMenu() }),
+                ShelfMenuEntry(tr("إدارة المحتوى", "Content management"), section = true),
+                ShelfMenuEntry(tr("تنظيف وإدارة العناصر  ›", "Clean up items  ›"), { showCleanupMenu() }),
+                ShelfMenuEntry(tr("الخصوصية والأمان", "Privacy & security"), section = true),
+                ShelfMenuEntry(privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
+                ShelfMenuEntry(tr("إعدادات الخصوصية والمظهر", "Privacy & appearance settings"), { openScreen(SettingsActivity::class.java) }),
+                ShelfMenuEntry(tr("التشخيص وحالة التطبيق", "Diagnostics & app status"), section = true),
+                ShelfMenuEntry(tr("سجل التشخيص", "Diagnostics"), { showDiag() }),
+                ShelfMenuEntry(tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) }),
+            )
+        )
+    }
+
+    private fun showGroupsMenu() {
+        val entries = ArrayList<ShelfMenuEntry>()
+        if (manualInfo == null) {
+            entries.add(ShelfMenuEntry(tr("بدء مجموعة جديدة…", "Start a new group…"), {
+                openNameDialog(GroupNameActivity.MODE_START, null, null)
+            }, MANUAL_COLOR))
+        } else {
+            entries.add(ShelfMenuEntry(tr("إنهاء المجموعة الحالية", "End current group"), {
+                HistoryRepository.endManualGroup()
+                manualInfo = null
+                toast(tr("المجموعة اتقفلت", "Group closed"))
+                render()
+            }, MANUAL_COLOR))
+        }
+        entries.add(ShelfMenuEntry(tr("تحديد وتجميع عناصر", "Select & group items"), { enterSelect() }))
+        entries.add(ShelfMenuEntry(tr("رجوع للقائمة", "Back to menu"), { showCustomMenu() }))
+        showMenuPanel(tr("المجموعات", "Groups"), entries)
+    }
+
+    private fun showCleanupMenu() {
+        val all = HistoryRepository.items.value
+        val unpinned = all.count { !it.isPinned }
+        val pasted = all.count { !it.isPinned && it.pastedAt > 0L }
+        val images = all.count { !it.isPinned && it.imagePath != null }
+        val undoCount = HistoryRepository.undo.value?.count ?: 0
+        val entries = listOf(
+            ShelfMenuEntry(tr("مسح غير المثبّت ($unpinned)", "Clear unpinned ($unpinned)"), {
+                HistoryRepository.clearUnpinned()
+                toast(tr("اتمسح غير المثبّت", "Unpinned items cleared"))
+            }, ShelfStyle.deleteColorStart),
+            ShelfMenuEntry(tr("مسح العناصر الملصوقة ($pasted)", "Clear pasted ($pasted)"), {
+                HistoryRepository.clearPasted()
+                toast(tr("اتمسحت العناصر الملصوقة", "Pasted items cleared"))
+            }, ShelfStyle.deleteColorStart),
+            ShelfMenuEntry(tr("مسح الصور ($images)", "Clear images ($images)"), {
+                HistoryRepository.clearImages()
+                toast(tr("اتمسحت الصور", "Images cleared"))
+            }, ShelfStyle.deleteColorStart),
+            ShelfMenuEntry(tr("تراجع عن آخر مسح ($undoCount)", "Undo last deletion ($undoCount)"), {
+                if (undoCount > 0) {
+                    HistoryRepository.undo()
+                    hideUndoBar()
+                } else toast(tr("مفيش عملية مسح للتراجع عنها", "Nothing to undo"))
+            }, ShelfStyle.accent),
+            ShelfMenuEntry(tr("رجوع للقائمة", "Back to menu"), { showCustomMenu() })
+        )
+        showMenuPanel(tr("تنظيف وإدارة المحتوى", "Clean up & manage"), entries)
+    }
+
+    private fun showMenuPanel(title: String, entries: List<ShelfMenuEntry>) {
         if (mode != Mode.OPEN) return
         hideCustomMenu()
         hideDiag()
 
-        val menu = LinearLayout(ctx)
-        menu.orientation = LinearLayout.VERTICAL
-        val mp = px(8)
-        menu.setPadding(mp, mp, mp, mp)
-
-        val entries = ArrayList<Pair<String, String>>()
-        entries.add("history" to tr("السجل", "History"))
-        entries.add("select" to tr("تحديد وتجميع", "Select & group"))
-        entries.add(
-            "group" to (if (manualInfo == null) tr("مجموعة جديدة…", "New group…")
-            else tr("إنهاء المجموعة الجارية", "End current group"))
-        )
-        entries.add("clearU" to tr("مسح غير المثبّت", "Clear unpinned"))
-        entries.add("clearP" to tr("مسح اللي اتلصق", "Clear pasted"))
-        entries.add("clearI" to tr("مسح الصور", "Clear images"))
-        entries.add("private" to privateLabel())
-        entries.add("settings" to tr("الإعدادات", "Settings"))
-        entries.add("diag" to tr("سجل التشخيص", "Diagnostics"))
-        entries.add("close" to tr("إغلاق", "Close"))
+        val menu = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(8), px(8), px(8), px(8))
+        }
+        val heading = TextView(ctx).apply {
+            text = title
+            typeface = ShelfStyle.tf(Typeface.BOLD)
+            textSize = 13f
+            setTextColor(ShelfStyle.accent)
+            setPadding(px(12), px(8), px(12), px(10))
+        }
+        menu.addView(heading)
+        val dividerTop = View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
+            setBackgroundColor(withAlpha(ShelfStyle.accent, 0x40))
+        }
+        menu.addView(dividerTop)
 
         for ((index, entry) in entries.withIndex()) {
-            val key = entry.first
-            val tv = TextView(ctx)
-            tv.text = entry.second
-            tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
-            tv.setTextColor(
-                when (key) {
-                    "private" -> PRIVATE_COLOR
-                    "group" -> MANUAL_COLOR
-                    "clearU", "clearP", "clearI" -> ShelfStyle.deleteColorStart
-                    else -> ShelfStyle.textColor
+            if (entry.section) {
+                val section = TextView(ctx).apply {
+                    text = entry.label
+                    typeface = ShelfStyle.tf(Typeface.BOLD)
+                    textSize = 10.5f
+                    setTextColor(ShelfStyle.subTextColor)
+                    setPadding(px(12), px(12), px(12), px(4))
                 }
-            )
-            tv.textSize = 15f
-            tv.setPadding(px(14), px(11), px(14), px(11))
-            tv.setOnClickListener {
-                hideCustomMenu()
-                when (key) {
-                    "history" -> openScreen(HistoryActivity::class.java)
-                    "select" -> enterSelect()
-                    "group" -> {
-                        if (manualInfo == null) {
-                            openNameDialog(GroupNameActivity.MODE_START, null, null)
-                        } else {
-                            HistoryRepository.endManualGroup()
-                            toast(tr("المجموعة اتقفلت", "Group closed"))
-                        }
+                menu.addView(section)
+            } else {
+                val row = TextView(ctx).apply {
+                    text = entry.label
+                    typeface = ShelfStyle.tf(Typeface.NORMAL)
+                    textSize = 14f
+                    setTextColor(entry.color ?: ShelfStyle.textColor)
+                    setPadding(px(12), px(10), px(12), px(10))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        hideCustomMenu()
+                        entry.action?.invoke()
                     }
-                    "clearU" -> HistoryRepository.clearUnpinned()
-                    "clearP" -> HistoryRepository.clearPasted()
-                    "clearI" -> HistoryRepository.clearImages()
-                    "private" -> togglePrivate()
-                    "settings" -> openScreen(SettingsActivity::class.java)
-                    "diag" -> showDiag()
-                    "close" -> setMode(Mode.BAR)
                 }
+                menu.addView(row)
             }
-            menu.addView(tv)
-
-            if (index < entries.size - 1) {
-                val divider = View(ctx)
-                divider.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
-                divider.setBackgroundColor(withAlpha(ShelfStyle.accent, 0x26))
-                menu.addView(divider)
+            if (index < entries.lastIndex && !entry.section && !entries[index + 1].section) {
+                menu.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
+                    setBackgroundColor(withAlpha(ShelfStyle.accent, 0x20))
+                })
             }
         }
 
@@ -1883,19 +1970,18 @@ class ShelfController(
         val sv = MaxHeightScroll(ctx, maxH)
         sv.addView(menu)
         sv.isVerticalScrollBarEnabled = false
-        val mbg = GradientDrawable()
-        mbg.cornerRadius = 14 * dp
-        mbg.setColor(ShelfStyle.menuColor)
-        mbg.setStroke(px(1), ShelfStyle.panelStroke)
-        sv.background = mbg
-        val lpMenu = FrameLayout.LayoutParams(
-            px(220),
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END
-        )
-        lpMenu.topMargin = px(50)
-        lpMenu.marginEnd = px(10)
-        sv.layoutParams = lpMenu
+        val bg = GradientDrawable().apply {
+            cornerRadius = 16 * dp
+            setColor(ShelfStyle.menuColor)
+            setStroke(px(1), ShelfStyle.panelStroke)
+        }
+        sv.background = bg
+        sv.layoutParams = FrameLayout.LayoutParams(
+            px(244), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+        ).apply {
+            topMargin = px(50)
+            marginEnd = px(8)
+        }
         customMenu = sv
         root.addView(sv)
     }

@@ -4,6 +4,7 @@ package com.bfbai.superhub.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,9 +42,9 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("SuperHub", fontWeight = FontWeight.Bold) },
+                title = { Text("HubSync", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = { /* Settings */ }) {
+                    IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
                 }
@@ -70,7 +71,7 @@ fun HomeScreen(
             Button(
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newPlainText("SuperHub Test", "نص تجريبي للاختبار")
+                    val clip = ClipData.newPlainText("HubSync Test", "نص تجريبي للاختبار")
                     clipboard.setPrimaryClip(clip)
                     Toast.makeText(context, "تم نسخ نص تجريبي!", Toast.LENGTH_SHORT).show()
                     viewModel.addSyncItem("نص تجريبي للاختبار")
@@ -93,13 +94,20 @@ fun HomeScreen(
                     items(history) { item ->
                         SyncItemCard(item) {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("SuperHub", item.text)
+                            val clip = ClipData.newPlainText("HubSync", item.text)
                             clipboard.setPrimaryClip(clip)
                             Toast.makeText(context, "تم النسخ!", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "BFB.AI · Built For Benefits, by AI",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
     }
 }

@@ -32,12 +32,17 @@ import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.PrivacyPolicy
 import com.bfbai.superhub.utils.ShelfBehavior
 import kotlin.math.abs
+import java.util.ArrayDeque
 
 private class CaptureReq(
     val manual: Boolean,
     val passive: Boolean,
     val expectChange: Boolean,
-    val maxAttempts: Int
+    val maxAttempts: Int,
+    // Snapshot captured at the event edge. Keeping it in the queue prevents later
+    // clipboard writes from replacing an earlier copy while focus is being acquired.
+    val snapshot: ClipSnap? = null,
+    val sourcePkg: String? = null
 )
 
 private enum class Res { DONE, RETRY }
@@ -61,16 +66,17 @@ class ClipboardAccessibilityService : AccessibilityService() {
     // خط زمني للتطبيق الأمامي: (الوقت، الحزمة) والحزمة null معناها مصدر مجهول (تطبيق بيعمّي الإتاحة)
     private val fg = ArrayList<Pair<Long, String?>>()
 
-    // آخر ضغطة نسخ اتشافت
-    private var triggerPkg: String? = null
-    private var triggerWall: Long = 0L
+    // سجل محدود لأحداث النسخ الفعلية؛ يحتفظ بالمصدر الصحيح عند الانتقال السريع بين التطبيقات.
+    private val copyTriggers = ArrayList<Pair<Long, String>>()
 
     private var ignoreClipUntil: Long = 0L
 
-    // الالتقاط بطابور: لو جه طلب والتالي شغال، بنحفظ آخر طلب وبننفذه بعد ما الحالي يخلص
+    // طابور طلبات حقيقي: لا نستبدل طلبًا سابقًا بطلب أحدث عند النسخ المتتابع.
+    // حد أقصى لحماية الذاكرة إذا علّق النظام في إتاحة الحافظة.
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
-    private var pending: CaptureReq? = null
+    private val pending = ArrayDeque<CaptureReq>()
+    private val maxPendingCaptures = 64
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
@@ -175,7 +181,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         pollNullCount = 0
-        if (snap.ts <= 0L || snap.ts == lastClipTs) return
+        if (snap.ts <= 0L || (snap.ts == lastClipTs && (snap.uri != null || snap.text == lastCaptured))) return
         // نسخة إحنا اللي عملناها (لصق من الرف أو مزامنة): نعتبرها اتعالجت من غير ما نسجلها
         if (ignoring) {
             lastClipTs = snap.ts
@@ -247,16 +253,18 @@ class ClipboardAccessibilityService : AccessibilityService() {
     }
 
     private fun markTrigger(pkg: String, eventWallTime: Long = System.currentTimeMillis()) {
-        triggerPkg = pkg
-        triggerWall = eventWallTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+        val at = eventWallTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+        copyTriggers.removeAll { at - it.first > MAX_FOREGROUND_AGE || it.first - at > MAX_FOREGROUND_AGE }
+        copyTriggers.add(at to pkg)
+        while (copyTriggers.size > 32) copyTriggers.removeAt(0)
     }
 
     // ClipDescription.timestamp يستخدم currentTimeMillis، لذلك نقارن به أوقات الأحداث بعد تحويلها إلى wall time.
-    // لا نستخدم آخر تطبيق معروف كحل احتياطي؛ إذا كانت الأدلة قديمة أو غير كافية فالمصدر مجهول.
+    // نختار أقرب حدث نسخ زمنيًا، لا آخر حدث وصل؛ وإذا لم توجد أدلة كافية فالمصدر مجهول.
     private fun sourceAt(ts: Long): String? {
         val t = ts.takeIf { it > 0L } ?: System.currentTimeMillis()
-        val tp = triggerPkg
-        if (tp != null && triggerWall > 0L && abs(t - triggerWall) <= TRIGGER_WINDOW) return tp
+        val trigger = copyTriggers.minByOrNull { abs(t - it.first) }
+        if (trigger != null && abs(t - trigger.first) <= TRIGGER_WINDOW) return trigger.second
         for (i in fg.indices.reversed()) {
             val e = fg[i]
             val age = t - e.first
@@ -359,13 +367,18 @@ class ClipboardAccessibilityService : AccessibilityService() {
             val sensitive = ShelfBehavior.ignoreSensitive &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
                 d?.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
-            val first = clip.getItemAt(0)
-            val u = first.uri
+            val items = (0 until clip.itemCount).map { clip.getItemAt(it) }
+            val imageUri = items.firstNotNullOfOrNull { it.uri }
+            val text = items.mapNotNull { item ->
+                try { item.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() } }
+                catch (_: Exception) { null }
+            }.distinct().joinToString("\n").takeIf { it.isNotBlank() }
             when {
                 sensitive -> ClipSnap(null, null, true, ts)
-                d != null && d.hasMimeType("image/*") && u != null -> ClipSnap(null, u, false, ts)
-                d == null || d.hasMimeType("text/*") ->
-                    ClipSnap(first.coerceToText(this)?.toString(), null, false, ts)
+                d != null && d.hasMimeType("image/*") && imageUri != null ->
+                    ClipSnap(null, imageUri, false, ts)
+                (d == null || d.mimeTypeCount == 0 || (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }) && text != null ->
+                    ClipSnap(text, null, false, ts)
                 else -> ClipSnap(null, null, true, ts)
             }
         } catch (e: Exception) {
@@ -418,7 +431,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val stale = if (ts > 0L) ts == baseTs else (text != null && text == baseText)
         if (req.expectChange && stale && attempt < req.maxAttempts) return Res.RETRY
 
-        val pkg = sourceAt(if (ts > 0L) ts else System.currentTimeMillis())
+        val pkg = req.sourcePkg ?: sourceAt(if (ts > 0L) ts else System.currentTimeMillis())
         if (!PrivacyPolicy.allowsCapture(pkg)) {
             DiagLog.d("svc", "blocked by privacy: pkg=${pkg ?: "?"} ts=$ts")
             dbg(
@@ -436,7 +449,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return Res.DONE
         }
 
-        if (ts > 0L && ts == lastClipTs) {
+        if (ts > 0L && ts == lastClipTs && (uri != null || text == lastCaptured)) {
             DiagLog.d("svc", "clip already handled ts=$ts")
             if (req.manual) shelf?.popOpen()
             return Res.DONE
@@ -522,30 +535,53 @@ class ClipboardAccessibilityService : AccessibilityService() {
             DiagLog.d("svc", "capture skipped by privacy before focus")
             return
         }
-        val req = CaptureReq(manual, passive, expectChange, maxAttempts)
+        // Snapshot the clipboard now, before a later rapid copy can overwrite it.
+        // If Android blocks this read, keep a queued focus-capture request as fallback.
+        val snap = readClipSnap()?.takeIf { it.skipped || it.uri != null || !it.text.isNullOrBlank() }
+        val snapPkg = snap?.let { sourceAt(it.ts.takeIf { ts -> ts > 0L } ?: System.currentTimeMillis()) }
+        val req = CaptureReq(manual, passive, expectChange, maxAttempts, snap, snapPkg)
         if (captureBusy) {
-            val p = pending
-            if (p == null || !p.manual || manual) pending = req
+            if (pending.size < maxPendingCaptures) pending.addLast(req)
+            else DiagLog.d("svc", "capture queue full; request dropped")
+            return
+        }
+        captureBusy = true
+        runCaptureRequest(req)
+    }
+
+    private fun runCaptureRequest(req: CaptureReq) {
+        val snap = req.snapshot
+        if (snap != null) {
+            val result = processSnap(snap, req, lastClipTs, lastCaptured, 0, true)
+            if (result == Res.RETRY && req.maxAttempts > 0) {
+                startCapture(CaptureReq(req.manual, req.passive, req.expectChange, req.maxAttempts, null, req.sourcePkg))
+            } else {
+                finishCapture()
+            }
             return
         }
         startCapture(req)
     }
 
     private fun startCapture(req: CaptureReq) {
-        val s = shelf ?: return
-        captureBusy = true
+        val s = shelf
+        if (s == null) {
+            finishCapture()
+            return
+        }
         val token = ++captureToken
-        // أمان: لو حصل أي حاجة غريبة نفك القفل بعد 8 ثواني
+        // Safety timeout in case the overlay never returns a clipboard result.
         handler.postDelayed({ if (captureToken == token && captureBusy) finishCapture() }, 8000)
         captureLoop(s, 0, lastClipTs, lastCaptured, req)
     }
 
     private fun finishCapture() {
+        captureToken++ // invalidate any outstanding safety timeout
         captureBusy = false
-        val p = pending
-        pending = null
-        if (p != null) {
-            handler.postDelayed({ if (!captureBusy) startCapture(p) }, 60)
+        val next = pending.pollFirst()
+        if (next != null) {
+            captureBusy = true
+            handler.postDelayed({ if (captureBusy) runCaptureRequest(next) }, 20)
         }
     }
 
@@ -606,7 +642,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     // التطبيق محتاج لحظة يحط النص في الحافظة قبل ما نقراه
                     handler.postDelayed({
                         requestCapture(manual = false, passive = false, expectChange = true, maxAttempts = 3)
-                    }, 120)
+                    }, 50)
                 }
             }
 

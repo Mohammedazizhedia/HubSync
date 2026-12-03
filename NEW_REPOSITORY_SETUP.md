@@ -1,29 +1,46 @@
-# HubSync — new repository setup
+# HubSync — repository and update setup
 
-This archive is a clean starting point for a **new GitHub repository**. It contains the supplied Android project and the current Stage 1 source changes.
+## Project identity and compatibility
+- Visible app name: HubSync.
+- Android `namespace` and `applicationId` intentionally remain `com.bfbai.superhub`.
+- Existing History JSON, image paths, preference keys, and pairing-code format are retained by this integration.
+- Do not change the application ID or the persistent signing key after the first stable Release installation.
 
-## Important compatibility decision
+## Importing this source into the GitHub repository
+1. Keep the repository's existing `.github/workflows` directory.
+2. Upload the provided `HubSync-New-Repository.zip` file to the repository root.
+3. Run **Actions → Extract HubSync Project → Run workflow**.
+4. Wait for the extraction workflow to commit the source update.
+5. Run **Actions → HubSync Build & Test** and inspect the build and unit-test results.
 
-The visible project name is HubSync. The Android `namespace` and `applicationId` remain `com.bfbai.superhub` intentionally so an eventual migration can preserve installed-app identity and local data. Do not change them without a deliberate migration plan.
+The extraction workflow deliberately preserves `.github/` from the repository and excludes build outputs, local SDK configuration, and keystore files.
 
-## Before first push
+## Persistent signing for installable updates
+Debug APKs are test artifacts only. GitHub-hosted runners may create a different debug signing key on each run, so a Debug APK may not install over a previous Debug build.
 
-1. Create an empty GitHub repository named `HubSync` (or your chosen name).
-2. Extract this archive and upload the **contents** of the `HubSync` folder to the repository root (not the enclosing folder itself).
-3. Ensure the default branch is `main`.
-4. Open **Actions** and run **HubSync CI** (it also runs on push/PR).
-5. Download the `HubSync-debug-apk` artifact only after the workflow succeeds.
+Before installing the first stable Release APK, configure these repository Actions secrets:
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-## Safety changes in this starter
+The same keystore file, password, and alias must be retained for every future Release. Store a secure backup of the keystore outside GitHub. Never commit the keystore or passwords to the repository. If these secrets are absent, the workflow intentionally skips Release APK creation and uploads only a Debug test APK.
 
-The old workflows that generated and printed a keystore using a hard-coded password, executed a batch of source-rewriting shell scripts, automatically committed version bumps, or performed broad text-only renaming were removed. The replacement CI workflow is read-only with respect to repository contents: it tests and builds a debug APK and uploads it as an artifact. It does not sign a release, push commits, or alter version numbers.
-
-The optional Cloudflare relay deployment workflow is retained; it runs only when manually dispatched and requires repository secrets.
+After secrets are configured, download **HubSync-Release-APK** for the initial clean installation. Future Release APKs signed by the same key and with a higher `versionCode` should install as updates without clearing app data.
 
 ## Current implementation status
+The current integration includes the Stage 1 baseline and the changes documented in `PATCH_NOTES_STAGE2.md`. It is not a completed implementation of the entire roadmap:
+- Local History JSON and image files are not encrypted at rest.
+- QR generation is implemented; camera QR scanning is not.
+- Biometric/PIN app lock and custom font import are not implemented.
+- Rapid-copy behavior and source attribution require physical-device testing, including Claude, Facebook, Chrome, WhatsApp, and apps that restrict clipboard access such as InstaPay.
+- The local environment could not download Gradle 8.9, so no successful build or test result is claimed.
 
-Stage 1 includes the clipboard source-attribution/timebase changes, shelf category filters, and OTP contrast adjustment. This is **not yet a complete implementation** of the full requested roadmap. InstaPay behavior has not been verified on a physical device; clipboard source attribution needs real-device tests; encrypted history/image migration, biometric lock, QR scanning UI, custom font import, and the remaining diagnostics/documentation work are still outstanding.
+## Data safety
+Do not uninstall the currently installed app until you have confirmed whether it contains data you need. A clean install can erase the app's private data. The first Release installation is intended to establish the persistent signing identity for later updates.
 
-## First validation
+## Important: update the CI workflow once
 
-The first action in the new repository should be a successful `HubSync CI` run. No release signing secrets are required for this debug build.
+The project import workflow deliberately excludes `.github/` so GitHub's workflow-token permission restriction does not block source import. After importing the source, replace the repository file `.github/workflows/hubsync-ci.yml` with the matching file from this package. The updated workflow reads the existing repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`, and publishes clearly named Debug and persistent-signed Release APK artifacts.
+
+Do not upload the keystore or secret values into the repository. Keep them only in GitHub Actions Secrets.

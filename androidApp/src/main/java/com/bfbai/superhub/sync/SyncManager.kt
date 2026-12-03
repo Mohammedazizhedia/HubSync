@@ -129,8 +129,9 @@ object SyncPrefs {
             sp.edit().putString("secret_enc", enc).remove("secret").apply()
             true
         } else {
-            DiagLog.d("sync", "keystore unavailable, secret stored without wrapping")
-            sp.edit().putString("secret", v).remove("secret_enc").apply()
+            // لا نحفظ أسرار اقتران جديدة كنص صريح إذا تعذر Android Keystore.
+            // أي سر قديم يبقى كما هو حتى تنجح هجرته المشفرة.
+            DiagLog.d("sync", "keystore unavailable; refusing plaintext secret storage")
             false
         }
     }
@@ -154,8 +155,15 @@ object SyncPrefs {
             return v
         }
         set(v) {
-            writeSecret(v)
-            secretCache = v
+            if (v.isEmpty()) {
+                writeSecret("")
+                secretCache = ""
+            } else if (writeSecret(v)) {
+                secretCache = v
+            } else {
+                // لا نُظهر اقترانًا جديدًا على أنه محفوظ إذا فشل التخزين الآمن.
+                secretCache = null
+            }
         }
 
     // ---------- اشتقاق المفتاح واسم الغرفة (HKDF) ----------

@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.Canvas as DrawCanvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,6 +75,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -114,6 +117,7 @@ import kotlinx.coroutines.withContext
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
         PrivacyPolicy.init(this)
@@ -147,7 +151,14 @@ private fun Sl(
 ) {
     val tick = ShelfSettings.changes.collectAsState().value
     var v by remember(key, tick) { mutableStateOf(ShelfSettings.num(key).coerceIn(min, max)) }
-    SliderLine(title, v, min, max, fmt, onChange = { v = it }) { ShelfSettings.setNum(key, v) }
+    SliderLine(
+        title, v, min, max, fmt,
+        onChange = {
+            v = it
+            ShelfSettings.setNumPreview(key, it)
+        },
+        onDone = { ShelfSettings.setNum(key, v) }
+    )
 }
 
 @Composable
@@ -194,13 +205,26 @@ private fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, o
 @Composable
 private fun PreviewCard(label: String, color: Color, body: String, mono: Boolean = false) {
     val fill = if (ShelfStyle.cardTintByKind) color else Color(ShelfStyle.cardFillColor)
+    val alpha = ShelfStyle.cardFillAlpha / 255f
+    val cardBrush = if (ShelfStyle.cardGradient) {
+        Brush.verticalGradient(
+            listOf(fill.copy(alpha = alpha), fill.copy(alpha = ShelfStyle.cardGradientEndAlpha / 255f))
+        )
+    } else androidx.compose.ui.graphics.SolidColor(fill.copy(alpha = alpha))
     val shape = RoundedCornerShape(ShelfStyle.cardCornerDp.dp)
+    val customFont = when (ShelfStyle.fontFamily) {
+        "serif" -> FontFamily.Serif
+        "monospace" -> FontFamily.Monospace
+        "cursive", "casual" -> FontFamily.Cursive
+        "sans-serif", "sans-serif-condensed" -> FontFamily.SansSerif
+        else -> FontFamily.Default
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(shape)
-            .background(fill.copy(alpha = ShelfStyle.cardFillAlpha / 255f))
+            .background(cardBrush)
             .border(
                 1.dp,
                 Color(ShelfStyle.cardStrokeColor).copy(alpha = ShelfStyle.cardStrokeAlpha / 255f),
@@ -208,12 +232,12 @@ private fun PreviewCard(label: String, color: Color, body: String, mono: Boolean
             )
             .padding(10.dp)
     ) {
-        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = customFont)
         Text(
             body,
             color = if (mono) color else Color(ShelfStyle.textColor),
             fontSize = (if (mono) 22f * ShelfStyle.textScale else 13f * ShelfStyle.textScale).sp,
-            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            fontFamily = if (mono) FontFamily.Monospace else customFont,
             fontWeight = if (ShelfStyle.boldText || mono) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -221,9 +245,15 @@ private fun PreviewCard(label: String, color: Color, body: String, mono: Boolean
 
 @Composable
 private fun ShelfPreview() {
-    ShelfSettings.changes.collectAsState().value
+    val revision by ShelfSettings.changes.collectAsState()
     val p = LocalPal.current
+    key(revision) {
     val shape = RoundedCornerShape(ShelfStyle.cornerDp.dp)
+    val previewWidth = (ShelfStyle.expandedWidthDp * 0.9f).coerceIn(190f, 280f).dp
+    val previewHeight = (ShelfStyle.expandedHeightDp * 0.42f).coerceIn(140f, 220f).dp
+    val panelBrush = if (ShelfStyle.panelGradient) {
+        Brush.verticalGradient(listOf(Color(ShelfStyle.panelTop), Color(ShelfStyle.panelBottom)))
+    } else androidx.compose.ui.graphics.SolidColor(Color(ShelfStyle.panelColor))
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -236,9 +266,10 @@ private fun ShelfPreview() {
     ) {
         Column(
             modifier = Modifier
-                .width(250.dp)
+                .width(previewWidth)
+                .heightIn(max = previewHeight)
                 .clip(shape)
-                .background(Color(ShelfStyle.panelColor))
+                .background(panelBrush)
                 .border(1.dp, Color(ShelfStyle.panelStroke), shape)
                 .padding(12.dp)
         ) {
@@ -252,6 +283,7 @@ private fun ShelfPreview() {
             PreviewCard(t("كود تحقق", "OTP"), Color(0xFFFFB020), "482913", true)
             PreviewCard(t("رابط", "Link"), Color(0xFF4DA3FF), "nile-store.com/orders/48213")
         }
+    }
     }
 }
 

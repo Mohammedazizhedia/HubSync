@@ -26,7 +26,7 @@ class ProcessTextActivity : Activity() {
                 serviceIntent.action = "ADD_FROM_PROCESS_TEXT"
                 startService(serviceIntent)
                 
-                Toast.makeText(this, "تم النسخ إلى SuperHub", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "تم النسخ إلى HubSync", Toast.LENGTH_SHORT).show()
             }
         }
         

@@ -4,9 +4,11 @@ package com.bfbai.superhub.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -39,6 +43,31 @@ import com.bfbai.superhub.sync.DEFAULT_RELAY
 import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.sync.SyncPrefs
 import com.bfbai.superhub.utils.HistoryRepository
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import java.util.EnumMap
+
+private fun createPairingQr(content: String, size: Int = 512): Bitmap? {
+    return try {
+        val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
+            put(EncodeHintType.MARGIN, 2)
+            put(EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M)
+        }
+        val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
+        val pixels = IntArray(size * size)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                pixels[y * size + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            }
+        }
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, size, 0, 0, size, size)
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
 
 @Composable
 private fun TField(
@@ -238,7 +267,16 @@ fun SyncContent() {
         ) {
             SyncPrefs.newSecret()
             tick++
-            dlg = "show"
+            if (SyncPrefs.paired()) {
+                dlg = "show"
+            } else {
+                toast(
+                    tr(
+                        "تعذر إنشاء الربط الآمن. تحقق من قفل الجهاز وأعد المحاولة.",
+                        "Could not create secure pairing. Check the device lock and try again."
+                    )
+                )
+            }
         }
 
         Btn(
@@ -405,6 +443,7 @@ fun SyncContent() {
 
     if (dlg == "show") {
         val code = SyncPrefs.pairingCode()
+        val qrBitmap = remember(code) { createPairingQr(code) }
 
         Dlg(
             t("كود الربط", "Pairing code"),
@@ -436,6 +475,24 @@ fun SyncContent() {
             )
 
             Spacer(Modifier.height(8.dp))
+
+            if (qrBitmap != null) {
+                Image(
+                    bitmap = qrBitmap.asImageBitmap(),
+                    contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+            } else {
+                Text(
+                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
+                    color = p.sub,
+                    fontSize = 11.sp
+                )
+            }
 
             Text(
                 code,
