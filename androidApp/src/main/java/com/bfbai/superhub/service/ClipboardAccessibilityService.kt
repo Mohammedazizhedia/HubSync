@@ -75,10 +75,6 @@ class ClipboardAccessibilityService : AccessibilityService() {
     // حد أقصى لحماية الذاكرة إذا علّق النظام في إتاحة الحافظة.
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
-    // Snapshot currently being processed (or reserved as the next queued request).
-    // Tracking it prevents the listener and polling fallback from enqueueing the same
-    // clipboard edge twice while the first request has not yet updated lastClipTs.
-    private var activeSnapshot: ClipSnap? = null
     private val pending = ArrayDeque<CaptureReq>()
     private val maxPendingCaptures = 64
 
@@ -460,8 +456,9 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return Res.DONE
         }
 
-        if (ts > 0L && ts == lastClipTs && (uri != null || text == lastCaptured)) {
-            DiagLog.d("svc", "clip already handled ts=$ts")
+        if (ts > 0L && ts == lastClipTs &&
+            ((uri != null && text == null) || (uri == null && text == lastCaptured))) {
+            DiagLog.d("svc", "same clipboard payload already handled ts=$ts")
             if (req.manual) shelf?.popOpen()
             return Res.DONE
         }
@@ -560,9 +557,19 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val snap = initialSnapshot?.takeIf { it.skipped || it.uri != null || !it.text.isNullOrBlank() }
         val snapPkg = sourcePkg ?: snap?.let { sourceAt(it.ts.takeIf { ts -> ts > 0L } ?: System.currentTimeMillis()) }
         val req = CaptureReq(manual, passive, expectChange, maxAttempts, snap, snapPkg)
-        if (snap != null && (snap.ts > 0L && snap.ts == lastClipTs ||
-                sameSnapshot(snap, activeSnapshot) || pending.any { sameSnapshot(snap, it.snapshot) })) {
-            DiagLog.d("svc", "duplicate clipboard snapshot ignored")
+        // Deduplicate by payload, not timestamp alone. Android can reuse/coarsen the
+        // ClipDescription timestamp during rapid consecutive copies (notably code blocks).
+        // A different payload must always be retained even when its timestamp is identical.
+        if (snap != null && pending.any { queued ->
+                val q = queued.snapshot
+                q != null && q.text == snap.text && q.uri == snap.uri && q.skipped == snap.skipped
+            }) {
+            DiagLog.d("capture", "identical payload already queued; duplicate ignored")
+            return
+        }
+        if (snap != null && snap.text == lastCaptured && snap.uri == null &&
+            (snap.ts <= 0L || snap.ts == lastClipTs)) {
+            DiagLog.d("capture", "same payload already captured; duplicate ignored")
             return
         }
         if (captureBusy) {
@@ -574,19 +581,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
         }
         DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${pending.size}")
         captureBusy = true
-        activeSnapshot = snap
         runCaptureRequest(req)
     }
 
-    private fun sameSnapshot(a: ClipSnap?, b: ClipSnap?): Boolean {
-        if (a == null || b == null) return false
-        val samePayload = a.skipped == b.skipped && a.text == b.text && a.uri == b.uri
-        if (!samePayload) return false
-        return if (a.ts > 0L && b.ts > 0L) a.ts == b.ts else a.ts <= 0L && b.ts <= 0L
-    }
-
     private fun runCaptureRequest(req: CaptureReq) {
-        activeSnapshot = req.snapshot
         val snap = req.snapshot
         if (snap != null) {
             val result = processSnap(snap, req, lastClipTs, lastCaptured, 0, true)
@@ -618,11 +616,9 @@ class ClipboardAccessibilityService : AccessibilityService() {
         if (expectedToken != null && (captureToken != expectedToken || !captureBusy)) return
         captureToken++ // invalidate any outstanding callback and safety timeout
         captureBusy = false
-        activeSnapshot = null
         val next = pending.pollFirst()
         if (next != null) {
             captureBusy = true
-            activeSnapshot = next.snapshot
             handler.postDelayed({
                 if (captureBusy) runCaptureRequest(next)
             }, 20)

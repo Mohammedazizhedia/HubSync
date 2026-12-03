@@ -689,55 +689,6 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
     var priv by remember { mutableStateOf(PrivacyPolicy.isPrivateMode()) }
     var settingsQuery by remember { mutableStateOf("") }
     var settingsCategory by remember { mutableStateOf("all") }
-    var resetCategory by remember { mutableStateOf("all") }
-
-    fun resetSelectedSection(category: String) {
-        when (category) {
-            "general" -> {
-                AppPrefs.lang = "ar"
-                ShelfSettings.notifyChanged()
-            }
-            "appearance" -> {
-                ShelfSettings.resetKeys(setOf(
-                    "cardFillAlpha", "cardStrokeAlpha", "cardGradientEndAlpha", "cornerDp", "cardCornerDp",
-                    "textScale", "panelAlpha", "panelColor", "panelStroke", "handleColor", "cardFillColor",
-                    "cardStrokeColor", "accent", "textColor", "subTextColor", "metaColor", "menuColor",
-                    "neutralColor", "imageColor", "panelGradient", "cardGradient", "cardTintByKind",
-                    "rotateTextColors", "boldText", "fontFamily"
-                ), resetPreset = true)
-            }
-            "shelf" -> ShelfSettings.resetKeys(setOf(
-                "idleOpacity", "blurEnabled", "blurRadiusDp", "closedWidthDp", "closedHeightDp",
-                "expandedWidthDp", "expandedHeightDp", "peekHeightDp", "snapThresholdDp", "autoCloseSec",
-                "idleDrift", "idleDriftSec"
-            ))
-            "capture" -> ShelfSettings.resetKeys(setOf(
-                "autoCapture", "ignoreSensitive", "openOnCopy", "peekMs", "previewChars", "debug", "otpAutoDelete"
-            ))
-            "groups" -> ShelfSettings.resetKeys(setOf(
-                "autoGroup", "groupWindowSec", "groupSameApp", "groupCodeFile", "groupAutoName",
-                "groupsStartCollapsed", "manualIdleMin", "dragToGroup", "pasteDim", "autoRemoveAfterPaste",
-                "sortUnpastedFirst"
-            ))
-            "privacy" -> {
-                PrivacyPolicy.stopPrivate()
-                PrivacyPolicy.setMode(PrivacyPolicy.MODE_ALL)
-                PrivacyPolicy.setBlockedApps(emptySet())
-                PrivacyPolicy.setAllowedApps(emptySet())
-                PrivacyPolicy.setBlockUnknown(true)
-                PrivacyPolicy.setAutoWipeDays(0)
-            }
-            "tools" -> {
-                ShelfSettings.resetKeys(setOf(
-                    "dragWakesShelf", "throwEnabled", "throwAction", "swipeThreshold", "deleteColorStart",
-                    "deleteColorEnd", "throwMinSpeedDp", "dropZoneWidthDp", "dropZoneHeightDp", "appIcon", "tileIcon"
-                ))
-                AppIconSwitcher.apply(ctx, "shelf")
-                SuperHubTileService.live?.refresh()
-            }
-        }
-    }
-
     fun showSection(category: String, keywords: List<String>): Boolean =
         (settingsCategory == "all" || settingsCategory == category) &&
             (settingsQuery.isBlank() || keywords.any { it.contains(settingsQuery.trim(), ignoreCase = true) })
@@ -747,17 +698,6 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             ShelfSettings.setCol(pickKey, c)
             pickKey = ""
         }, { pickKey = "" })
-    }
-    if (dlg == "reset_section") {
-        Confirm(
-            t("إعادة ضبط القسم؟", "Reset this section?"),
-            t("هيتم إرجاع إعدادات القسم المحدد فقط للقيم الافتراضية. السجل والأجهزة المقترنة وباقي الأقسام مش هيتأثروا.", "Only this section returns to defaults. History, paired devices, and other sections are not changed."),
-            t("إعادة ضبط القسم", "Reset section"),
-            {
-                resetSelectedSection(resetCategory)
-                dlg = ""
-            }, { dlg = "" }
-        )
     }
     if (dlg == "reset") {
         Confirm(
@@ -889,14 +829,6 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             )
             categories.forEach { (key, label) ->
                 Chip(label, settingsCategory == key) { settingsCategory = key }
-            }
-        }
-        if (settingsCategory != "all" && settingsCategory != "sync" && settingsCategory != "general" && settingsQuery.isBlank()) {
-            TextButton(onClick = {
-                resetCategory = settingsCategory
-                dlg = "reset_section"
-            }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(t("إعادة ضبط هذا القسم", "Reset this section"), color = p.danger, fontSize = 12.sp)
             }
         }
 

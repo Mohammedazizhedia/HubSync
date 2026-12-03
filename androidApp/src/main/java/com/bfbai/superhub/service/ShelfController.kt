@@ -1715,7 +1715,7 @@ class ShelfController(
         countTv.text = if (items.isEmpty()) tr("فارغ", "Empty") else
             if (categoryFilter == "all") tr("${items.size} عنصر", "${items.size} items")
             else tr("$visibleCount من ${items.size}", "$visibleCount of ${items.size}")
-        selectCountTv.text = "${selected.size}"
+        selectCountTv.text = tr("المحدد: ${selected.size}", "Selected: ${selected.size}")
 
         val m = manualInfo
         if (m != null) list.addView(buildManualBanner(m))
@@ -1905,19 +1905,16 @@ class ShelfController(
 
     private fun showCustomMenu() {
         showMenuPanel(
-            tr("HubSync · إدارة الرف", "HubSync · Shelf"),
+            tr("HubSync · القائمة", "HubSync · Menu"),
             listOf(
-                ShelfMenuEntry(tr("السجل", "History"), { openScreen(HistoryActivity::class.java) }),
-                ShelfMenuEntry(tr("ربط جهاز · QR", "Pair device · QR"), { openScreen(PairingActivity::class.java) }),
-                ShelfMenuEntry(tr("المجموعات", "Groups"), { showGroupsMenu() }),
-                ShelfMenuEntry(tr("إدارة المحتوى", "Content management"), section = true),
-                ShelfMenuEntry(tr("تنظيف وإدارة العناصر  ›", "Clean up items  ›"), { showCleanupMenu() }),
-                ShelfMenuEntry(tr("الخصوصية والأمان", "Privacy & security"), section = true),
+                ShelfMenuEntry(tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
+                ShelfMenuEntry(tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
+                ShelfMenuEntry(tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
+                ShelfMenuEntry(tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
                 ShelfMenuEntry(privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry(tr("إعدادات الخصوصية والمظهر", "Privacy & appearance settings"), { openScreen(SettingsActivity::class.java) }),
-                ShelfMenuEntry(tr("التشخيص وحالة التطبيق", "Diagnostics & app status"), section = true),
-                ShelfMenuEntry(tr("سجل التشخيص", "Diagnostics"), { showDiag() }),
-                ShelfMenuEntry(tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) }),
+                ShelfMenuEntry(tr("الخصوصية والأمان والإعدادات", "Privacy, security & settings"), { openScreen(SettingsActivity::class.java) }),
+                ShelfMenuEntry(tr("حالة التطبيق وسجل التشخيص", "App status & diagnostics"), { showDiag() }),
+                ShelfMenuEntry(tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) })
             )
         )
     }
@@ -2363,7 +2360,11 @@ class ShelfController(
             cb.text = if (selected.contains(keyOf(item))) "☑" else "☐"
             cb.textSize = 20f
             cb.setTextColor(ShelfStyle.accent)
-            cb.setPadding(0, 0, px(8), 0)
+            cb.setPadding(px(4), px(2), px(12), px(2))
+            cb.contentDescription = tr("تحديد العنصر", "Select item")
+            cb.isClickable = true
+            cb.isFocusable = true
+            cb.setOnClickListener { toggleSelected(item) }
             top.addView(cb)
         }
 
@@ -2613,6 +2614,9 @@ class ShelfController(
             if (actions.childCount > 0) card.addView(actions)
         }
 
+        card.isClickable = true
+        card.isFocusable = true
+        card.contentDescription = if (selectMode) tr("اضغط لتحديد العنصر", "Tap to select item") else tr("اضغط لإدراج العنصر", "Tap to insert item")
         card.setOnClickListener {
             if (selectMode) toggleSelected(item) else insertItem(item)
         }
@@ -2671,6 +2675,9 @@ class ShelfController(
             card.addView(actions)
         }
 
+        card.isClickable = true
+        card.isFocusable = true
+        card.contentDescription = if (selectMode) tr("اضغط لتحديد الصورة", "Tap to select image") else tr("اضغط لنسخ الصورة", "Tap to copy image")
         card.setOnClickListener {
             if (selectMode) {
                 toggleSelected(item)

@@ -282,23 +282,6 @@ object ShelfSettings {
 
     fun selectedPreset(): String = visualPresetKey
 
-    /** Reset only the requested setting keys; unrelated preferences and history remain untouched. */
-    fun resetKeys(keys: Set<String>, resetPreset: Boolean = false) {
-        if (keys.isEmpty() && !resetPreset) return
-        for (e in nums) if (e.key in keys) e.write(e.def)
-        for (e in cols) if (e.key in keys) e.write(e.def)
-        for (e in flags) if (e.key in keys) e.write(e.def)
-        for (e in txts) if (e.key in keys) e.write(e.def)
-        if (resetPreset) {
-            visualPresetKey = "classic"
-            ShelfStyle.applyPreset("classic")
-        }
-        if ("appIcon" in keys) appIconKey = "shelf"
-        if ("tileIcon" in keys) tileIconKey = "shelf"
-        persistAll()
-        bump()
-    }
-
     fun reset() {
         for (e in nums) e.write(e.def)
         for (e in cols) e.write(e.def)

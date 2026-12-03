@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
@@ -494,12 +496,24 @@ fun SyncContent() {
                 )
             }
 
+            // Pairing codes are long, unbroken tokens. Break them into fixed-width
+            // chunks so they never paint across or behind the QR image on narrow screens.
+            val readableCode = code.chunked(28).joinToString("\n")
             Text(
-                code,
+                readableCode,
                 color = p.text,
-                fontSize = 10.sp,
+                fontSize = 9.sp,
+                lineHeight = 13.sp,
                 fontFamily = FontFamily.Monospace,
-                maxLines = 8
+                textAlign = TextAlign.Center,
+                softWrap = true,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(p.card2)
+                    .border(1.dp, p.stroke, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 9.dp)
             )
         }
     }

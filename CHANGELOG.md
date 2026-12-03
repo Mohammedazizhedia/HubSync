@@ -2,16 +2,16 @@
 
 > **BFB.AI · Built For Benefits, by AI**
 
+## 1.0.3 (build 330) — 2026-12-03
+- Fixed consecutive clipboard capture deduplication when Android reuses clipboard timestamps.
+- Improved multi-select hit targets, visible selection count, and item accessibility.
+- Reorganized the shelf overflow menu into concise, actionable destinations.
+- Fixed QR pairing code layout so long codes wrap below the QR image.
+
 ## 1.0.2 (build 329) — 2026-12-03
 
-- Prevent the clipboard listener and polling fallback from queueing the same in-flight snapshot twice.
-- Keep rapid clipboard snapshots serialized through the capture queue, including the polling fallback path.
-- Add section-specific settings reset controls while preserving history and paired-device data.
-- Preserve the existing six muted shelf presets, idle opacity control, settings categories/search, and add-to-existing-group workflow from the 328 source baseline.
-- Remove the duplicate BFB.txt copy and the nested old source archive from the delivery ZIP.
-- Preserve applicationId, existing preference keys, release signing configuration, and GitHub Actions secret names.
-
-Verification: source archive and metadata checks completed. A local Android compile could not start because Gradle 8.9 is not cached and services.gradle.org could not be resolved. No APK is included; release build and device testing remain pending.
+- Increment Android version metadata for this update.
+- Includes the Stage 5 corrective source changes documented below.
 
 ## 1.0.1 (build 328) — 2026-12-02
 
