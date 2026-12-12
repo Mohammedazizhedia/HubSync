@@ -860,7 +860,7 @@ object SyncManager {
             val attachment = URI(candidate).normalize()
             val relayPort = if (relay.port >= 0) relay.port else 443
             val attachmentPort = if (attachment.port >= 0) attachment.port else 443
-            val basePath = relay.path.orEmpty().trimEnd('/')
+            val basePath = relay.rawPath.orEmpty().trimEnd('/')
             val allowedPathPrefix = if (basePath.isEmpty()) "/" else "$basePath/"
             relay.scheme.equals("https", ignoreCase = true) &&
                 attachment.scheme.equals("https", ignoreCase = true) &&
@@ -869,7 +869,7 @@ object SyncManager {
                 relayPort == attachmentPort &&
                 attachment.rawUserInfo == null &&
                 attachment.rawFragment == null &&
-                attachment.rawPath.startsWith(allowedPathPrefix)
+                attachment.rawPath.orEmpty().startsWith(allowedPathPrefix)
         } catch (_: Exception) {
             false
         }
