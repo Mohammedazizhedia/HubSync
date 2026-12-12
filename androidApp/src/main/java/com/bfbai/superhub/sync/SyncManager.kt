@@ -497,19 +497,21 @@ object SyncManager {
                 "txt" -> {
                     val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
                         ?: return SyncReceiveOutcome.CONSUMED
-                    if (!HistoryRepository.addIfAccepted(text, src, null, true)) {
-                        return SyncReceiveOutcome.CONSUMED
+                    when (HistoryRepository.addRemoteTextAndAwait(text, src)) {
+                        HistoryRepository.TextInsertResult.REJECTED -> return SyncReceiveOutcome.CONSUMED
+                        HistoryRepository.TextInsertResult.RETRY -> {
+                            result = SyncReceiveOutcome.RETRY
+                            return result
+                        }
+                        HistoryRepository.TextInsertResult.PERSISTED -> {
+                            synchronized(remoteTexts) {
+                                remoteTexts[text] = System.currentTimeMillis()
+                                if (remoteTexts.size > 200) remoteTexts.clear()
+                            }
+                            DiagLog.d("sync", "received text ${text.length} chars")
+                            if (SyncPrefs.setClipboard) main.post { setClip(text) }
+                        }
                     }
-                    if (!HistoryRepository.persistPendingChanges()) {
-                        result = SyncReceiveOutcome.RETRY
-                        return result
-                    }
-                    synchronized(remoteTexts) {
-                        remoteTexts[text] = System.currentTimeMillis()
-                        if (remoteTexts.size > 200) remoteTexts.clear()
-                    }
-                    DiagLog.d("sync", "received text ${text.length} chars")
-                    if (SyncPrefs.setClipboard) main.post { setClip(text) }
                 }
                 "img" -> {
                     if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
