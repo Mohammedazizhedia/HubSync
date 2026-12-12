@@ -813,7 +813,7 @@ object SyncManager {
             SyncPrefs.cursor = id
             return false
         }
-        return true
+        return SyncMessagePolicy.shouldRetryBeforeNextEvent(outcome)
     }
 
     private fun httpPost(url: String, body: String, asFile: Boolean): Boolean {
