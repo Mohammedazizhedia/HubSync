@@ -6,6 +6,7 @@ import android.util.AtomicFile
 import com.bfbai.superhub.service.ShelfItem
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +42,12 @@ class HistoryManager(context: Context) {
                 output.write(gson.toJson(items).toByteArray(Charsets.UTF_8))
                 atomicFile.finishWrite(output)
                 true
+            } catch (e: CancellationException) {
+                try {
+                    output?.let { atomicFile.failWrite(it) }
+                } catch (_: Exception) {
+                }
+                throw e
             } catch (e: Exception) {
                 try {
                     output?.let { atomicFile.failWrite(it) }
@@ -63,6 +70,8 @@ class HistoryManager(context: Context) {
                     val type = object : TypeToken<List<ShelfItem>>() {}.type
                     val list: List<ShelfItem>? = gson.fromJson(json, type)
                     list ?: emptyList()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: FileNotFoundException) {
                     emptyList()
                 } catch (e: Exception) {
@@ -83,6 +92,8 @@ class HistoryManager(context: Context) {
             lock.withLock {
                 try {
                     atomicFile.delete()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
