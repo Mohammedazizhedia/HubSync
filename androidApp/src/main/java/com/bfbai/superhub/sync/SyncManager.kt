@@ -305,6 +305,9 @@ object SyncManager {
     private var pollJob: Job? = null
     private var lanAcceptJob: Job? = null
     private val clientSockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val outgoingSockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val outgoingConnections = ConcurrentHashMap.newKeySet<HttpURLConnection>()
+    private val transportJobs = ConcurrentHashMap.newKeySet<Job>()
 
     @Volatile
     private var relayConn: HttpURLConnection? = null
@@ -401,6 +404,16 @@ object SyncManager {
             try { socket.close() } catch (e: Exception) { }
         }
         clientSockets.clear()
+        for (socket in outgoingSockets) {
+            try { socket.close() } catch (e: Exception) { }
+        }
+        outgoingSockets.clear()
+        for (connection in outgoingConnections) {
+            try { connection.disconnect() } catch (e: Exception) { }
+        }
+        outgoingConnections.clear()
+        transportJobs.toList().forEach { it.cancel() }
+        transportJobs.clear()
         val m = nsd
         if (m != null) {
             try { discListener?.let { m.stopServiceDiscovery(it) } } catch (e: Exception) { }
@@ -658,6 +671,7 @@ object SyncManager {
 
     private fun startLan() {
         val ctx = app ?: return
+        val generation = lifecycleGeneration
         try {
             val ss = ServerSocket(0)
             server = ss
@@ -692,25 +706,29 @@ object SyncManager {
             info.port = ss.localPort
 
             val reg = object : NsdManager.RegistrationListener {
-                override fun onRegistrationFailed(i: NsdServiceInfo?, c: Int) { DiagLog.d("sync", "nsd register failed $c") }
+                private fun current() = started && generation == lifecycleGeneration && nsd === mgr
+                override fun onRegistrationFailed(i: NsdServiceInfo?, c: Int) { if (current()) DiagLog.d("sync", "nsd register failed $c") }
                 override fun onUnregistrationFailed(i: NsdServiceInfo?, c: Int) { }
-                override fun onServiceRegistered(i: NsdServiceInfo?) { DiagLog.d("sync", "nsd registered") }
+                override fun onServiceRegistered(i: NsdServiceInfo?) { if (current()) DiagLog.d("sync", "nsd registered") }
                 override fun onServiceUnregistered(i: NsdServiceInfo?) { }
             }
             regListener = reg
             mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, reg)
 
             val disc = object : NsdManager.DiscoveryListener {
-                override fun onStartDiscoveryFailed(t: String?, c: Int) { DiagLog.d("sync", "nsd discovery failed $c") }
+                private fun current() = started && generation == lifecycleGeneration && nsd === mgr
+                override fun onStartDiscoveryFailed(t: String?, c: Int) { if (current()) DiagLog.d("sync", "nsd discovery failed $c") }
                 override fun onStopDiscoveryFailed(t: String?, c: Int) { }
                 override fun onDiscoveryStarted(t: String?) { }
                 override fun onDiscoveryStopped(t: String?) { }
                 override fun onServiceFound(si: NsdServiceInfo) {
+                    if (!current()) return
                     val n = si.serviceName ?: return
                     if (n.startsWith("hubsync-$tag-") && !n.contains("-$me")) enqueueResolve(si)
                 }
 
                 override fun onServiceLost(si: NsdServiceInfo) {
+                    if (!current()) return
                     peers.remove(si.serviceName)
                     refresh()
                 }
@@ -733,6 +751,8 @@ object SyncManager {
 
     private fun pumpResolve() {
         val mgr = nsd ?: return
+        val generation = lifecycleGeneration
+        if (!started) return
         var next: NsdServiceInfo? = null
         synchronized(resolveQ) {
             if (!resolving) {
@@ -742,18 +762,24 @@ object SyncManager {
         }
         val target = next ?: return
         val done = {
-            synchronized(resolveQ) { resolving = false }
-            main.postDelayed({ pumpResolve() }, 200)
+            if (started && generation == lifecycleGeneration && nsd === mgr) {
+                synchronized(resolveQ) { resolving = false }
+                main.postDelayed({
+                    if (started && generation == lifecycleGeneration && nsd === mgr) pumpResolve()
+                }, 200)
+            }
         }
         try {
             mgr.resolveService(target, object : NsdManager.ResolveListener {
                 override fun onResolveFailed(s: NsdServiceInfo?, e: Int) { done() }
                 override fun onServiceResolved(s: NsdServiceInfo) {
-                    val h = s.host?.hostAddress
-                    if (h != null) {
-                        peers[s.serviceName] = h + ":" + s.port
-                        DiagLog.d("sync", "peer found ${s.serviceName}")
-                        refresh()
+                    if (started && generation == lifecycleGeneration && nsd === mgr) {
+                        val h = s.host?.hostAddress
+                        if (h != null) {
+                            peers[s.serviceName] = h + ":" + s.port
+                            DiagLog.d("sync", "peer found ${s.serviceName}")
+                            refresh()
+                        }
                     }
                     done()
                 }
@@ -782,23 +808,38 @@ object SyncManager {
     }
 
     private fun sendLan(line: String) {
+        val generation = lifecycleGeneration
         for (addr in peers.values) {
-            scope.launch {
+            if (!started) return
+            val job = scope.launch {
+                var socket: Socket? = null
                 try {
+                    if (!started || generation != lifecycleGeneration) return@launch
                     val i = addr.lastIndexOf(':')
                     val host = addr.substring(0, i)
                     val port = addr.substring(i + 1).toInt()
-                    Socket().use { sock ->
-                        sock.connect(InetSocketAddress(host, port), 2000)
-                        sock.getOutputStream().apply {
-                            write((line + "\n").toByteArray())
-                            flush()
-                        }
+                    socket = Socket()
+                    outgoingSockets.add(socket)
+                    if (!started || generation != lifecycleGeneration) return@launch
+                    socket.connect(InetSocketAddress(host, port), 2000)
+                    if (!started || generation != lifecycleGeneration) return@launch
+                    socket.getOutputStream().apply {
+                        write((line + "\n").toByteArray())
+                        flush()
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    DiagLog.d("sync", "lan send failed: ${e.javaClass.simpleName}")
+                    if (started && generation == lifecycleGeneration) DiagLog.d("sync", "lan send failed: ${e.javaClass.simpleName}")
+                } finally {
+                    socket?.let {
+                        outgoingSockets.remove(it)
+                        try { it.close() } catch (_: Exception) { }
+                    }
                 }
             }
+            transportJobs.add(job)
+            job.invokeOnCompletion { transportJobs.remove(job) }
         }
     }
 
@@ -817,11 +858,16 @@ object SyncManager {
             return
         }
         val url = "$base/${SyncPrefs.topic()}"
-        scope.launch {
+        val generation = lifecycleGeneration
+        val job = scope.launch {
             val ok = httpPost(url, line, line.length > 3900)
-            relayState = if (ok) "ok" else tr("فشل الإرسال", "send failed")
-            refresh()
+            if (started && generation == lifecycleGeneration) {
+                relayState = if (ok) "ok" else tr("فشل الإرسال", "send failed")
+                refresh()
+            }
         }
+        transportJobs.add(job)
+        job.invokeOnCompletion { transportJobs.remove(job) }
     }
 
     private fun startRelay() {
@@ -916,6 +962,8 @@ object SyncManager {
         return try {
             val bytes = body.toByteArray()
             c = URL(url).openConnection() as HttpURLConnection
+            outgoingConnections.add(c)
+            if (!started) return false
             c.requestMethod = if (asFile) "PUT" else "POST"
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
@@ -928,7 +976,10 @@ object SyncManager {
         } catch (e: Exception) {
             false
         } finally {
-            c?.disconnect()
+            c?.let {
+                outgoingConnections.remove(it)
+                it.disconnect()
+            }
         }
     }
 
