@@ -301,6 +301,7 @@ object SyncManager {
 
     private val seenKeys = HashSet<String>()
     private val seenIds = LinkedHashSet<String>()
+    private val inFlightIds = ConcurrentHashMap.newKeySet<String>()
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
 
@@ -460,67 +461,118 @@ object SyncManager {
 
     // ---------- الاستقبال ----------
 
-    private fun handleLine(line: String, viaLan: Boolean) {
-        val raw = SyncCrypto.dec(line) ?: return
-        if (raw.size < 6) return
+    private enum class MessageHandlingResult { CONSUMED, RETRY }
+
+    private sealed class RemoteImageSaveResult {
+        data class Saved(val path: String) : RemoteImageSaveResult()
+        object Invalid : RemoteImageSaveResult()
+        object Retry : RemoteImageSaveResult()
+    }
+
+    private suspend fun handleLine(line: String, viaLan: Boolean): MessageHandlingResult {
+        val raw = SyncCrypto.dec(line) ?: return MessageHandlingResult.CONSUMED
+        if (raw.size < 6) return MessageHandlingResult.CONSUMED
         val hl = ByteBuffer.wrap(raw).getInt(0)
-        if (hl <= 0 || hl > 4096 || 4 + hl > raw.size) return
-        val h = try { JSONObject(String(raw, 4, hl)) } catch (e: Exception) { return }
+        if (hl <= 0 || hl > 4096 || 4 + hl > raw.size) return MessageHandlingResult.CONSUMED
+        val h = try { JSONObject(String(raw, 4, hl)) } catch (e: Exception) {
+            return MessageHandlingResult.CONSUMED
+        }
         val body = raw.copyOfRange(4 + hl, raw.size)
 
         val id = h.optString("i")
-        if (id.isEmpty()) return
-        if (h.optString("d") == SyncPrefs.deviceId) return
-        // حماية من إعادة تشغيل رسالة قديمة
+        if (id.isEmpty()) return MessageHandlingResult.CONSUMED
+        if (h.optString("d") == SyncPrefs.deviceId) return MessageHandlingResult.CONSUMED
         val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
-        if (abs(System.currentTimeMillis() - h.optLong("t", 0L)) > maxAge) return
+        if (abs(System.currentTimeMillis() - h.optLong("t", 0L)) > maxAge) {
+            return MessageHandlingResult.CONSUMED
+        }
         synchronized(seenIds) {
-            if (!seenIds.add(id)) return
-            if (seenIds.size > 500) seenIds.remove(seenIds.first())
+            if (id in seenIds) return MessageHandlingResult.CONSUMED
         }
-        val src = "↔ " + h.optString("n", "?")
+        if (!inFlightIds.add(id)) return MessageHandlingResult.RETRY
 
-        when (h.optString("k")) {
-            "txt" -> {
-                if (body.isEmpty() || body.size > MAX_TEXT * 4) return
-                val text = String(body)
-                if (text.isBlank() || text.length > MAX_TEXT) return
-                synchronized(remoteTexts) {
-                    remoteTexts[text] = System.currentTimeMillis()
-                    if (remoteTexts.size > 200) remoteTexts.clear()
+        var result = MessageHandlingResult.CONSUMED
+        try {
+            val src = "↔ " + h.optString("n", "?")
+            when (h.optString("k")) {
+                "txt" -> {
+                    if (body.isEmpty() || body.size > MAX_TEXT * 4) return MessageHandlingResult.CONSUMED
+                    val text = String(body)
+                    if (text.isBlank() || text.length > MAX_TEXT) return MessageHandlingResult.CONSUMED
+                    if (!HistoryRepository.addIfAccepted(text, src, null, true)) {
+                        return MessageHandlingResult.CONSUMED
+                    }
+                    synchronized(remoteTexts) {
+                        remoteTexts[text] = System.currentTimeMillis()
+                        if (remoteTexts.size > 200) remoteTexts.clear()
+                    }
+                    DiagLog.d("sync", "received text ${text.length} chars")
+                    if (SyncPrefs.setClipboard) main.post { setClip(text) }
                 }
-                DiagLog.d("sync", "received text ${text.length} chars")
-                HistoryRepository.add(text, src, null, true)
-                if (SyncPrefs.setClipboard) main.post { setClip(text) }
+                "img" -> {
+                    if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
+                        return MessageHandlingResult.CONSUMED
+                    }
+                    when (val saved = saveRemoteImage(body, h.optString("e", "jpg"))) {
+                        is RemoteImageSaveResult.Invalid -> return MessageHandlingResult.CONSUMED
+                        RemoteImageSaveResult.Retry -> {
+                            result = MessageHandlingResult.RETRY
+                            return result
+                        }
+                        is RemoteImageSaveResult.Saved -> {
+                            if (!HistoryRepository.addImageAndAwait(saved.path, src, null, true)) {
+                                File(saved.path).delete()
+                                result = MessageHandlingResult.RETRY
+                                return result
+                            }
+                            DiagLog.d("sync", "received image ${body.size}B")
+                        }
+                    }
+                }
+                else -> return MessageHandlingResult.CONSUMED
             }
-            "img" -> {
-                if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) return
-                val path = saveRemoteImage(body, h.optString("e", "jpg")) ?: return
-                DiagLog.d("sync", "received image ${body.size}B")
-                HistoryRepository.addImage(path, src, null, true)
+        } catch (e: Exception) {
+            DiagLog.d("sync", "message handling failed: ${e.javaClass.simpleName}")
+            result = MessageHandlingResult.RETRY
+        } finally {
+            inFlightIds.remove(id)
+            if (result == MessageHandlingResult.CONSUMED) {
+                synchronized(seenIds) {
+                    seenIds.add(id)
+                    if (seenIds.size > 500) seenIds.remove(seenIds.first())
+                }
             }
         }
+        return result
     }
 
-    // بنتأكد إنها صورة فعلاً ونمتداد من قائمة محدودة قبل ما نحفظها
-    private fun saveRemoteImage(body: ByteArray, ext: String): String? {
-        val c = app ?: return null
+    // Valid image data is distinguished from transient storage failures.
+    private fun saveRemoteImage(body: ByteArray, ext: String): RemoteImageSaveResult {
+        val c = app ?: return RemoteImageSaveResult.Retry
         val e = if (ext in setOf("jpg", "png", "webp", "gif")) ext else "jpg"
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(body, 0, body.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0 ||
+            options.outWidth.toLong() * options.outHeight > 40_000_000L
+        ) return RemoteImageSaveResult.Invalid
+
+        var file: File? = null
         return try {
-            val o = BitmapFactory.Options()
-            o.inJustDecodeBounds = true
-            BitmapFactory.decodeByteArray(body, 0, body.size, o)
-            if (o.outWidth <= 0 || o.outHeight <= 0 || o.outWidth.toLong() * o.outHeight > 40_000_000L) {
-                null
+            val dir = File(c.filesDir, "hubsync_images")
+            if (!dir.exists() && !dir.mkdirs()) return RemoteImageSaveResult.Retry
+            file = File(dir, "img_" + System.currentTimeMillis() + "_" +
+                (Math.random() * 10000).toInt() + "." + e)
+            file.writeBytes(body)
+            if (!file.isFile || file.length() != body.size.toLong()) {
+                file.delete()
+                RemoteImageSaveResult.Retry
             } else {
-                val dir = File(c.filesDir, "hubsync_images")
-                dir.mkdirs()
-                val f = File(dir, "img_" + System.currentTimeMillis() + "_" + (Math.random() * 10000).toInt() + "." + e)
-                f.writeBytes(body)
-                f.absolutePath
+                RemoteImageSaveResult.Saved(file.absolutePath)
             }
         } catch (ex: Exception) {
-            null
+            try { file?.delete() } catch (_: Exception) { }
+            DiagLog.d("sync", "image save failed: ${ex.javaClass.simpleName}")
+            RemoteImageSaveResult.Retry
         }
     }
 
@@ -629,7 +681,7 @@ object SyncManager {
         }
     }
 
-    private fun serve(s: Socket) {
+    private suspend fun serve(s: Socket) {
         try {
             s.soTimeout = 20_000
             BufferedReader(InputStreamReader(s.getInputStream())).use { r ->
@@ -735,7 +787,7 @@ object SyncManager {
         }
     }
 
-    private fun handleEvent(base: String, line: String) {
+    private suspend fun handleEvent(base: String, line: String) {
         val o = try { JSONObject(line) } catch (e: Exception) { return }
         if (o.optString("event") != "message") return
         val id = o.optString("id")
@@ -747,10 +799,12 @@ object SyncManager {
             if (!u.startsWith("$base/") || att.optLong("size", 0L) > 12_000_000L) return
             body = httpGet(u) ?: return
         }
-        // Advance the relay cursor only after the event has been handed to the
-        // message handler. If handling throws, the next poll can retry this event.
-        handleLine(body, false)
-        if (id.isNotEmpty()) SyncPrefs.cursor = id
+        // A permanent rejection is consumed; transient storage/repository failures
+        // keep the opaque ntfy message ID unchanged so the event can be retried.
+        if (id.isEmpty()) return
+        if (handleLine(body, false) != MessageHandlingResult.RETRY) {
+            SyncPrefs.cursor = id
+        }
     }
 
     private fun httpPost(url: String, body: String, asFile: Boolean): Boolean {
