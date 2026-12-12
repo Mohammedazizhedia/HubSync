@@ -430,20 +430,24 @@ object HistoryRepository {
     }
 
     fun remove(item: ShelfItem) {
-        var gone = false
-        _items.update { list ->
-            val n = list.filterNot { same(it, item) }
-            gone = n.size != list.size
-            normalize(n)
+        synchronized(imageInsertLock) {
+            var gone = false
+            _items.update { list ->
+                val n = list.filterNot { same(it, item) }
+                gone = n.size != list.size
+                normalize(n)
+            }
+            if (gone) stash(listOf(item))
         }
-        if (gone) stash(listOf(item))
     }
 
     fun removeMany(targets: List<ShelfItem>) {
         if (targets.isEmpty()) return
-        val gone = _items.value.filter { i -> targets.any { same(i, it) } }
-        _items.update { list -> normalize(list.filterNot { i -> targets.any { same(i, it) } }) }
-        stash(gone)
+        synchronized(imageInsertLock) {
+            val gone = _items.value.filter { i -> targets.any { same(i, it) } }
+            _items.update { list -> normalize(list.filterNot { i -> targets.any { same(i, it) } }) }
+            stash(gone)
+        }
     }
 
     fun clearUnpinned() {
@@ -533,15 +537,17 @@ object HistoryRepository {
 
     // بيمسح عناصر المجموعة (المثبّت بيفضل لوحده)
     fun removeGroup(groupId: String) {
-        if (_manual.value?.id == groupId) _manual.value = null
-        val gone = _items.value.filter { it.groupId == groupId && !it.isPinned }
-        _items.update { list ->
-            normalize(
-                list.filterNot { it.groupId == groupId && !it.isPinned }
-                    .map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null) else it }
-            )
+        synchronized(imageInsertLock) {
+            if (_manual.value?.id == groupId) _manual.value = null
+            val gone = _items.value.filter { it.groupId == groupId && !it.isPinned }
+            _items.update { list ->
+                normalize(
+                    list.filterNot { it.groupId == groupId && !it.isPinned }
+                        .map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null) else it }
+                )
+            }
+            stash(gone)
         }
-        stash(gone)
     }
 
     fun setGroupName(groupId: String, name: String?) {
