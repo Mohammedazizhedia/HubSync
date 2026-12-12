@@ -26,4 +26,7 @@ internal object SyncMessagePolicy {
 
     fun shouldAdvanceCursor(outcome: SyncReceiveOutcome): Boolean =
         outcome == SyncReceiveOutcome.CONSUMED
+
+    fun shouldRetryBeforeNextEvent(outcome: SyncReceiveOutcome): Boolean =
+        outcome == SyncReceiveOutcome.RETRY
 }
