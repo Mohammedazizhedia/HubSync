@@ -365,15 +365,21 @@ object SyncManager {
 
     private suspend fun rebuild(generation: Long) {
         transportMutex.withLock {
-            if (!started || generation != lifecycleGeneration) return@withLock
-            val previousPoll = pollJob
-            stopTransports()
+            val previousPoll = synchronized(this) {
+                if (!started || generation != lifecycleGeneration) return@withLock
+                val current = pollJob
+                stopTransports()
+                current
+            }
             // Do not let a replacement Relay reader overlap the cancelled reader.
             previousPoll?.cancelAndJoin()
-            if (started && generation == lifecycleGeneration && active()) {
-                startTransports()
+            synchronized(this) {
+                // Serialize the final generation check/start against stop() and start().
+                if (started && generation == lifecycleGeneration && active()) {
+                    startTransports()
+                }
+                refresh()
             }
-            refresh()
         }
     }
 
