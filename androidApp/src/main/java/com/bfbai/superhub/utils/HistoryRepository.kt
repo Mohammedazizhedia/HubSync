@@ -317,8 +317,10 @@ object HistoryRepository {
 
         synchronized(imageInsertLock) {
             val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
-            if (existing != null) {
-                if (existing.imagePath != path) ImageStore.delete(path)
+            val existingFile = existing?.imagePath?.let { File(it) }
+            val canReuseExisting = existing != null && existingFile?.isFile == true && existingFile.canRead()
+            if (canReuseExisting) {
+                if (existing!!.imagePath != path) ImageStore.delete(path)
                 _items.update { list ->
                     val rest = list.filterNot { same(it, existing) }
                     val bumped = existing.copy(
@@ -332,16 +334,18 @@ object HistoryRepository {
                 }
             } else {
                 _items.update { list ->
+                    val rest = if (existing != null) list.filterNot { same(it, existing) } else list
                     val item = ShelfItem(
                         text = "",
                         source = source,
                         timestamp = nextTs(),
+                        isPinned = existing?.isPinned ?: false,
                         imagePath = path,
                         imageHash = hash,
                         sourcePkg = pkg
                     )
                     if (remote) remoteKeys.add(keyOf(item))
-                    normalize(placeNew(list, item))
+                    normalize(placeNew(rest, item))
                 }
             }
         }
