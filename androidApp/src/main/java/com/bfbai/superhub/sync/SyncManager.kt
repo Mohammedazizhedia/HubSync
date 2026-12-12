@@ -747,8 +747,10 @@ object SyncManager {
             if (!u.startsWith("$base/") || att.optLong("size", 0L) > 12_000_000L) return
             body = httpGet(u) ?: return
         }
-        if (id.isNotEmpty()) SyncPrefs.cursor = id
+        // Advance the relay cursor only after the event has been handed to the
+        // message handler. If handling throws, the next poll can retry this event.
         handleLine(body, false)
+        if (id.isNotEmpty()) SyncPrefs.cursor = id
     }
 
     private fun httpPost(url: String, body: String, asFile: Boolean): Boolean {
