@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -248,9 +249,10 @@ object HistoryRepository {
         return listOf(joined) + rest
     }
 
-    fun add(text: String, source: String, pkg: String? = null, remote: Boolean = false) {
+    /** Adds text and reports whether it passed repository validation. */
+    fun addIfAccepted(text: String, source: String, pkg: String? = null, remote: Boolean = false): Boolean {
         val t = text.trim()
-        if (t.isEmpty() || isGarbage(t)) return
+        if (t.isEmpty() || isGarbage(t)) return false
         _items.update { list ->
             val old = list.firstOrNull { it.imagePath == null && it.text == t }
             val rest = if (old != null) list.filterNot { it === old } else list
@@ -264,44 +266,54 @@ object HistoryRepository {
             if (remote) remoteKeys.add(keyOf(item))
             normalize(placeNew(rest, item))
         }
+        return true
     }
 
-    fun addImage(path: String, source: String, pkg: String? = null, remote: Boolean = false) {
-        scope.launch {
-            val h = ImageStore.hashOf(path)
-            val existing = if (h != null) {
-                _items.value.firstOrNull { it.imagePath != null && it.imageHash == h }
-            } else {
-                null
+    fun add(text: String, source: String, pkg: String? = null, remote: Boolean = false) {
+        addIfAccepted(text, source, pkg, remote)
+    }
+
+    /** Awaitable image insertion for transports that must not acknowledge before insertion. */
+    suspend fun addImageAndAwait(
+        path: String, source: String, pkg: String? = null, remote: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
+        val file = File(path)
+        if (!file.isFile || !file.canRead()) return@withContext false
+        val hash = ImageStore.hashOf(path) ?: return@withContext false
+        val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
+        if (existing != null) {
+            if (existing.imagePath != path) ImageStore.delete(path)
+            _items.update { list ->
+                val rest = list.filterNot { same(it, existing) }
+                val bumped = existing.copy(
+                    timestamp = nextTs(),
+                    groupId = null,
+                    groupName = null,
+                    pastedAt = 0L
+                )
+                if (remote) remoteKeys.add(keyOf(bumped))
+                normalize(placeNew(rest, bumped))
             }
-            if (existing != null) {
-                if (existing.imagePath != path) ImageStore.delete(path)
-                _items.update { list ->
-                    val rest = list.filterNot { same(it, existing) }
-                    val bumped = existing.copy(
-                        timestamp = nextTs(),
-                        groupId = null,
-                        groupName = null,
-                        pastedAt = 0L
-                    )
-                    if (remote) remoteKeys.add(keyOf(bumped))
-                    normalize(placeNew(rest, bumped))
-                }
-            } else {
-                _items.update { list ->
-                    val item = ShelfItem(
-                        text = "",
-                        source = source,
-                        timestamp = nextTs(),
-                        imagePath = path,
-                        imageHash = h,
-                        sourcePkg = pkg
-                    )
-                    if (remote) remoteKeys.add(keyOf(item))
-                    normalize(placeNew(list, item))
-                }
+        } else {
+            _items.update { list ->
+                val item = ShelfItem(
+                    text = "",
+                    source = source,
+                    timestamp = nextTs(),
+                    imagePath = path,
+                    imageHash = hash,
+                    sourcePkg = pkg
+                )
+                if (remote) remoteKeys.add(keyOf(item))
+                normalize(placeNew(list, item))
             }
         }
+        true
+    }
+
+    /** Backward-compatible fire-and-forget API for existing callers. */
+    fun addImage(path: String, source: String, pkg: String? = null, remote: Boolean = false) {
+        scope.launch { addImageAndAwait(path, source, pkg, remote) }
     }
 
     fun togglePin(item: ShelfItem) {
