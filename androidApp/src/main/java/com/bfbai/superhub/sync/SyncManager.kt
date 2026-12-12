@@ -20,6 +20,7 @@ import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
 import com.bfbai.superhub.utils.SecureStore
 import com.bfbai.superhub.utils.SmartDetector
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -518,6 +519,11 @@ object SyncManager {
                         is RemoteImageSaveResult.Saved -> {
                             val inserted = try {
                                 HistoryRepository.addImageAndAwait(saved.path, src, null, true)
+                            } catch (e: CancellationException) {
+                                // Do not delete the file: insertion may already have updated
+                                // the repository before withContext reports cancellation.
+                                result = SyncReceiveOutcome.RETRY
+                                throw e
                             } catch (e: Exception) {
                                 DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
                                 false
@@ -533,6 +539,10 @@ object SyncManager {
                 }
                 else -> return SyncReceiveOutcome.CONSUMED
             }
+        } catch (e: CancellationException) {
+            // A cancelled receive must remain retryable and must never enter seenIds.
+            result = SyncReceiveOutcome.RETRY
+            throw e
         } catch (e: Exception) {
             DiagLog.d("sync", "message handling failed: ${e.javaClass.simpleName}")
             result = SyncReceiveOutcome.RETRY
