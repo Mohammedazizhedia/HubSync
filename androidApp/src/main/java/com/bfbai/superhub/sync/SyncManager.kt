@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -293,9 +296,15 @@ object SyncManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
+    @Volatile
     private var started = false
+    @Volatile
+    private var lifecycleGeneration = 0L
+    private val transportMutex = Mutex()
     private var watchJob: Job? = null
     private var pollJob: Job? = null
+    private var lanAcceptJob: Job? = null
+    private val clientSockets = ConcurrentHashMap.newKeySet<Socket>()
 
     @Volatile
     private var relayConn: HttpURLConnection? = null
@@ -332,6 +341,7 @@ object SyncManager {
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
         if (started) return
+        lifecycleGeneration++
         started = true
         watchJob = scope.launch { watch() }
         restart()
@@ -339,21 +349,32 @@ object SyncManager {
 
     @Synchronized
     fun stop() {
+        lifecycleGeneration++
         started = false
         watchJob?.cancel()
         watchJob = null
         stopTransports()
     }
 
+    @Synchronized
     fun restart() {
-        scope.launch { rebuild() }
+        if (!started) return
+        val generation = lifecycleGeneration
+        scope.launch { rebuild(generation) }
     }
 
-    @Synchronized
-    private fun rebuild() {
-        stopTransports()
-        if (active()) startTransports()
-        refresh()
+    private suspend fun rebuild(generation: Long) {
+        transportMutex.withLock {
+            if (!started || generation != lifecycleGeneration) return@withLock
+            val previousPoll = pollJob
+            stopTransports()
+            // Do not let a replacement Relay reader overlap the cancelled reader.
+            previousPoll?.cancelAndJoin()
+            if (started && generation == lifecycleGeneration && active()) {
+                startTransports()
+            }
+            refresh()
+        }
     }
 
     private fun startTransports() {
@@ -366,8 +387,14 @@ object SyncManager {
         pollJob = null
         try { relayConn?.disconnect() } catch (e: Exception) { }
         relayConn = null
+        lanAcceptJob?.cancel()
+        lanAcceptJob = null
         try { server?.close() } catch (e: Exception) { }
         server = null
+        for (socket in clientSockets) {
+            try { socket.close() } catch (e: Exception) { }
+        }
+        clientSockets.clear()
         val m = nsd
         if (m != null) {
             try { discListener?.let { m.stopServiceDiscovery(it) } } catch (e: Exception) { }
@@ -628,12 +655,19 @@ object SyncManager {
         try {
             val ss = ServerSocket(0)
             server = ss
-            scope.launch {
+            lanAcceptJob = scope.launch {
                 while (isActive && !ss.isClosed) {
                     try {
-                        val s = ss.accept()
-                        scope.launch { serve(s) }
+                        val socket = ss.accept()
+                        if (!isActive || ss.isClosed) {
+                            try { socket.close() } catch (_: Exception) { }
+                            break
+                        }
+                        clientSockets.add(socket)
+                        scope.launch { serve(socket) }
                     } catch (e: Exception) {
+                        if (!isActive || ss.isClosed) break
+                        DiagLog.d("sync", "lan accept failed: ${e.javaClass.simpleName}")
                         break
                     }
                 }
@@ -729,6 +763,7 @@ object SyncManager {
             throw e
         } catch (e: Exception) {
         } finally {
+            clientSockets.remove(s)
             try { s.close() } catch (e: Exception) { }
         }
     }
@@ -777,6 +812,7 @@ object SyncManager {
     }
 
     private fun startRelay() {
+        if (pollJob?.isActive == true) return
         val ctx = app ?: return
         val base = relayBase()
         if (base == null) {
@@ -811,6 +847,8 @@ object SyncManager {
                         }
                     }
                     delay(1000)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     if (!isActive) break
                     relayState = tr("خطأ اتصال", "connection error")
@@ -819,6 +857,7 @@ object SyncManager {
                     backoff = minOf(backoff * 2, 60_000L)
                 } finally {
                     try { c?.disconnect() } catch (e: Exception) { }
+                    if (relayConn === c) relayConn = null
                 }
             }
         }
