@@ -31,8 +31,10 @@ internal object SyncMessagePolicy {
         val attachment = URI(candidate).normalize()
         val relayPort = if (relay.port >= 0) relay.port else 443
         val attachmentPort = if (attachment.port >= 0) attachment.port else 443
-        val basePath = relay.rawPath.orEmpty().trimEnd('/')
+        val basePath = relay.path.orEmpty().trimEnd('/')
+        val attachmentPath = attachment.path.orEmpty()
         val allowedPathPrefix = if (basePath.isEmpty()) "/" else "$basePath/"
+        val hasTraversalSegment = attachmentPath.split('/').any { it == "." || it == ".." }
         relay.scheme.equals("https", ignoreCase = true) &&
             attachment.scheme.equals("https", ignoreCase = true) &&
             relay.host != null &&
@@ -40,7 +42,9 @@ internal object SyncMessagePolicy {
             relayPort == attachmentPort &&
             attachment.rawUserInfo == null &&
             attachment.rawFragment == null &&
-            attachment.rawPath.orEmpty().startsWith(allowedPathPrefix)
+            !attachmentPath.contains('\\\\') &&
+            !hasTraversalSegment &&
+            attachmentPath.startsWith(allowedPathPrefix)
     } catch (_: Exception) {
         false
     }
