@@ -1,5 +1,13 @@
 # HubSync Changelog
 
+## Unreleased — 2026-12-12 (Draft PR #1)
+- Use Android `AtomicFile` for crash-safe history snapshots; explicitly report persistence success or failure and preserve cancellation semantics.
+- Wait for initial history hydration before persisting incoming Relay/LAN text or images, preventing early sync traffic from replacing an existing history snapshot.
+- Keep incoming sync events retryable until the corresponding history snapshot is durably written; do not advance the Relay cursor on transient persistence failure.
+- Preserve image-file ownership across duplicate recovery, failed persistence, Undo, and delayed cleanup.
+- Harden attachment downloads with HTTPS/origin/path checks, redirect blocking, and bounded streaming reads.
+- Validation status: source review only. No Gradle build, unit tests, device tests, or APK artifact has been confirmed; GitHub Actions runner allocation remains unresolved.
+
 ## 1.0.4 (build 331) — 2026-12-03
 - Added independent open and closed shelf opacity controls with live preview, including gradient panel colors.
 - Reworked the shelf menu hierarchy, added visual glyphs, and moved Settings to the final item.
