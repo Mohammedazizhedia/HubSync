@@ -37,6 +37,9 @@ object HistoryRepository {
     private var lastTs = 0L
     private var groupSeq = 0L
 
+    // Serializes image hash lookup + insertion so concurrent identical receives cannot duplicate.
+    private val imageInsertLock = Any()
+
     @Volatile
     private var manualLastAt = 0L
 
@@ -280,32 +283,37 @@ object HistoryRepository {
         val file = File(path)
         if (!file.isFile || !file.canRead()) return@withContext false
         val hash = ImageStore.hashOf(path) ?: return@withContext false
-        val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
-        if (existing != null) {
-            if (existing.imagePath != path) ImageStore.delete(path)
-            _items.update { list ->
-                val rest = list.filterNot { same(it, existing) }
-                val bumped = existing.copy(
-                    timestamp = nextTs(),
-                    groupId = null,
-                    groupName = null,
-                    pastedAt = 0L
-                )
-                if (remote) remoteKeys.add(keyOf(bumped))
-                normalize(placeNew(rest, bumped))
-            }
-        } else {
-            _items.update { list ->
-                val item = ShelfItem(
-                    text = "",
-                    source = source,
-                    timestamp = nextTs(),
-                    imagePath = path,
-                    imageHash = hash,
-                    sourcePkg = pkg
-                )
-                if (remote) remoteKeys.add(keyOf(item))
-                normalize(placeNew(list, item))
+        synchronized(imageInsertLock) {
+            // Keep the duplicate check and StateFlow update in one non-suspending
+            // critical section. A coroutine Mutex here could be cancelled while
+            // waiting and leave ownership of the downloaded file ambiguous.
+            val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
+            if (existing != null) {
+                if (existing.imagePath != path) ImageStore.delete(path)
+                _items.update { list ->
+                    val rest = list.filterNot { same(it, existing) }
+                    val bumped = existing.copy(
+                        timestamp = nextTs(),
+                        groupId = null,
+                        groupName = null,
+                        pastedAt = 0L
+                    )
+                    if (remote) remoteKeys.add(keyOf(bumped))
+                    normalize(placeNew(rest, bumped))
+                }
+            } else {
+                _items.update { list ->
+                    val item = ShelfItem(
+                        text = "",
+                        source = source,
+                        timestamp = nextTs(),
+                        imagePath = path,
+                        imageHash = hash,
+                        sourcePkg = pkg
+                    )
+                    if (remote) remoteKeys.add(keyOf(item))
+                    normalize(placeNew(list, item))
+                }
             }
         }
         true
