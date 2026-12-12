@@ -1,0 +1,33 @@
+package com.bfbai.superhub.sync
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SyncMessagePolicyTest {
+    @Test
+    fun freshnessAcceptsBoundaryAndRejectsExpiredOrFarFutureMessages() {
+        val now = 1_800_000_000_000L
+        val window = 60_000L
+        assertTrue(SyncMessagePolicy.isFresh(now - window, now, window))
+        assertTrue(SyncMessagePolicy.isFresh(now + window, now, window))
+        assertFalse(SyncMessagePolicy.isFresh(now - window - 1, now, window))
+        assertFalse(SyncMessagePolicy.isFresh(now + window + 1, now, window))
+    }
+
+    @Test
+    fun textDecoderAcceptsUtf8AndRejectsEmptyBlankAndOversizedPayloads() {
+        assertEquals("أذكار HubSync", SyncMessagePolicy.decodeText("أذكار HubSync".toByteArray(Charsets.UTF_8), 100))
+        assertEquals(null, SyncMessagePolicy.decodeText(byteArrayOf(), 100))
+        assertEquals(null, SyncMessagePolicy.decodeText("  \n".toByteArray(), 100))
+        assertEquals(null, SyncMessagePolicy.decodeText(ByteArray(401) { 65 }, 100))
+        assertEquals(null, SyncMessagePolicy.decodeText("x".toByteArray(), 0))
+    }
+
+    @Test
+    fun cursorAdvancesOnlyForConsumedMessages() {
+        assertTrue(SyncMessagePolicy.shouldAdvanceCursor(SyncReceiveOutcome.CONSUMED))
+        assertFalse(SyncMessagePolicy.shouldAdvanceCursor(SyncReceiveOutcome.RETRY))
+    }
+}
