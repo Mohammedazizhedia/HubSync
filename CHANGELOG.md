@@ -8,6 +8,8 @@
 - Harden attachment downloads with HTTPS/origin/path checks, redirect blocking, and bounded streaming reads.
 - Classify Relay attachment download outcomes: retry transient HTTP/network failures, but consume permanent HTTP rejections and oversized responses so one bad attachment cannot block the Relay cursor indefinitely.
 - Propagate coroutine cancellation from bounded Relay attachment reads instead of converting service shutdown into a retryable network failure.
+- Serialize transport rebuilds with a generation check so delayed restarts cannot revive transports after service stop, and wait for the previous Relay poll job to finish before starting its replacement.
+- Track and close the LAN accept job and accepted client sockets during shutdown; prevent duplicate Relay poll jobs and clear only the connection owned by the finishing poll.
 - Validation status: source review only. No Gradle build, unit tests, device tests, or APK artifact has been confirmed; GitHub Actions runner allocation remains unresolved.
 
 ## 1.0.4 (build 331) — 2026-12-03
