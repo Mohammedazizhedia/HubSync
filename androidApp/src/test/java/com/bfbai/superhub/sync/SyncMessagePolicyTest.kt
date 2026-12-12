@@ -30,5 +30,7 @@ class SyncMessagePolicyTest {
     fun cursorAdvancesOnlyForConsumedMessages() {
         assertTrue(SyncMessagePolicy.shouldAdvanceCursor(SyncReceiveOutcome.CONSUMED))
         assertFalse(SyncMessagePolicy.shouldAdvanceCursor(SyncReceiveOutcome.RETRY))
+        assertTrue(SyncMessagePolicy.shouldRetryBeforeNextEvent(SyncReceiveOutcome.RETRY))
+        assertFalse(SyncMessagePolicy.shouldRetryBeforeNextEvent(SyncReceiveOutcome.CONSUMED))
     }
 }
