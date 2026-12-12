@@ -376,36 +376,48 @@ object HistoryRepository {
 
     // ---------- الحذف مع التراجع ----------
 
-    // بنحتفظ بالمحذوف 20 ثانية (وملفات الصور ما بتتمسحش قبلها)
+    // Keep deleted items and their image files available for Undo for 20 seconds.
     private fun stash(removed: List<ShelfItem>) {
         if (removed.isEmpty()) return
-        undoBuf = removed
-        _undo.value = UndoInfo(nextTs(), removed.size)
+        val undoId = nextTs()
+        synchronized(imageInsertLock) {
+            undoBuf = removed
+            _undo.value = UndoInfo(undoId, removed.size)
+        }
         for (r in removed) {
             if (r.imagePath == null) rememberDismissed(r.text) else r.imageHash?.let { rememberDismissedImage(it) }
         }
         val imgs = removed.mapNotNull { it.imagePath }
-        if (imgs.isNotEmpty()) {
-            scope.launch {
-                delay(20_000)
-                val keep = _items.value.mapNotNull { it.imagePath }.toSet()
+        scope.launch {
+            delay(20_000)
+            synchronized(imageInsertLock) {
+                // Expire only this Undo generation; a newer deletion may have replaced it.
+                if (_undo.value?.id == undoId) {
+                    undoBuf = emptyList()
+                    _undo.value = null
+                }
+                // Include any newer Undo buffer when deciding which files are still owned.
+                val keep = _items.value.mapNotNull { it.imagePath }.toSet() +
+                    undoBuf.mapNotNull { it.imagePath }
                 for (p in imgs) if (p !in keep) ImageStore.delete(p)
             }
         }
     }
 
     fun undo() {
-        val back = undoBuf
-        if (back.isEmpty()) return
-        undoBuf = emptyList()
-        _undo.value = null
-        for (b in back) {
-            if (b.imagePath == null) forgetDismissed(b.text) else b.imageHash?.let { forgetDismissedImage(it) }
-        }
-        _items.update { list ->
-            val have = list.map { keyOf(it) }.toSet()
-            val merged = list + back.filter { keyOf(it) !in have }
-            normalize(merged.sortedByDescending { it.timestamp })
+        synchronized(imageInsertLock) {
+            val back = undoBuf
+            if (back.isEmpty()) return
+            undoBuf = emptyList()
+            _undo.value = null
+            for (b in back) {
+                if (b.imagePath == null) forgetDismissed(b.text) else b.imageHash?.let { forgetDismissedImage(it) }
+            }
+            _items.update { list ->
+                val have = list.map { keyOf(it) }.toSet()
+                val merged = list + back.filter { keyOf(it) !in have }
+                normalize(merged.sortedByDescending { it.timestamp })
+            }
         }
     }
 
