@@ -520,7 +520,13 @@ object SyncManager {
                             return result
                         }
                         is RemoteImageSaveResult.Saved -> {
-                            if (!HistoryRepository.addImageAndAwait(saved.path, src, null, true)) {
+                            val inserted = try {
+                                HistoryRepository.addImageAndAwait(saved.path, src, null, true)
+                            } catch (e: Exception) {
+                                DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
+                                false
+                            }
+                            if (!inserted) {
                                 File(saved.path).delete()
                                 result = MessageHandlingResult.RETRY
                                 return result
