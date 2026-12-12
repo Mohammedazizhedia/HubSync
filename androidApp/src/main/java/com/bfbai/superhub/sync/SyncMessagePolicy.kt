@@ -42,7 +42,7 @@ internal object SyncMessagePolicy {
             relayPort == attachmentPort &&
             attachment.rawUserInfo == null &&
             attachment.rawFragment == null &&
-            !attachmentPath.contains('\\\\') &&
+            !attachmentPath.contains('\\') &&
             !hasTraversalSegment &&
             attachmentPath.startsWith(allowedPathPrefix)
     } catch (_: Exception) {
