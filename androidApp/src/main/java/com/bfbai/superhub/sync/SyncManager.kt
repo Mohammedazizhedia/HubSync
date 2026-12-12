@@ -665,11 +665,14 @@ object SyncManager {
                 while (isActive && !ss.isClosed) {
                     try {
                         val socket = ss.accept()
-                        if (!isActive || ss.isClosed) {
+                        clientSockets.add(socket)
+                        // Recheck after publishing ownership: stopTransports() may have
+                        // closed the server between accept() and this insertion.
+                        if (!isActive || ss.isClosed || !started) {
+                            clientSockets.remove(socket)
                             try { socket.close() } catch (_: Exception) { }
                             break
                         }
-                        clientSockets.add(socket)
                         scope.launch { serve(socket) }
                     } catch (e: Exception) {
                         if (!isActive || ss.isClosed) break
@@ -720,7 +723,11 @@ object SyncManager {
     }
 
     private fun enqueueResolve(si: NsdServiceInfo) {
-        synchronized(resolveQ) { resolveQ.add(si) }
+        if (!started || nsd == null) return
+        synchronized(resolveQ) {
+            if (!started || nsd == null) return
+            resolveQ.add(si)
+        }
         pumpResolve()
     }
 
