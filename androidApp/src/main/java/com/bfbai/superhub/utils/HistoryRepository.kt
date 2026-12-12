@@ -204,6 +204,9 @@ object HistoryRepository {
         }
     }
 
+    /** Await a durable snapshot after an accepted incoming text mutation. */
+    suspend fun persistPendingChanges(): Boolean = persistCurrent()
+
     private fun same(a: ShelfItem, b: ShelfItem): Boolean =
         a.text == b.text && a.timestamp == b.timestamp
 
