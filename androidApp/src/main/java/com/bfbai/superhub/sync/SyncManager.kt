@@ -818,12 +818,13 @@ object SyncManager {
                     val i = addr.lastIndexOf(':')
                     val host = addr.substring(0, i)
                     val port = addr.substring(i + 1).toInt()
-                    socket = Socket()
-                    outgoingSockets.add(socket)
+                    val outgoing = Socket()
+                    socket = outgoing
+                    outgoingSockets.add(outgoing)
                     if (!started || generation != lifecycleGeneration) return@launch
-                    socket.connect(InetSocketAddress(host, port), 2000)
+                    outgoing.connect(InetSocketAddress(host, port), 2000)
                     if (!started || generation != lifecycleGeneration) return@launch
-                    socket.getOutputStream().apply {
+                    outgoing.getOutputStream().apply {
                         write((line + "\n").toByteArray())
                         flush()
                     }
