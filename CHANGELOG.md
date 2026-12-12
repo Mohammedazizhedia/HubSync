@@ -1,5 +1,9 @@
 # HubSync Changelog
 
+## 2026-12-12 — Relay send cancellation
+- Updated `SyncManager.httpPost` to rethrow `CancellationException` instead of converting coroutine cancellation into an ordinary send failure; the existing `finally` cleanup still unregisters and disconnects the HTTP connection.
+
+
 ## Unreleased — 2026-12-12 (Draft PR #1)
 - Use Android `AtomicFile` for crash-safe history snapshots; explicitly report persistence success or failure and preserve cancellation semantics.
 - Wait for initial history hydration before persisting incoming Relay/LAN text or images, preventing early sync traffic from replacing an existing history snapshot.
