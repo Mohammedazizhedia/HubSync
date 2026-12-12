@@ -49,7 +49,6 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import kotlin.math.abs
 
 const val DEFAULT_RELAY = "https://ntfy.sh"
 
@@ -563,14 +562,15 @@ object SyncManager {
         return try {
             val dir = File(c.filesDir, "hubsync_images")
             if (!dir.exists() && !dir.mkdirs()) return RemoteImageSaveResult.Retry
-            file = File(dir, "img_" + System.currentTimeMillis() + "_" +
+            val target = File(dir, "img_" + System.currentTimeMillis() + "_" +
                 (Math.random() * 10000).toInt() + "." + e)
-            file.writeBytes(body)
-            if (!file.isFile || file.length() != body.size.toLong()) {
-                file.delete()
+            file = target
+            target.writeBytes(body)
+            if (!target.isFile || target.length() != body.size.toLong()) {
+                target.delete()
                 RemoteImageSaveResult.Retry
             } else {
-                RemoteImageSaveResult.Saved(file.absolutePath)
+                RemoteImageSaveResult.Saved(target.absolutePath)
             }
         } catch (ex: Exception) {
             try { file?.delete() } catch (_: Exception) { }
