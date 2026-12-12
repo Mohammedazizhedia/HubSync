@@ -861,7 +861,7 @@ object SyncManager {
         val url = "$base/${SyncPrefs.topic()}"
         val generation = lifecycleGeneration
         val job = scope.launch {
-            val ok = httpPost(url, line, line.length > 3900)
+            val ok = httpPost(url, line, line.length > 3900, generation)
             if (started && generation == lifecycleGeneration) {
                 relayState = if (ok) "ok" else tr("فشل الإرسال", "send failed")
                 refresh()
@@ -958,13 +958,13 @@ object SyncManager {
         return SyncMessagePolicy.shouldRetryBeforeNextEvent(outcome)
     }
 
-    private fun httpPost(url: String, body: String, asFile: Boolean): Boolean {
+    private fun httpPost(url: String, body: String, asFile: Boolean, generation: Long): Boolean {
         var c: HttpURLConnection? = null
         return try {
             val bytes = body.toByteArray()
             c = URL(url).openConnection() as HttpURLConnection
             outgoingConnections.add(c)
-            if (!started) return false
+            if (!started || generation != lifecycleGeneration) return false
             c.requestMethod = if (asFile) "PUT" else "POST"
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
