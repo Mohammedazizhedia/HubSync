@@ -669,11 +669,42 @@ object SyncManager {
 
     // ---------- نفس الواي فاي ----------
 
+    private fun stopLanIfCurrent(
+        generation: Long,
+        expectedServer: ServerSocket,
+        expectedManager: NsdManager?
+    ) {
+        synchronized(this) {
+            if (!started || generation != lifecycleGeneration || server !== expectedServer) return
+            if (expectedManager != null && nsd !== expectedManager) return
+
+            lanAcceptJob?.cancel()
+            lanAcceptJob = null
+            try { expectedServer.close() } catch (_: Exception) { }
+            server = null
+
+            val manager = nsd
+            if (manager != null) {
+                try { discListener?.let { manager.stopServiceDiscovery(it) } } catch (_: Exception) { }
+                try { regListener?.let { manager.unregisterService(it) } } catch (_: Exception) { }
+            }
+            discListener = null
+            regListener = null
+            nsd = null
+            peers.clear()
+            synchronized(resolveQ) { resolveQ.clear(); resolving = false }
+            refresh()
+        }
+    }
+
     private fun startLan() {
         val ctx = app ?: return
         val generation = lifecycleGeneration
+        var openedServer: ServerSocket? = null
+        var manager: NsdManager? = null
         try {
             val ss = ServerSocket(0)
+            openedServer = ss
             server = ss
             lanAcceptJob = scope.launch {
                 while (isActive && !ss.isClosed) {
@@ -696,6 +727,7 @@ object SyncManager {
                 }
             }
             val mgr = ctx.getSystemService(Context.NSD_SERVICE) as NsdManager
+            manager = mgr
             nsd = mgr
             val tag = SyncPrefs.roomId().take(8)
             val me = SyncPrefs.deviceId
@@ -706,8 +738,13 @@ object SyncManager {
             info.port = ss.localPort
 
             val reg = object : NsdManager.RegistrationListener {
-                private fun current() = started && generation == lifecycleGeneration && nsd === mgr
-                override fun onRegistrationFailed(i: NsdServiceInfo?, c: Int) { if (current()) DiagLog.d("sync", "nsd register failed $c") }
+                private fun current() = started && generation == lifecycleGeneration && nsd === mgr && server === ss
+                override fun onRegistrationFailed(i: NsdServiceInfo?, c: Int) {
+                    if (current()) {
+                        DiagLog.d("sync", "nsd register failed $c")
+                        stopLanIfCurrent(generation, ss, mgr)
+                    }
+                }
                 override fun onUnregistrationFailed(i: NsdServiceInfo?, c: Int) { }
                 override fun onServiceRegistered(i: NsdServiceInfo?) { if (current()) DiagLog.d("sync", "nsd registered") }
                 override fun onServiceUnregistered(i: NsdServiceInfo?) { }
@@ -716,8 +753,13 @@ object SyncManager {
             mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, reg)
 
             val disc = object : NsdManager.DiscoveryListener {
-                private fun current() = started && generation == lifecycleGeneration && nsd === mgr
-                override fun onStartDiscoveryFailed(t: String?, c: Int) { if (current()) DiagLog.d("sync", "nsd discovery failed $c") }
+                private fun current() = started && generation == lifecycleGeneration && nsd === mgr && server === ss
+                override fun onStartDiscoveryFailed(t: String?, c: Int) {
+                    if (current()) {
+                        DiagLog.d("sync", "nsd discovery failed $c")
+                        stopLanIfCurrent(generation, ss, mgr)
+                    }
+                }
                 override fun onStopDiscoveryFailed(t: String?, c: Int) { }
                 override fun onDiscoveryStarted(t: String?) { }
                 override fun onDiscoveryStopped(t: String?) { }
@@ -737,6 +779,7 @@ object SyncManager {
             mgr.discoverServices("_hubsync._tcp.", NsdManager.PROTOCOL_DNS_SD, disc)
         } catch (e: Exception) {
             DiagLog.d("sync", "lan start failed: ${e.javaClass.simpleName} ${e.message}")
+            openedServer?.let { stopLanIfCurrent(generation, it, manager) }
         }
     }
 
