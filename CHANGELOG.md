@@ -11,6 +11,7 @@
 - Serialize transport rebuilds with a generation check so delayed restarts cannot revive transports after service stop, and wait for the previous Relay poll job to finish before starting its replacement.
 - Track and close the LAN accept job and accepted client sockets during shutdown; prevent duplicate Relay poll jobs and clear only the connection owned by the finishing poll.
 - Recheck LAN socket ownership after publishing each accepted socket, closing late accepts that race with shutdown; ignore stale NSD discovery callbacks once LAN transport is stopped.
+- Bind NSD registration, discovery, and resolve callbacks to the LAN lifecycle generation; ignore stale callbacks from previous sessions. Track outgoing LAN sockets and Relay POST connections/jobs, and cancel/close them when transports stop.
 - Validation status: source review only. No Gradle build, unit tests, device tests, or APK artifact has been confirmed; GitHub Actions runner allocation remains unresolved.
 
 ## 1.0.4 (build 331) — 2026-12-03
