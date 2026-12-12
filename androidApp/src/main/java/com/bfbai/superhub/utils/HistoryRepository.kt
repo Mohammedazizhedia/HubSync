@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -305,6 +306,11 @@ object HistoryRepository {
     suspend fun addImageAndAwait(
         path: String, source: String, pkg: String? = null, remote: Boolean = false
     ): ImageInsertResult = withContext(Dispatchers.IO) {
+        if (historyManager == null) return@withContext ImageInsertResult.Rejected
+        // Do not persist an image snapshot before startup history has been loaded;
+        // otherwise an early relay receive could overwrite older saved entries.
+        if (!_loaded.value) _loaded.first { it }
+
         val file = File(path)
         if (!file.isFile || !file.canRead()) return@withContext ImageInsertResult.Rejected
         val hash = ImageStore.hashOf(path) ?: return@withContext ImageInsertResult.Rejected
