@@ -2,6 +2,7 @@
 package com.bfbai.superhub.utils
 
 import android.content.Context
+import android.util.AtomicFile
 import com.bfbai.superhub.service.ShelfItem
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -10,58 +11,68 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 
 class HistoryManager(context: Context) {
 
     private val dir: File = context.applicationContext.filesDir
     private val file: File = File(dir, FILE_NAME)
+    private val atomicFile = AtomicFile(file)
     private val gson = Gson()
 
     companion object {
         private const val FILE_NAME = "hubsync_history.json"
         private const val CORRUPT_NAME = "hubsync_history.corrupt.json"
 
-        // قفل واحد لكل النسخ، عشان مفيش حفظتين يتداخلوا
+        // One lock protects all instances that address the same history file.
         private val lock = Mutex()
     }
 
-    // الحفظ بيتم في ملف مؤقت وبعدين بيتبدل، فلو الكتابة اتقطعت الملف الأصلي سليم
-    suspend fun saveHistory(items: List<ShelfItem>) {
-        withContext(Dispatchers.IO) {
-            lock.withLock {
+    /**
+     * Writes a complete snapshot atomically.
+     * Returns false on failure instead of silently acknowledging an unsaved history.
+     */
+    suspend fun saveHistory(items: List<ShelfItem>): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            var output: FileOutputStream? = null
+            try {
+                output = atomicFile.startWrite()
+                output.write(gson.toJson(items).toByteArray(Charsets.UTF_8))
+                atomicFile.finishWrite(output)
+                true
+            } catch (e: Exception) {
                 try {
-                    val tmp = File(dir, "$FILE_NAME.tmp")
-                    tmp.writeText(gson.toJson(items))
-                    if (!tmp.renameTo(file)) {
-                        file.delete()
-                        tmp.renameTo(file)
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                    output?.let { atomicFile.failWrite(it) }
+                } catch (_: Exception) {
                 }
+                e.printStackTrace()
+                false
             }
         }
     }
 
-    suspend fun loadHistory(): List<ShelfItem> {
-        return withContext(Dispatchers.IO) {
-            lock.withLock {
-                if (!file.exists()) {
+    suspend fun loadHistory(): List<ShelfItem> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val backup = File(file.path + ".bak")
+            if (!file.exists() && !backup.exists()) {
+                emptyList()
+            } else {
+                try {
+                    val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val type = object : TypeToken<List<ShelfItem>>() {}.type
+                    val list: List<ShelfItem>? = gson.fromJson(json, type)
+                    list ?: emptyList()
+                } catch (e: FileNotFoundException) {
                     emptyList()
-                } else {
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    // Keep a copy of malformed data before a later successful save replaces it.
                     try {
-                        val type = object : TypeToken<List<ShelfItem>>() {}.type
-                        val list: List<ShelfItem>? = gson.fromJson(file.readText(), type)
-                        list ?: emptyList()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                        // الملف تالف: نحتفظ بنسخة منه قبل ما أي حفظ جديد يكتب فوقه
-                        try {
-                            file.copyTo(File(dir, CORRUPT_NAME), overwrite = true)
-                        } catch (_: Exception) {
-                        }
-                        emptyList()
+                        if (file.exists()) file.copyTo(File(dir, CORRUPT_NAME), overwrite = true)
+                    } catch (_: Exception) {
                     }
+                    emptyList()
                 }
             }
         }
@@ -71,7 +82,7 @@ class HistoryManager(context: Context) {
         withContext(Dispatchers.IO) {
             lock.withLock {
                 try {
-                    if (file.exists()) file.delete()
+                    atomicFile.delete()
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
