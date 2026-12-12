@@ -1,5 +1,8 @@
 # HubSync Changelog
 
+## 2026-12-12 — Clear cached pairing key on unpair
+- Updated `SyncPrefs.derive()` to zero the previously derived key bytes and clear the cached room/key identity when the pairing secret becomes empty. Replacing a pairing secret also zeroes the previous derived key before deriving the new one, reducing the lifetime of stale pairing material in process memory.
+
 ## 2026-12-12 — LAN startup rollback
 - Added generation- and ownership-checked LAN cleanup when NSD registration/discovery fails or LAN startup throws after opening its server socket. This closes the partial listener and unregisters any successfully created NSD operations without touching a newer lifecycle generation.
 
