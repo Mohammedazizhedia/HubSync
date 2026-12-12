@@ -468,6 +468,12 @@ object SyncManager {
         object Retry : RemoteImageSaveResult()
     }
 
+    private sealed class AttachmentDownloadResult {
+        data class Downloaded(val body: String) : AttachmentDownloadResult()
+        object Rejected : AttachmentDownloadResult()
+        object Retry : AttachmentDownloadResult()
+    }
+
     private suspend fun handleLine(line: String, viaLan: Boolean): SyncReceiveOutcome {
         val raw = SyncCrypto.dec(line) ?: return SyncReceiveOutcome.CONSUMED
         if (raw.size < 6) return SyncReceiveOutcome.CONSUMED
@@ -834,7 +840,16 @@ object SyncManager {
                 SyncPrefs.cursor = id
                 return false
             }
-            body = httpGet(u, 12_000_000) ?: return true
+            when (val download = httpGet(u, 12_000_000)) {
+                is AttachmentDownloadResult.Downloaded -> body = download.body
+                AttachmentDownloadResult.Rejected -> {
+                    // Permanently invalid/unavailable attachment: consume this event so
+                    // it cannot pin the relay cursor forever.
+                    SyncPrefs.cursor = id
+                    return false
+                }
+                AttachmentDownloadResult.Retry -> return true
+            }
         }
         val outcome = handleLine(body, false)
         if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) {
@@ -866,16 +881,23 @@ object SyncManager {
     }
 
     /** Bounded download: never follows redirects or reads an unbounded response body. */
-    private fun httpGet(url: String, maxBytes: Int): String? {
+    private fun httpGet(url: String, maxBytes: Int): AttachmentDownloadResult {
         var c: HttpURLConnection? = null
         return try {
             c = URL(url).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
-            if (c.responseCode !in 200..299) return null
+            val status = c.responseCode
+            if (status !in 200..299) {
+                return if (status == 408 || status == 429 || status >= 500) {
+                    AttachmentDownloadResult.Retry
+                } else {
+                    AttachmentDownloadResult.Rejected
+                }
+            }
             val declaredLength = c.contentLengthLong
-            if (declaredLength > maxBytes) return null
+            if (declaredLength > maxBytes) return AttachmentDownloadResult.Rejected
             val output = ByteArrayOutputStream(minOf(maxBytes, if (declaredLength > 0) declaredLength.toInt() else 8192))
             c.inputStream.use { input ->
                 val buffer = ByteArray(8192)
@@ -884,13 +906,13 @@ object SyncManager {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > maxBytes) return null
+                    if (total > maxBytes) return AttachmentDownloadResult.Rejected
                     output.write(buffer, 0, count)
                 }
             }
-            String(output.toByteArray(), Charsets.UTF_8)
+            AttachmentDownloadResult.Downloaded(String(output.toByteArray(), Charsets.UTF_8))
         } catch (e: Exception) {
-            null
+            AttachmentDownloadResult.Retry
         } finally {
             c?.disconnect()
         }
