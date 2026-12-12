@@ -1,5 +1,8 @@
 # HubSync Changelog
 
+## 2026-12-12 — LAN startup rollback
+- Added generation- and ownership-checked LAN cleanup when NSD registration/discovery fails or LAN startup throws after opening its server socket. This closes the partial listener and unregisters any successfully created NSD operations without touching a newer lifecycle generation.
+
 ## 2026-12-12 — Relay send cancellation
 - Updated `SyncManager.httpPost` to rethrow `CancellationException` instead of converting coroutine cancellation into an ordinary send failure; the existing `finally` cleanup still unregisters and disconnects the HTTP connection.
 
