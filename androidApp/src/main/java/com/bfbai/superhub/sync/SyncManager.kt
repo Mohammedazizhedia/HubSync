@@ -179,7 +179,19 @@ object SyncPrefs {
     @Synchronized
     private fun derive() {
         val sec = secret
-        if (sec.isEmpty() || sec == kFor) return
+        if (sec.isEmpty()) {
+            // Unpairing must also invalidate any key material cached in this process.
+            if (kFor.isNotEmpty() || kKey.isNotEmpty()) {
+                kKey.fill(0)
+                kKey = ByteArray(0)
+                kRoom = ""
+                kFor = ""
+            }
+            return
+        }
+        if (sec == kFor) return
+        // Replace the previous derived key rather than leaving it resident in memory.
+        kKey.fill(0)
         val ikm = Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE)
         kKey = SyncCrypto.hkdf(ikm, "key")
         kRoom = SyncCrypto.hkdf(ikm, "room").copyOf(16).joinToString("") { "%02x".format(it) }
