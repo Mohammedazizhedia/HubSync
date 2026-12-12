@@ -37,6 +37,8 @@ object HistoryRepository {
         object Rejected : ImageInsertResult()
     }
 
+    enum class TextInsertResult { PERSISTED, REJECTED, RETRY }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val persistenceLock = Mutex()
     @Volatile private var historyManager: HistoryManager? = null
@@ -301,6 +303,19 @@ object HistoryRepository {
     fun add(text: String, source: String, pkg: String? = null, remote: Boolean = false) {
         addIfAccepted(text, source, pkg, remote)
     }
+
+    /** Wait for initial history hydration before accepting remote text, then acknowledge only durable writes. */
+    suspend fun addRemoteTextAndAwait(text: String, source: String): TextInsertResult =
+        withContext(Dispatchers.IO) {
+            if (!_loaded.value) _loaded.first { it }
+            if (!addIfAccepted(text, source, null, true)) {
+                TextInsertResult.REJECTED
+            } else if (persistCurrent()) {
+                TextInsertResult.PERSISTED
+            } else {
+                TextInsertResult.RETRY
+            }
+        }
 
     /**
      * Inserts an image and waits for its history snapshot to be persisted.
