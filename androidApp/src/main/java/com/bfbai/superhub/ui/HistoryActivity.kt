@@ -166,18 +166,18 @@ private fun HCard(
 ) {
     val p = LocalPal.current
     val kc = kindColor(kind, p.sub)
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(15.dp)
     val tf = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(p.card, p.card2)))
+            .background(p.card)
             .border(1.dp, p.stroke, shape)
             .clickable { onCopy() }
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(kc))
+        Box(Modifier.width(5.dp).fillMaxHeight().background(kc))
         Column(Modifier.weight(1f).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -307,7 +307,13 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         }
 
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Text(
+                t("كل ما نسخته — مرتب وقابل للبحث", "Everything you copied — organized and searchable"),
+                color = p.sub, fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 12.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End
+            )
             BasicTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -334,6 +340,12 @@ fun HistoryScreen(onBack: () -> Unit) {
                     }
                 }
             )
+            Text(
+                t("التصفية السريعة", "Quick filters"),
+                color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End
+            )
             ChipRow {
                 Chip(t("الكل", "All"), filter == "all") { filter = "all" }
                 Chip(t("نصوص", "Text"), filter == "text") { filter = "text" }
@@ -356,7 +368,7 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(
@@ -370,8 +382,9 @@ fun HistoryScreen(onBack: () -> Unit) {
                 ) { r ->
                     when (r) {
                         is HRow.Head -> Text(
-                            r.title, color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 10.dp, start = 4.dp)
+                            r.title, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End
                         )
                         is HRow.Entry -> {
                             val item = r.item
