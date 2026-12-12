@@ -23,6 +23,7 @@ class SyncMessagePolicyTest {
         assertEquals(null, SyncMessagePolicy.decodeText("  \n".toByteArray(), 100))
         assertEquals(null, SyncMessagePolicy.decodeText(ByteArray(401) { 65 }, 100))
         assertEquals(null, SyncMessagePolicy.decodeText("x".toByteArray(), 0))
+        assertEquals(null, SyncMessagePolicy.decodeText(byteArrayOf(0xC3.toByte(), 0x28), 100))
     }
 
     @Test
