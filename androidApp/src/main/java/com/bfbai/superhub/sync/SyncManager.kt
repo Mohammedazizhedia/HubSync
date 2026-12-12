@@ -773,7 +773,7 @@ object SyncManager {
                         while (isActive) {
                             val l = r.readLine() ?: break
                             if (!pm.isInteractive) break
-                            if (l.isNotBlank()) handleEvent(base, l)
+                            if (l.isNotBlank() && handleEvent(base, l)) break
                         }
                     }
                     delay(1000)
@@ -790,23 +790,30 @@ object SyncManager {
         }
     }
 
-    private suspend fun handleEvent(base: String, line: String) {
-        val o = try { JSONObject(line) } catch (e: Exception) { return }
-        if (o.optString("event") != "message") return
+    /** Returns true when this event must be retried before reading later events. */
+    private suspend fun handleEvent(base: String, line: String): Boolean {
+        val o = try { JSONObject(line) } catch (e: Exception) { return false }
+        if (o.optString("event") != "message") return false
         val id = o.optString("id")
+        if (id.isEmpty()) return false
         var body = o.optString("message")
         val att = o.optJSONObject("attachment")
         if (att != null) {
             val u = att.optString("url")
-            // بنقبل المرفقات من نفس السيرفر بس
-            if (!u.startsWith("$base/") || att.optLong("size", 0L) > 12_000_000L) return
-            body = httpGet(u) ?: return
+            // A malformed/oversized attachment is a permanent rejection; a failed
+            // download is transient and must block later cursor advancement.
+            if (!u.startsWith("$base/") || att.optLong("size", 0L) > 12_000_000L) {
+                SyncPrefs.cursor = id
+                return false
+            }
+            body = httpGet(u) ?: return true
         }
-        // A permanent rejection is consumed; transient storage/repository failures
-        // keep the opaque ntfy message ID unchanged so the event can be retried.
-        if (id.isEmpty()) return
         val outcome = handleLine(body, false)
-        if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) SyncPrefs.cursor = id
+        if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) {
+            SyncPrefs.cursor = id
+            return false
+        }
+        return true
     }
 
     private fun httpPost(url: String, body: String, asFile: Boolean): Boolean {
