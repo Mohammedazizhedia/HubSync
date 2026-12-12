@@ -33,4 +33,40 @@ class SyncMessagePolicyTest {
         assertTrue(SyncMessagePolicy.shouldRetryBeforeNextEvent(SyncReceiveOutcome.RETRY))
         assertFalse(SyncMessagePolicy.shouldRetryBeforeNextEvent(SyncReceiveOutcome.CONSUMED))
     }
+    @Test
+    fun attachmentUrlMustStayOnConfiguredHttpsOriginAndPath() {
+        assertTrue(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://relay.example/custom/file/topic/id"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "http://relay.example/custom/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://evil.example/custom/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://relay.example:444/custom/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://relay.example/other/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://relay.example/custom/../other/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://user@relay.example/custom/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example",
+            "https://relay.example.evil.test/file"
+        ))
+    }
+
 }
