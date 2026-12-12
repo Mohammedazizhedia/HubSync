@@ -43,7 +43,6 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.URI
 import java.net.URL
 import java.nio.ByteBuffer
 import java.security.SecureRandom
@@ -705,6 +704,8 @@ object SyncManager {
                     if (l.length < 8_000_000) handleLine(l, true)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
         } finally {
             try { s.close() } catch (e: Exception) { }
@@ -814,7 +815,7 @@ object SyncManager {
             val u = att.optString("url")
             // A malformed/oversized attachment is a permanent rejection; a failed
             // download is transient and must block later cursor advancement.
-            if (!isAllowedRelayAttachment(base, u) || att.optLong("size", 0L) !in 1L..12_000_000L) {
+            if (!SyncMessagePolicy.isAllowedAttachmentUrl(base, u) || att.optLong("size", 0L) !in 1L..12_000_000L) {
                 SyncPrefs.cursor = id
                 return false
             }
@@ -846,32 +847,6 @@ object SyncManager {
             false
         } finally {
             c?.disconnect()
-        }
-    }
-
-    /**
-     * Only accept attachment URLs on the configured HTTPS relay origin and below
-     * its configured base path. Comparing strings alone is not sufficient because
-     * redirects and URL authority parsing can otherwise cross origins.
-     */
-    private fun isAllowedRelayAttachment(base: String, candidate: String): Boolean {
-        return try {
-            val relay = URI(base).normalize()
-            val attachment = URI(candidate).normalize()
-            val relayPort = if (relay.port >= 0) relay.port else 443
-            val attachmentPort = if (attachment.port >= 0) attachment.port else 443
-            val basePath = relay.rawPath.orEmpty().trimEnd('/')
-            val allowedPathPrefix = if (basePath.isEmpty()) "/" else "$basePath/"
-            relay.scheme.equals("https", ignoreCase = true) &&
-                attachment.scheme.equals("https", ignoreCase = true) &&
-                relay.host != null &&
-                relay.host.equals(attachment.host, ignoreCase = true) &&
-                relayPort == attachmentPort &&
-                attachment.rawUserInfo == null &&
-                attachment.rawFragment == null &&
-                attachment.rawPath.orEmpty().startsWith(allowedPathPrefix)
-        } catch (_: Exception) {
-            false
         }
     }
 
