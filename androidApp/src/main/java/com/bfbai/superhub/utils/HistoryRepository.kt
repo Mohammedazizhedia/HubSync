@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -28,7 +30,15 @@ object HistoryRepository {
     data class ManualGroup(val id: String, val name: String?)
     data class UndoInfo(val id: Long, val count: Int)
 
+    sealed class ImageInsertResult {
+        object Persisted : ImageInsertResult()
+        object RetryRetained : ImageInsertResult()
+        object Rejected : ImageInsertResult()
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val persistenceLock = Mutex()
+    @Volatile private var historyManager: HistoryManager? = null
     private val _items = MutableStateFlow<List<ShelfItem>>(emptyList())
     private val _loaded = MutableStateFlow(false)
     private val _manual = MutableStateFlow<ManualGroup?>(null)
@@ -150,6 +160,7 @@ object HistoryRepository {
         ShelfSettings.init(context)
         PrivacyPolicy.init(context)
         val manager = HistoryManager(context.applicationContext)
+        historyManager = manager
         val days = PrivacyPolicy.autoWipeDays()
         val cutoff = if (days > 0) System.currentTimeMillis() - days * 86_400_000L else 0L
         scope.launch {
@@ -176,8 +187,19 @@ object HistoryRepository {
             _loaded.value = true
             _items.collectLatest { list ->
                 delay(300)
-                manager.saveHistory(list)
+                persistCurrent()
             }
+        }
+    }
+
+    /**
+     * Serialize snapshots and read the latest StateFlow value only after acquiring
+     * the lock, preventing an older delayed snapshot from overwriting a newer one.
+     */
+    private suspend fun persistCurrent(): Boolean {
+        val manager = historyManager ?: return false
+        return persistenceLock.withLock {
+            manager.saveHistory(_items.value)
         }
     }
 
@@ -276,17 +298,18 @@ object HistoryRepository {
         addIfAccepted(text, source, pkg, remote)
     }
 
-    /** Awaitable image insertion for transports that must not acknowledge before insertion. */
+    /**
+     * Inserts an image and waits for its history snapshot to be persisted.
+     * RetryRetained means the in-memory item owns the file, but durable save failed.
+     */
     suspend fun addImageAndAwait(
         path: String, source: String, pkg: String? = null, remote: Boolean = false
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): ImageInsertResult = withContext(Dispatchers.IO) {
         val file = File(path)
-        if (!file.isFile || !file.canRead()) return@withContext false
-        val hash = ImageStore.hashOf(path) ?: return@withContext false
+        if (!file.isFile || !file.canRead()) return@withContext ImageInsertResult.Rejected
+        val hash = ImageStore.hashOf(path) ?: return@withContext ImageInsertResult.Rejected
+
         synchronized(imageInsertLock) {
-            // Keep the duplicate check and StateFlow update in one non-suspending
-            // critical section. A coroutine Mutex here could be cancelled while
-            // waiting and leave ownership of the downloaded file ambiguous.
             val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
             if (existing != null) {
                 if (existing.imagePath != path) ImageStore.delete(path)
@@ -316,7 +339,8 @@ object HistoryRepository {
                 }
             }
         }
-        true
+
+        if (persistCurrent()) ImageInsertResult.Persisted else ImageInsertResult.RetryRetained
     }
 
     /** Backward-compatible fire-and-forget API for existing callers. */
