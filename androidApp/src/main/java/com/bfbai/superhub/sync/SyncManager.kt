@@ -974,6 +974,8 @@ object SyncManager {
             if (asFile) c.setRequestProperty("Filename", "p.txt")
             c.outputStream.use { it.write(bytes) }
             c.responseCode in 200..299
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             false
         } finally {
