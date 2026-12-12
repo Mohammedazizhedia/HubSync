@@ -911,6 +911,9 @@ object SyncManager {
                 }
             }
             AttachmentDownloadResult.Downloaded(String(output.toByteArray(), Charsets.UTF_8))
+        } catch (e: CancellationException) {
+            // Preserve structured cancellation when the service or poll job is stopped.
+            throw e
         } catch (e: Exception) {
             AttachmentDownloadResult.Retry
         } finally {
