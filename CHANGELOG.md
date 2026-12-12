@@ -7,6 +7,7 @@
 - Preserve image-file ownership across duplicate recovery, failed persistence, Undo, and delayed cleanup.
 - Harden attachment downloads with HTTPS/origin/path checks, redirect blocking, and bounded streaming reads.
 - Classify Relay attachment download outcomes: retry transient HTTP/network failures, but consume permanent HTTP rejections and oversized responses so one bad attachment cannot block the Relay cursor indefinitely.
+- Propagate coroutine cancellation from bounded Relay attachment reads instead of converting service shutdown into a retryable network failure.
 - Validation status: source review only. No Gradle build, unit tests, device tests, or APK artifact has been confirmed; GitHub Actions runner allocation remains unresolved.
 
 ## 1.0.4 (build 331) — 2026-12-03
