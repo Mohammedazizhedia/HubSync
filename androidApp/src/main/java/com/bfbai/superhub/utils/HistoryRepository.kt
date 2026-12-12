@@ -317,13 +317,17 @@ object HistoryRepository {
 
         synchronized(imageInsertLock) {
             val existing = _items.value.firstOrNull { it.imagePath != null && it.imageHash == hash }
-            val existingFile = existing?.imagePath?.let { File(it) }
-            val canReuseExisting = existing != null && existingFile?.isFile == true && existingFile.canRead()
-            if (canReuseExisting) {
-                if (existing!!.imagePath != path) ImageStore.delete(path)
+            val reusableExisting = existing?.takeIf { candidate ->
+                candidate.imagePath?.let { candidatePath ->
+                    val candidateFile = File(candidatePath)
+                    candidateFile.isFile && candidateFile.canRead()
+                } == true
+            }
+            if (reusableExisting != null) {
+                if (reusableExisting.imagePath != path) ImageStore.delete(path)
                 _items.update { list ->
-                    val rest = list.filterNot { same(it, existing) }
-                    val bumped = existing.copy(
+                    val rest = list.filterNot { same(it, reusableExisting) }
+                    val bumped = reusableExisting.copy(
                         timestamp = nextTs(),
                         groupId = null,
                         groupName = null,
