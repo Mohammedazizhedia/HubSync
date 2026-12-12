@@ -61,6 +61,14 @@ class SyncMessagePolicyTest {
         ))
         assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
             "https://relay.example/custom",
+            "https://relay.example/custom/%2e%2e/other/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
+            "https://relay.example/custom%2f..%2fother/file"
+        ))
+        assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
+            "https://relay.example/custom",
             "https://user@relay.example/custom/file"
         ))
         assertFalse(SyncMessagePolicy.isAllowedAttachmentUrl(
