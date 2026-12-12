@@ -518,23 +518,32 @@ object SyncManager {
                             return result
                         }
                         is RemoteImageSaveResult.Saved -> {
-                            val inserted = try {
+                            val insertResult = try {
                                 HistoryRepository.addImageAndAwait(saved.path, src, null, true)
                             } catch (e: CancellationException) {
-                                // Do not delete the file: insertion may already have updated
-                                // the repository before withContext reports cancellation.
+                                // The repository may already own the file; keep it for the retry.
                                 result = SyncReceiveOutcome.RETRY
                                 throw e
                             } catch (e: Exception) {
                                 DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
-                                false
+                                // Ownership is uncertain after an unexpected repository failure.
+                                // Keep the file rather than risk deleting a referenced image.
+                                HistoryRepository.ImageInsertResult.RetryRetained
                             }
-                            if (!inserted) {
-                                File(saved.path).delete()
-                                result = SyncReceiveOutcome.RETRY
-                                return result
+                            when (insertResult) {
+                                HistoryRepository.ImageInsertResult.Persisted -> {
+                                    DiagLog.d("sync", "received and persisted image ${body.size}B")
+                                }
+                                HistoryRepository.ImageInsertResult.RetryRetained -> {
+                                    result = SyncReceiveOutcome.RETRY
+                                    return result
+                                }
+                                HistoryRepository.ImageInsertResult.Rejected -> {
+                                    File(saved.path).delete()
+                                    result = SyncReceiveOutcome.RETRY
+                                    return result
+                                }
                             }
-                            DiagLog.d("sync", "received image ${body.size}B")
                         }
                     }
                 }
