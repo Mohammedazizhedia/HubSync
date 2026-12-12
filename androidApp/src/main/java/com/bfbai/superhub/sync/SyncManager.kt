@@ -500,6 +500,10 @@ object SyncManager {
                     if (!HistoryRepository.addIfAccepted(text, src, null, true)) {
                         return SyncReceiveOutcome.CONSUMED
                     }
+                    if (!HistoryRepository.persistPendingChanges()) {
+                        result = SyncReceiveOutcome.RETRY
+                        return result
+                    }
                     synchronized(remoteTexts) {
                         remoteTexts[text] = System.currentTimeMillis()
                         if (remoteTexts.size > 200) remoteTexts.clear()
