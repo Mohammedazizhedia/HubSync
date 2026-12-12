@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
@@ -42,6 +43,7 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URI
 import java.net.URL
 import java.nio.ByteBuffer
 import java.security.SecureRandom
@@ -812,11 +814,11 @@ object SyncManager {
             val u = att.optString("url")
             // A malformed/oversized attachment is a permanent rejection; a failed
             // download is transient and must block later cursor advancement.
-            if (!u.startsWith("$base/") || att.optLong("size", 0L) > 12_000_000L) {
+            if (!isAllowedRelayAttachment(base, u) || att.optLong("size", 0L) !in 1L..12_000_000L) {
                 SyncPrefs.cursor = id
                 return false
             }
-            body = httpGet(u) ?: return true
+            body = httpGet(u, 12_000_000) ?: return true
         }
         val outcome = handleLine(body, false)
         if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) {
@@ -847,13 +849,56 @@ object SyncManager {
         }
     }
 
-    private fun httpGet(url: String): String? {
+    /**
+     * Only accept attachment URLs on the configured HTTPS relay origin and below
+     * its configured base path. Comparing strings alone is not sufficient because
+     * redirects and URL authority parsing can otherwise cross origins.
+     */
+    private fun isAllowedRelayAttachment(base: String, candidate: String): Boolean {
+        return try {
+            val relay = URI(base).normalize()
+            val attachment = URI(candidate).normalize()
+            val relayPort = if (relay.port >= 0) relay.port else 443
+            val attachmentPort = if (attachment.port >= 0) attachment.port else 443
+            val basePath = relay.path.orEmpty().trimEnd('/')
+            val allowedPathPrefix = if (basePath.isEmpty()) "/" else "$basePath/"
+            relay.scheme.equals("https", ignoreCase = true) &&
+                attachment.scheme.equals("https", ignoreCase = true) &&
+                relay.host != null &&
+                relay.host.equals(attachment.host, ignoreCase = true) &&
+                relayPort == attachmentPort &&
+                attachment.rawUserInfo == null &&
+                attachment.rawFragment == null &&
+                attachment.rawPath.startsWith(allowedPathPrefix)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Bounded download: never follows redirects or reads an unbounded response body. */
+    private fun httpGet(url: String, maxBytes: Int): String? {
         var c: HttpURLConnection? = null
         return try {
             c = URL(url).openConnection() as HttpURLConnection
+            c.instanceFollowRedirects = false
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
-            if (c.responseCode !in 200..299) null else c.inputStream.bufferedReader().use { it.readText() }
+            if (c.responseCode !in 200..299) return null
+            val declaredLength = c.contentLengthLong
+            if (declaredLength > maxBytes) return null
+            val output = ByteArrayOutputStream(minOf(maxBytes, if (declaredLength > 0) declaredLength.toInt() else 8192))
+            c.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > maxBytes) return null
+                    output.write(buffer, 0, count)
+                }
+            }
+            String(output.toByteArray(), Charsets.UTF_8)
         } catch (e: Exception) {
             null
         } finally {
