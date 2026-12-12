@@ -120,7 +120,7 @@
     <string name="schedule_next_start">Next start: %1$s</string>
     <string name="schedule_behavior">When outside hours</string>
     <string name="schedule_behavior_pause">Pause sync completely</string>
-    <string name="schedule_behavior_keep_alive">Keep connection, don\'t sync</string>
+    <string name="schedule_behavior_keep_alive">Keep connection, don't sync</string>
     <string name="schedule_behavior_notify">Notify me when resumed</string>
     <string name="privacy_title">Privacy &amp; Security</string>
     <string name="privacy_encryption">End-to-end encryption</string>
@@ -141,9 +141,9 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_done">Get started</string>
     <string name="onboarding_1_title">Welcome to HubSync</string>
-    <string name="onboarding_1_body">Instant clipboard sync between your devices. No server, no account.</string>
+    <string name="onboarding_1_body">Sync clipboard items between your devices when sync is enabled. Transfers use your local network or the HTTPS relay you configure, with message contents encrypted.</string>
     <string name="onboarding_2_title">Accessibility permission</string>
-    <string name="onboarding_2_body">Required to read clipboard in the background. We never log or transmit it.</string>
+    <string name="onboarding_2_body">Allows HubSync to read clipboard content from supported apps and store it in History. When sync is enabled, eligible items are sent encrypted to your paired devices.</string>
     <string name="onboarding_2_cta">Open settings</string>
     <string name="onboarding_3_title">Battery exemption</string>
     <string name="onboarding_3_body">Needed to keep sync running in the background. Without it, the system may stop sync.</string>
