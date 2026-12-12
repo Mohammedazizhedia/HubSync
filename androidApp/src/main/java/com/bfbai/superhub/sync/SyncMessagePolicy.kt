@@ -1,5 +1,6 @@
 package com.bfbai.superhub.sync
 
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
@@ -22,6 +23,26 @@ internal object SyncMessagePolicy {
             return null
         }
         return value.takeIf { it.isNotBlank() && it.length <= maxTextLength }
+    }
+
+    /** Accept only HTTPS attachments on the configured relay origin and base path. */
+    fun isAllowedAttachmentUrl(base: String, candidate: String): Boolean = try {
+        val relay = URI(base).normalize()
+        val attachment = URI(candidate).normalize()
+        val relayPort = if (relay.port >= 0) relay.port else 443
+        val attachmentPort = if (attachment.port >= 0) attachment.port else 443
+        val basePath = relay.rawPath.orEmpty().trimEnd('/')
+        val allowedPathPrefix = if (basePath.isEmpty()) "/" else "$basePath/"
+        relay.scheme.equals("https", ignoreCase = true) &&
+            attachment.scheme.equals("https", ignoreCase = true) &&
+            relay.host != null &&
+            relay.host.equals(attachment.host, ignoreCase = true) &&
+            relayPort == attachmentPort &&
+            attachment.rawUserInfo == null &&
+            attachment.rawFragment == null &&
+            attachment.rawPath.orEmpty().startsWith(allowedPathPrefix)
+    } catch (_: Exception) {
+        false
     }
 
     fun shouldAdvanceCursor(outcome: SyncReceiveOutcome): Boolean =
