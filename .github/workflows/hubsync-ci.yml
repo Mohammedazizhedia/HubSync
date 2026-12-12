@@ -10,10 +10,16 @@ on:
 permissions:
   contents: read
 
+# Avoid duplicate builds when several commits are pushed to the same PR branch.
+concurrency:
+  group: hubsync-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -29,6 +35,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --list_installed
+
+      - name: Verify Gradle wrapper files
+        shell: bash
+        run: |
+          test -s ./gradlew
+          test -s ./gradle/wrapper/gradle-wrapper.jar
+          test -s ./gradle/wrapper/gradle-wrapper.properties
+          grep -q 'gradle-8.9-bin.zip' ./gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
