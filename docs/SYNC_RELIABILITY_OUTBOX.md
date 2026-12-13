@@ -1,6 +1,6 @@
 # HubSync — Durable Outbox and Relay Receipt Design
 
-Status: stages 1–3 partially implemented in source (pure policy model, file-backed payload store, AtomicFile journal, enqueue-before-send dispatch, LAN ACK completion, and restart/peer-discovery draining); authenticated Relay receipts and runtime validation remain pending.
+Status: stages 1–5 partially implemented in source (durable outbox, LAN ACK completion, separately keyed encrypted Relay receipt topic, receiver receipt publication after durable content persistence, receipt polling, and authenticated outbox completion). Store-level recovery tests and all runtime validation remain pending.
 
 ## Problem
 
@@ -55,8 +55,8 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 2. [x] Add atomic file-backed payload storage and journal reconciliation (`DurableOutboxStore.kt`); enqueue commits payload before journal, terminal removal commits journal before payload cleanup, and startup preserves corrupt journals while blocking missing-payload records.
 3. [x/partial] Integrate enqueue-before-send into `SyncManager.dispatch`; the same encrypted envelope and ID are used for LAN and Relay. Matching LAN ACK removes the durable record; Relay HTTP acceptance only marks `PUBLISHED_TO_RELAY`.
 4. [partial] Recover interrupted `IN_FLIGHT` records during transport rebuild, republish pending Relay records, and drain records when the first LAN peer is discovered. A complete network-recovery scheduler and multi-peer delivery accounting remain outstanding.
-5. [ ] Add the versioned encrypted Relay receipt topic and receiver receipt publication.
-6. [ ] Add store-level tests for process restart recovery, interrupted writes, duplicate ACK/receipt, queue bounds, pairing changes, and cancellation.
+5. [x/partial] Add a versioned receipt topic and AES-GCM authenticated receipt payload; receiver publishes only after history persistence plus durable received-content/consumed-ID markers; sender polls a separate cursor and commits matching receipts to DELIVERED. Multi-peer intended-recipient identity remains unresolved.
+6. [partial] Add receipt payload/identity validation tests and delayed-receipt state-transition coverage. Store-level tests for process restart recovery, interrupted writes, duplicate receipt idempotence, queue bounds, pairing changes, and cancellation remain pending.
 7. [ ] Validate with Gradle/unit tests, then two real devices on LAN and Relay, including force-stop/reboot and network interruption.
 
 ## Non-goals and safety constraints
@@ -91,3 +91,20 @@ integration can authenticate a receipt as coming from a holder of the shared pai
 secret and bind it to the original sender, but cannot claim a preselected recipient
 among multiple paired devices. Current LAN/Relay completion remains subject to the
 existing single-peer/first-ack limitation. No Gradle build or tests have been run.
+
+
+## Relay receipt integration — source implementation added (runtime validation pending)
+
+The source now wires the receipt foundation into the Relay lifecycle:
+
+- A separate persisted `receipt_cursor` tracks the receipt topic independently of the normal message cursor. It is cleared on pairing replacement/unpair.
+- A bounded `received_content_message_ids` journal distinguishes successfully persisted text/image content from messages merely consumed due to rejection. It is committed before a receipt is emitted, and is retained across legacy secret migration but cleared for a new pairing.
+- The receiver emits a receipt only after the HistoryRepository reports durable persistence and both the received-content marker and general consumed-ID marker have committed. A duplicate of a known-persisted message can regenerate a lost receipt; rejected/invalid messages do not receive a delivery receipt.
+- The sender polls the derived receipt topic, decrypts/authenticates each receipt, requires the receipt's original sender to be this device, rejects self-recipient receipts, and requires the exact message ID to still exist in the durable outbox before transitioning it to DELIVERED.
+- The receipt cursor is independent from the message cursor. Invalid/replayed/unmatched receipts cannot remove outbox data. If outbox lookup or transition persistence fails, the event is retried from the same cursor.
+- Delayed receipts can complete records recovered as PENDING or marked BLOCKED after payload recovery. Terminal completion still removes the journal record before payload cleanup.
+- Legacy content messages remain receivable; only messages with a valid current device ID bound to the message ID are eligible to generate a receipt.
+
+**Multi-peer boundary:** all devices sharing the pairing secret derive the same receipt topic and key. A receipt proves that a holder of that pairing secret claims to have durably consumed the exact message, and identifies the issuing device ID, but the sender has no registered expected-recipient identity. Therefore the first valid paired-device receipt can complete the single outbox record; this is not per-recipient delivery accounting and must not be represented as such.
+
+**Validation boundary:** this is source integration only. Gradle compilation, JVM test execution, ntfy interoperability, and two-device LAN/Relay tests have not been run.
