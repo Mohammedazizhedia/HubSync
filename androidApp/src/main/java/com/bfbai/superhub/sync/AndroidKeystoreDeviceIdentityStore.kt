@@ -5,7 +5,7 @@ import android.security.keystore.KeyProperties
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
-import java.security.interfaces.ECPrivateKey
+import java.security.interfaces.ECKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 
@@ -44,7 +44,7 @@ internal class AndroidKeystoreDeviceIdentityStore(
             val refreshed = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
             val certificate = refreshed.getCertificate(alias) ?: return null
             val publicKey = certificate.publicKey as? ECPublicKey ?: return null
-            val privateKey = refreshed.getKey(alias, null) as? ECPrivateKey ?: return null
+            val privateKey = refreshed.getKey(alias, null) as? ECKey ?: return null
 
             if (publicKey.params.curve.field.fieldSize != P256_FIELD_BITS ||
                 privateKey.params.curve.field.fieldSize != P256_FIELD_BITS
