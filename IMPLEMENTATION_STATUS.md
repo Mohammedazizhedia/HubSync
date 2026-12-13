@@ -1,3 +1,8 @@
+## Sync start idempotence — 2026-12-13
+
+- `SyncManager.start()` now returns before replacing `outboxStore` when the manager is already running. Previously a repeated start call could swap in a fresh store instance while active transport jobs still held/used the previous instance, creating competing in-memory journal snapshots despite the shared process lock.
+- Source-level review only; no concurrency instrumentation or runtime test was run.
+
 ## Outbox recovery retry safety and bounded journal parsing (2026-12-13)
 
 - Recovery now builds and repairs a local snapshot, persists any BLOCKED repair, and only then replaces the in-memory record list. A failed recovery-journal write can be retried on the same store instance without appending duplicate records.
