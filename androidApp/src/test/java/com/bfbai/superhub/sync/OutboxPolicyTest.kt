@@ -36,6 +36,16 @@ class OutboxPolicyTest {
     }
 
     @Test
+    fun payloadLengthMismatchBlocksRecordWithoutMarkingItDelivered() {
+        val pending = record()
+        val blocked = OutboxPolicy.stateAfterPayloadLengthMismatch(pending)
+        assertEquals(OutboxState.BLOCKED, blocked?.state)
+        assertEquals(pending.payloadFile, blocked?.payloadFile)
+        assertEquals(pending.payloadBytes, blocked?.payloadBytes)
+        assertEquals(OutboxState.BLOCKED, OutboxPolicy.stateAfterPayloadLengthMismatch(blocked!!)?.state)
+    }
+
+    @Test
     fun enforcesRecordAndByteLimitsWithoutEvictingPendingRecords() {
         val fullByCount = (0 until OutboxPolicy.MAX_RECORDS).map {
             record(id = "id-$it", bytes = 1L)
