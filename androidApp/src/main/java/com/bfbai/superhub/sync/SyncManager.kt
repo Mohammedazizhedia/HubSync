@@ -112,6 +112,11 @@ object SyncPrefs {
         get() = s("cursor", "")
         set(v) = putS("cursor", v)
 
+    /** Independent opaque ntfy cursor for authenticated delivery receipts. */
+    var receiptCursor: String
+        get() = s("receipt_cursor", "")
+        set(v) = putS("receipt_cursor", v)
+
     val deviceId: String
         @Synchronized get() {
             var v = s("device_id", "")
@@ -131,14 +136,19 @@ object SyncPrefs {
         if (v.isEmpty()) {
             // Pairing-scoped deduplication state is cleared atomically with unpair.
             return sp.edit().remove("secret_enc").remove("secret")
-                .remove("consumed_message_ids").commit()
+                .remove("consumed_message_ids").remove("received_content_message_ids")
+                .remove("receipt_cursor").commit()
         }
         val enc = SecureStore.encrypt(v)
         return if (enc != null) {
             // A new pairing must not inherit message IDs from the previous peer.
             // Legacy-secret migration preserves the existing pairing's deduplication window.
             val editor = sp.edit().putString("secret_enc", enc).remove("secret")
-            if (clearConsumedIds) editor.remove("consumed_message_ids")
+            if (clearConsumedIds) {
+                editor.remove("consumed_message_ids")
+                    .remove("received_content_message_ids")
+                    .remove("receipt_cursor")
+            }
             editor.commit()
         } else {
             DiagLog.d("sync", "keystore unavailable; refusing plaintext secret storage")
@@ -259,6 +269,39 @@ object SyncPrefs {
         val array = JSONArray()
         ids.forEach { array.put(it) }
         return p?.edit()?.putString("consumed_message_ids", array.toString())?.commit() ?: false
+    }
+
+    /** IDs whose actual content has been durably stored; distinct from consumed/rejected IDs. */
+    @Synchronized
+    fun loadReceivedContentMessageIds(): List<String> {
+        val raw = p?.getString("received_content_message_ids", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val ids = LinkedHashSet<String>()
+            for (index in 0 until array.length()) {
+                val id = array.optString(index, "")
+                if (SyncMessagePolicy.isValidLanMessageId(id)) {
+                    ids.add(id)
+                    while (ids.size > 500) ids.remove(ids.first())
+                }
+            }
+            ids.toList()
+        } catch (_: Exception) {
+            DiagLog.d("sync", "stored received-content ID cache is invalid")
+            emptyList()
+        }
+    }
+
+    /** Commit the content-persisted marker before emitting a recipient receipt. */
+    @Synchronized
+    fun persistReceivedContentMessageId(id: String): Boolean {
+        if (!SyncMessagePolicy.isValidLanMessageId(id)) return false
+        val ids = LinkedHashSet(loadReceivedContentMessageIds())
+        ids.add(id)
+        while (ids.size > 500) ids.remove(ids.first())
+        val array = JSONArray()
+        ids.forEach { array.put(it) }
+        return p?.edit()?.putString("received_content_message_ids", array.toString())?.commit() ?: false
     }
 
     @Synchronized
@@ -467,6 +510,7 @@ object SyncManager {
     private val transportMutex = Mutex()
     private var watchJob: Job? = null
     private var pollJob: Job? = null
+    private var receiptPollJob: Job? = null
     private var lanAcceptJob: Job? = null
     private val clientSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val outgoingSockets = ConcurrentHashMap.newKeySet<Socket>()
@@ -476,10 +520,13 @@ object SyncManager {
 
     @Volatile
     private var relayConn: HttpURLConnection? = null
+    @Volatile
+    private var receiptRelayConn: HttpURLConnection? = null
 
     private val seenKeys = HashSet<String>()
     private val seenIds = LinkedHashSet<String>()
     private val consumedIds = LinkedHashSet<String>()
+    private val receivedContentIds = LinkedHashSet<String>()
     private val inFlightIds = ConcurrentHashMap.newKeySet<String>()
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
@@ -539,6 +586,10 @@ object SyncManager {
             consumedIds.clear()
             consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
         }
+        synchronized(receivedContentIds) {
+            receivedContentIds.clear()
+            receivedContentIds.addAll(SyncPrefs.loadReceivedContentMessageIds())
+        }
         if (started) return
         lifecycleGeneration++
         started = true
@@ -567,6 +618,10 @@ object SyncManager {
             consumedIds.clear()
             consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
         }
+        synchronized(receivedContentIds) {
+            receivedContentIds.clear()
+            receivedContentIds.addAll(SyncPrefs.loadReceivedContentMessageIds())
+        }
         synchronized(seenIds) { seenIds.clear() }
         val generation = lifecycleGeneration
         scope.launch { rebuild(generation) }
@@ -576,14 +631,14 @@ object SyncManager {
         transportMutex.withLock {
             val previous = synchronized(this) {
                 if (!started || generation != lifecycleGeneration) return@withLock
-                val currentPoll = pollJob
+                val currentPolls = listOfNotNull(pollJob, receiptPollJob)
                 val currentTransportJobs = transportJobs.toList()
                 stopTransports()
-                Pair(currentPoll, currentTransportJobs)
+                Pair(currentPolls, currentTransportJobs)
             }
             // Join cancelled transport writers before recovering IN_FLIGHT records;
             // otherwise a late HTTP completion could race the journal reset.
-            previous.first?.cancelAndJoin()
+            previous.first.forEach { it.cancelAndJoin() }
             previous.second.forEach { it.cancelAndJoin() }
             synchronized(this) {
                 // Recover any attempt interrupted by the previous transport generation.
@@ -665,8 +720,12 @@ object SyncManager {
     private fun stopTransports() {
         pollJob?.cancel()
         pollJob = null
+        receiptPollJob?.cancel()
+        receiptPollJob = null
         try { relayConn?.disconnect() } catch (e: Exception) { }
         relayConn = null
+        try { receiptRelayConn?.disconnect() } catch (e: Exception) { }
+        receiptRelayConn = null
         lanAcceptJob?.cancel()
         lanAcceptJob = null
         try { server?.close() } catch (e: Exception) { }
