@@ -3,6 +3,7 @@
 - Matching LAN ACK marks the message delivered and removes its durable record. Relay HTTP publish only advances the record to `PUBLISHED_TO_RELAY`; it is not treated as recipient delivery.
 - Added recovery draining for persisted Relay publications after transport restart and for messages queued before the first LAN peer is discovered. Interrupted `IN_FLIGHT` records are reset to pending during transport rebuild.
 - LAN peer-discovery recovery now runs its journal/payload file I/O on the IO-backed coroutine scope rather than the NSD callback thread.
+- Transport rebuild now joins cancelled poll/send jobs before resetting interrupted outbox records, preventing late transport completions from racing recovery journal writes.
 - Relay recipient receipts, complete multi-peer delivery accounting, and live retry scheduling remain outstanding. No Gradle build, unit test execution, or device validation has been completed.
 
 ## 2026-12-13 — Add file-backed durable outbox storage
