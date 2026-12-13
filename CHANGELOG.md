@@ -1,3 +1,8 @@
+## 2026-12-13 — Make Floating Shelf actions easier to use
+- Increased item and group pin/unpin and delete controls to 40dp minimum touch targets and centered their icons.
+- Added Arabic/English accessibility descriptions and focusability without changing the underlying action handlers.
+- Validation: source-level review only; build and device verification remain outstanding.
+
 ## 2026-12-13 — Make History browsing denser and clearer
 - Reduced History screen side gutters and card/list spacing so more clipboard entries fit in the available viewport.
 - Added a live count showing filtered results against the total saved items, updating with the existing search and filter state.
