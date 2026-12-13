@@ -131,8 +131,10 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 
 - **A — Clipboard + legacy sync:** repair rapid consecutive code-block capture; trace and fix legacy-history backfill while preventing duplicates, deleted/private-content leakage, and timestamp/ID loss.
 - **B — Device attribution:** expose stable connected-device names; add the built-in Shared/مشاركة group and stable per-device color markers.
-- **C — Menu + notes:** implement the exact seven-item default menu order, persistent drag/drop reordering and reset; move diagnostics into the appropriate in-app section; add persistent local Note above group names.
+- **C — Menu + notes:** implement the exact seven-item default menu order, persistent drag/drop reordering and reset; add optional menu search; add per-action visibility controls and a master menu visibility setting in Settings; hidden actions retain their order; move diagnostics into the appropriate in-app section; add persistent local Note above group names.
 - **D — Pairing/import polish:** follow the active app theme on Pair device; put QR instructions below the code; aggregate repetitive ignored-content import warnings without weakening filtering.
-- **E — Shelf affordances:** redesign edge-docked and centered collapsed shelf states as compact near-square tiles; align the drop target with the shelf's linear icon/border style and the Drag here label.
+- **E — Shelf affordances:** implement three explicit states (edge-docked closed, free-position/centered closed, open); make both closed presentations compact and refined, with a near-square centered tile; preserve position across transitions; refine the near-square Drag here target with a matching linear icon, clear drop states, and accessible hit area.
+
+**Additional acceptance gates:** search visibility, each menu action's visibility, master menu visibility, custom order, and reset must persist across process restart. The menu must remain recoverable through Settings when hidden. Validate all three shelf states and drag/drop on phone and tablet.
 
 **Current status:** requirements captured only. No code change, test pass, build, or device verification for these new requests is claimed yet. Begin with source tracing on the latest branch head; keep existing privacy, data ownership, undo, FIFO, and sync invariants intact.
