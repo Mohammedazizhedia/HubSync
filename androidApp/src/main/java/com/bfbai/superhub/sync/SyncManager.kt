@@ -1276,7 +1276,7 @@ object SyncManager {
                     val l = readBoundedLanLine(r, 8_000_000) ?: break
                     if (!started || generation != lifecycleGeneration || !active()) break
                     var receivedId: String? = null
-                    val outcome = handleLine(l, true) { receivedId = it }
+                    val outcome = handleLine(l, true, onMessageId = { receivedId = it })
                     val id = receivedId
                     if (id != null && started && generation == lifecycleGeneration && active()) {
                         val responseType = if (outcome == SyncReceiveOutcome.CONSUMED) {
