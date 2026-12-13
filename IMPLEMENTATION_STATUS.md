@@ -286,3 +286,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - The unit-test task executed 58 tests and reported three failures in `DeviceIdentityProtocolTest`. Source inspection identified the shared cause: `DEVICE_IDENTITY_PROOF` uses `_`, while the purpose validator allowed only letters, digits, and `-`. The validator now permits `_`.
 - This latest source correction has not yet been re-tested by CI. The failed run did not upload artifacts because the workflow uploads after unit tests. No current-head APK is available, and no two-device sync behavior is verified.
 - Next gate: run CI against the latest branch head, pass all 58+ tests, upload the Debug APK, then verify pairing and message delivery on two physical devices. Only after that move to the encrypted History/image storage migration. History JSON and image files remain plaintext at rest; no encryption implementation is claimed.
+
+
+## HubSync build and sync-protocol test recovery — 2026-12-13
+
+- Fixed Kotlin compilation blockers: EC private-key typing, duplicate replay-journal interface declaration, nullable replay-journal access, and pending Relay receipt loader visibility.
+- Corrected identity-proof purpose validation to accept the underscore in `DEVICE_IDENTITY_PROOF`.
+- CI run `49160205328` on commit `731cc6dc30cbf437506d847a729b37d07822bc3e` passed Debug build, persistent-signed Release build, and all 58 JVM unit tests.
+- Debug artifact `16696185225` and persistent-signed Release artifact `16695716715` were uploaded and retrieved. Version `1.0.4`, build `331`; APK SHA-256 values are recorded in `ROADMAP.md`.
+- No two-device sync behavior is verified yet. Next gate: install on two devices and verify pairing, LAN/Relay send/receive, reconnect, and offline recovery. Then continue encrypted History/image storage migration. History JSON and image files remain plaintext at rest; no encryption implementation is claimed.
