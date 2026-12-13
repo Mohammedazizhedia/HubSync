@@ -1,0 +1,153 @@
+package com.bfbai.superhub.sync
+
+/**
+ * Process-local, bounded state machine for one-time HUBSYNC2 handshakes.
+ *
+ * Pending sessions deliberately do not survive process death: after a restart,
+ * both sides must start a fresh invitation. Durable trust is stored separately.
+ */
+internal class PairingHandshakeSessionRegistry(
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val sessionTtlMillis: Long = DEFAULT_SESSION_TTL_MILLIS
+) {
+    private enum class Role { INITIATOR, RESPONDER }
+    private enum class Phase { WAITING_FOR_RESPONSE, WAITING_FOR_CONFIRMATION }
+
+    private data class Pending(
+        val invitation: PairingInvitation,
+        val role: Role,
+        val createdAtMillis: Long,
+        var phase: Phase,
+        var response: PairingResponse? = null
+    )
+
+    private val pending = LinkedHashMap<String, Pending>()
+    private val consumed = LinkedHashSet<String>()
+
+    init {
+        require(sessionTtlMillis in 1_000L..MAX_SESSION_TTL_MILLIS)
+    }
+
+    @Synchronized
+    fun registerInitiatorInvitation(invitation: PairingInvitation): Boolean =
+        register(invitation, Role.INITIATOR, Phase.WAITING_FOR_RESPONSE)
+
+    @Synchronized
+    fun registerResponderInvitation(invitation: PairingInvitation): Boolean =
+        register(invitation, Role.RESPONDER, Phase.WAITING_FOR_CONFIRMATION)
+
+    @Synchronized
+    fun acceptResponse(response: PairingResponse): Boolean {
+        purgeExpired()
+        val entry = pending[response.sessionId] ?: return false
+        if (entry.role != Role.INITIATOR || entry.phase != Phase.WAITING_FOR_RESPONSE ||
+            !PairingHandshakeProtocol.verifyResponse(entry.invitation, response)
+        ) return false
+        entry.response = response.copy(
+            challenge = response.challenge.copyOf(),
+            responder = response.responder.copy(publicKeyEncoded = response.responder.publicKeyEncoded.copyOf()),
+            signature = response.signature.copyOf()
+        )
+        entry.phase = Phase.WAITING_FOR_CONFIRMATION
+        return true
+    }
+
+    @Synchronized
+    fun acceptResponderResponse(response: PairingResponse): Boolean {
+        purgeExpired()
+        val entry = pending[response.sessionId] ?: return false
+        if (entry.role != Role.RESPONDER || entry.phase != Phase.WAITING_FOR_CONFIRMATION ||
+            !PairingHandshakeProtocol.verifyResponse(entry.invitation, response)
+        ) return false
+        if (entry.response != null) return false
+        entry.response = response.copy(
+            challenge = response.challenge.copyOf(),
+            responder = response.responder.copy(publicKeyEncoded = response.responder.publicKeyEncoded.copyOf()),
+            signature = response.signature.copyOf()
+        )
+        return true
+    }
+
+    @Synchronized
+    fun acceptConfirmation(confirmation: PairingConfirmation): Boolean {
+        purgeExpired()
+        val entry = pending[confirmation.sessionId] ?: return false
+        if (entry.role != Role.RESPONDER || entry.phase != Phase.WAITING_FOR_CONFIRMATION) return false
+        val response = entry.response ?: return false
+        if (!PairingHandshakeProtocol.verifyConfirmation(entry.invitation, response, confirmation)) return false
+        pending.remove(confirmation.sessionId)
+        rememberConsumed(confirmation.sessionId)
+        return true
+    }
+
+    /** Call after the initiator has created and safely handed off its confirmation. */
+    @Synchronized
+    fun completeInitiator(sessionId: String): Boolean {
+        purgeExpired()
+        val entry = pending[sessionId] ?: return false
+        if (entry.role != Role.INITIATOR || entry.phase != Phase.WAITING_FOR_CONFIRMATION ||
+            entry.response == null
+        ) return false
+        pending.remove(sessionId)
+        rememberConsumed(sessionId)
+        return true
+    }
+
+    @Synchronized
+    fun cancel(sessionId: String): Boolean {
+        val removed = pending.remove(sessionId) != null
+        if (removed) rememberConsumed(sessionId)
+        return removed
+    }
+
+    @Synchronized
+    fun isConsumed(sessionId: String): Boolean {
+        purgeExpired()
+        return sessionId in consumed
+    }
+
+    @Synchronized
+    fun pendingCount(): Int {
+        purgeExpired()
+        return pending.size
+    }
+
+    private fun register(invitation: PairingInvitation, role: Role, phase: Phase): Boolean {
+        purgeExpired()
+        if (PairingHandshakeProtocol.encodeInvitation(invitation) == null ||
+            invitation.sessionId in consumed || invitation.sessionId in pending ||
+            pending.size >= MAX_PENDING_SESSIONS
+        ) return false
+        val now = nowMillis()
+        if (now <= 0L) return false
+        pending[invitation.sessionId] = Pending(invitation, role, now, phase)
+        return true
+    }
+
+    private fun purgeExpired() {
+        val now = nowMillis()
+        val expired = pending.filterValues { entry ->
+            now < entry.createdAtMillis || now - entry.createdAtMillis >= sessionTtlMillis
+        }.keys.toList()
+        expired.forEach { sessionId ->
+            pending.remove(sessionId)
+            rememberConsumed(sessionId)
+        }
+    }
+
+    private fun rememberConsumed(sessionId: String) {
+        consumed.remove(sessionId)
+        consumed.add(sessionId)
+        while (consumed.size > MAX_CONSUMED_SESSIONS) {
+            val oldest = consumed.iterator().next()
+            consumed.remove(oldest)
+        }
+    }
+
+    private companion object {
+        const val MAX_PENDING_SESSIONS = 32
+        const val MAX_CONSUMED_SESSIONS = 256
+        const val DEFAULT_SESSION_TTL_MILLIS = 5 * 60 * 1000L
+        const val MAX_SESSION_TTL_MILLIS = 15 * 60 * 1000L
+    }
+}
