@@ -459,6 +459,8 @@ object SyncManager {
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
     @Volatile
+    private var outboxStore: DurableOutboxStore? = null
+    @Volatile
     private var started = false
     @Volatile
     private var lifecycleGeneration = 0L
@@ -532,6 +534,13 @@ object SyncManager {
     fun start(ctx: Context) {
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
+        outboxStore = DurableOutboxStore(ctx.applicationContext)
+        // Load/reconcile the durable queue before any transport can send new messages.
+        try {
+            outboxStore?.load()
+        } catch (e: Exception) {
+            DiagLog.d("sync", "outbox recovery failed: ${e.javaClass.simpleName}")
+        }
         synchronized(consumedIds) {
             consumedIds.clear()
             consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
@@ -718,10 +727,35 @@ object SyncManager {
         h.put("s", source)
         if (ext != null) h.put("e", ext)
         val line = pack(h, body)
-        rememberSeenId(id)
-        DiagLog.d("sync", "send $kind ${body.size}B lan=${SyncPrefs.lan} relay=${SyncPrefs.relay}")
-        if (SyncPrefs.lan) sendLan(line, id)
-        if (SyncPrefs.relay) sendRelay(line)
+        val generationAtEnqueue = generation
+        // Disk persistence happens on the IO-backed scope before either transport starts.
+        // A failed enqueue is a hard stop: never send an envelope that cannot be retried.
+        val enqueueJob = scope.launch {
+            if (!started || generationAtEnqueue != lifecycleGeneration || !active()) return@launch
+            val store = outboxStore ?: return@launch
+            val record = try {
+                store.enqueue(id, line.toByteArray(Charsets.UTF_8), System.currentTimeMillis())
+            } catch (e: Exception) {
+                DiagLog.d("sync", "outbox enqueue failed: ${e.javaClass.simpleName}")
+                null
+            }
+            if (record == null) {
+                DiagLog.d("sync", "outbox full or persistence failed; send withheld")
+                return@launch
+            }
+            rememberSeenId(id)
+            store.transition(id, OutboxState.IN_FLIGHT)
+            DiagLog.d("sync", "queued $kind ${body.size}B before transport lan=${SyncPrefs.lan} relay=${SyncPrefs.relay}")
+            if (!started || generationAtEnqueue != lifecycleGeneration || !active()) return@launch
+            if (SyncPrefs.lan) sendLan(line, id) {
+                // A matching LAN ACK confirms the peer persisted this message.
+                try { store.transition(id, OutboxState.DELIVERED) }
+                catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
+            }
+            if (SyncPrefs.relay) sendRelay(line, id)
+        }
+        transportJobs.add(enqueueJob)
+        enqueueJob.invokeOnCompletion { transportJobs.remove(enqueueJob) }
     }
 
     fun sendTest() {
@@ -1107,7 +1141,7 @@ object SyncManager {
         }
     }
 
-    private fun sendLan(line: String, messageId: String) {
+    private fun sendLan(line: String, messageId: String, onAcknowledged: () -> Unit = {}) {
         val generation = lifecycleGeneration
         for (addr in peers.values) {
             if (!started || generation != lifecycleGeneration) return
@@ -1140,6 +1174,7 @@ object SyncManager {
                             if (response?.type == LanResponseType.ACK) {
                                 delivered = true
                                 DiagLog.d("sync", "lan delivery acknowledged")
+                                onAcknowledged()
                                 break
                             }
                             if (response?.type == LanResponseType.RETRY) {
@@ -1205,7 +1240,7 @@ object SyncManager {
         return if (b.startsWith("https://")) b else null
     }
 
-    private fun sendRelay(line: String) {
+    private fun sendRelay(line: String, messageId: String) {
         val base = relayBase()
         if (base == null) {
             relayState = tr("HTTPS بس", "HTTPS only")
@@ -1225,6 +1260,9 @@ object SyncManager {
                 if (!started || generation != lifecycleGeneration || !active()) break
                 if (httpPost(url, line, line.length > 3900, generation)) {
                     published = true
+                    // Relay acceptance is publication only, never recipient delivery.
+                    try { outboxStore?.transition(messageId, OutboxState.PUBLISHED_TO_RELAY) }
+                    catch (e: Exception) { DiagLog.d("sync", "outbox relay state persist failed: ${e.javaClass.simpleName}") }
                     break
                 }
                 if (attempt < retryDelays.size &&
