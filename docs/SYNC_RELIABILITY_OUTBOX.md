@@ -1,5 +1,12 @@
 
 
+## Strict journal encoding — 2026-12-13
+
+- The 512 KiB bounded journal reader now rejects malformed or unmappable UTF-8 bytes before JSON parsing. This prevents silent replacement characters from changing opaque identifiers or metadata during recovery.
+- The JVM bounded-reader test now covers both oversized input and malformed UTF-8. Execution remains pending.
+
+
+
 ## Sync manager repeated-start guard — 2026-12-13
 
 - `start()` now checks `started` before creating a new `DurableOutboxStore`. This preserves one in-memory journal snapshot for the active lifecycle; otherwise a repeated start could replace the manager's store property while earlier transport jobs still retain access to the previous instance.
