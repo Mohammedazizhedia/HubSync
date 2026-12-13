@@ -119,7 +119,7 @@ class PairingHandshakeSessionRegistryTest {
         assertFalse(registry.acceptResponse(response.copy(sessionId = "0000000000000000")))
         assertTrue(registry.acceptResponse(response))
         assertFalse(registry.acceptResponse(response))
-        assertTrue(registry.completeInitiator(invitation.sessionId))
+        assertTrue(registry.completeInitiator(fixture.confirmation))
         assertFalse(registry.registerInitiatorInvitation(invitation))
     }
 
@@ -158,5 +158,33 @@ class PairingHandshakeSessionRegistryTest {
         assertTrue(registry.isConsumed(invitation.sessionId))
         assertFalse(registry.cancel(invitation.sessionId))
         assertFalse(registry.registerInitiatorInvitation(invitation))
+    }
+
+    @Test
+    fun persistedSessionIdsRejectInvitationAfterRegistryRestart() {
+        val invitation = exchange().invitation
+        val journal = FakeReplayJournal()
+        val firstProcess = PairingHandshakeSessionRegistry({ 50_000L }, replayJournal = journal)
+        assertTrue(firstProcess.registerInitiatorInvitation(invitation))
+        assertEquals(1, journal.ids.size)
+
+        val afterRestart = PairingHandshakeSessionRegistry({ 51_000L }, replayJournal = journal)
+        assertTrue(afterRestart.isConsumed(invitation.sessionId))
+        assertFalse(afterRestart.registerInitiatorInvitation(invitation))
+        assertEquals(0, afterRestart.pendingCount())
+    }
+
+    @Test
+    fun replayJournalReadOrWriteFailureFailsClosed() {
+        val invitation = exchange().invitation
+        val unreadable = FakeReplayJournal().apply { loadFails = true }
+        val readFailureRegistry = PairingHandshakeSessionRegistry({ 60_000L }, replayJournal = unreadable)
+        assertFalse(readFailureRegistry.registerInitiatorInvitation(invitation))
+        assertEquals(0, readFailureRegistry.pendingCount())
+
+        val unwritable = FakeReplayJournal().apply { writeFails = true }
+        val writeFailureRegistry = PairingHandshakeSessionRegistry({ 61_000L }, replayJournal = unwritable)
+        assertFalse(writeFailureRegistry.registerInitiatorInvitation(invitation))
+        assertEquals(0, writeFailureRegistry.pendingCount())
     }
 }
