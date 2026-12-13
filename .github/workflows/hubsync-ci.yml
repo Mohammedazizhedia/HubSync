@@ -13,7 +13,7 @@ permissions:
 # Avoid duplicate builds when several commits are pushed to the same PR branch.
 concurrency:
   group: hubsync-android-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
