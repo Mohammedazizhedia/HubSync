@@ -1,6 +1,6 @@
 ## 2026-12-13 — Persist consumed-message deduplication across restarts
 - Store the most recent 500 consumed encrypted-message IDs in app-private SharedPreferences using a synchronous commit before LAN ACK or Relay cursor advancement.
-- Restore the bounded journal when SyncManager starts so a replayed event remains a duplicate after process restart; a failed journal commit returns RETRY instead of acknowledging or advancing the Relay cursor.
+- Restore the bounded journal when SyncManager starts and refresh it before transport restarts (including pairing changes while the process remains alive), so replayed events remain duplicates across restarts; a failed journal commit returns RETRY instead of acknowledging or advancing the Relay cursor.
 - Clear the journal atomically when pairing changes or is removed, while preserving it during legacy pairing-secret migration.
 - This is a bounded replay-protection window, not an exactly-once guarantee for arbitrarily old messages.
 - Validation remains source-level only; Gradle build, unit tests, CI, and two-device delivery tests are pending.
