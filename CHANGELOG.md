@@ -1,3 +1,10 @@
+## 2026-12-13 — Receipt queue integrity and clock-skew handling
+- Keep the receipt publisher retrying with capped exponential backoff until queued receipts are accepted or the transport lifecycle stops.
+- Do not silently trim or skip malformed, duplicate, or over-limit entries in the pending receipt journal; fail closed and preserve the stored journal for recovery.
+- Permit up to five minutes of clock skew when comparing a receipt timestamp with the durable outbox enqueue time, while rejecting receipts substantially predating the message.
+- Delayed receipts are not expired solely due to receiver downtime; exact outbox ID and enqueue-time checks remain required.
+- Validation remains pending.
+
 ## 2026-12-13 — Continuous Relay receipt retry and delayed acknowledgements
 - Keep the receipt publisher active with capped exponential backoff (3 seconds up to 60 seconds) while Relay is enabled, rather than stopping permanently after three failed attempts.
 - Accept delayed receipts for an existing outbox record; exact message identity and the requirement that receipt issue time post-date durable enqueue provide the relevant binding without rejecting a legitimate long-offline receiver.
