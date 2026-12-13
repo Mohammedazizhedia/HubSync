@@ -100,6 +100,17 @@ class OutboxPolicyTest {
     }
 
     @Test
+    fun boundedJournalReadAcceptsWithinLimitAndRejectsOversize() {
+        val valid = """{"version":1,"records":[]}"""
+        assertEquals(
+            valid,
+            readBoundedOutboxJournal(ByteArrayInputStream(valid.toByteArray(Charsets.UTF_8)))
+        )
+        val oversized = ByteArray((OutboxPolicy.MAX_JOURNAL_BYTES + 1L).toInt()) { ' '.code.toByte() }
+        assertNull(readBoundedOutboxJournal(ByteArrayInputStream(oversized)))
+    }
+
+    @Test
     fun boundedPayloadReadAcceptsOnlyExactJournalLength() {
         val payload = byteArrayOf(1, 2, 3, 4)
         assertTrue(readBoundedOutboxPayload(ByteArrayInputStream(payload), 4L)!!.contentEquals(payload))
