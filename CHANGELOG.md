@@ -1,5 +1,11 @@
 # HubSync Changelog
 
+## 2026-12-13 — Prevent stale image sends after sync stop/unpair
+- Tracked asynchronous image-send jobs with the other transport jobs so lifecycle shutdown can cancel them.
+- Captured the sync lifecycle generation for image sends and rechecked started/enabled/paired state both before and after image file I/O.
+- Guarded the common dispatch path against inactive sync and stale lifecycle generations, preventing delayed watcher/image work from initiating LAN or Relay sends after stop, restart, or unpair.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed because GitHub Actions runner allocation is unresolved.
+
 ## 2026-12-13 — Make pairing secret changes durable
 - Changed pairing-secret writes and removals to use synchronous SharedPreferences commits; success is reported only after the encrypted secret is durably stored or both encrypted and legacy keys are removed.
 - Added an explicit Boolean result for setting a secret and creating a new pairing secret. Applying a pairing code now validates its version and refuses success if secure persistence fails; relay/cursor settings are not changed before the secret is saved.
