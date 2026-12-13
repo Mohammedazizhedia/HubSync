@@ -2358,6 +2358,16 @@ class ShelfController(
         return p
     }
 
+    /** Keep frequently used shelf actions comfortably tappable and screen-reader friendly. */
+    private fun configureActionTarget(view: TextView, description: String) {
+        val target = px(40)
+        view.minWidth = target
+        view.minHeight = target
+        view.gravity = Gravity.CENTER
+        view.contentDescription = description
+        view.isFocusable = true
+    }
+
     private fun buildTopRow(
         item: ShelfItem,
         label: String,
@@ -2434,7 +2444,7 @@ class ShelfController(
             pinBtn.text = if (item.isPinned) "★" else "☆"
             pinBtn.textSize = 18f
             pinBtn.setTextColor(if (item.isPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
-            pinBtn.setPadding(px(10), 0, 0, 0)
+            configureActionTarget(pinBtn, if (item.isPinned) tr("إلغاء التثبيت", "Unpin item") else tr("تثبيت العنصر", "Pin item"))
             pinBtn.setOnClickListener { HistoryRepository.togglePin(item) }
             top.addView(pinBtn)
 
@@ -2442,7 +2452,7 @@ class ShelfController(
             delBtn.text = "✕"
             delBtn.textSize = 14f
             delBtn.setTextColor(ShelfStyle.subTextColor)
-            delBtn.setPadding(px(12), 0, 0, 0)
+            configureActionTarget(delBtn, tr("حذف العنصر", "Delete item"))
             delBtn.setOnClickListener { deleteItem(item, card) }
             top.addView(delBtn)
         }
@@ -2874,7 +2884,7 @@ class ShelfController(
         star.text = if (allPinned) "★" else "☆"
         star.textSize = 18f
         star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
-        star.setPadding(px(8), 0, 0, 0)
+        configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
         star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
         head.addView(star)
 
@@ -2882,7 +2892,7 @@ class ShelfController(
         del.text = "✕"
         del.textSize = 14f
         del.setTextColor(ShelfStyle.subTextColor)
-        del.setPadding(px(12), 0, px(2), 0)
+        configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
         del.setOnClickListener { HistoryRepository.removeGroup(id) }
         head.addView(del)
 
