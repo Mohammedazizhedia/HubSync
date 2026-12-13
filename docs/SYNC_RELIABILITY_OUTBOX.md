@@ -14,7 +14,7 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 2. Persist the envelope to an app-private durable outbox before reporting it as queued or starting transports.
 3. LAN ACK for the exact message ID is recipient confirmation. LAN RETRY, EOF, timeout, malformed response, and socket failure leave the item pending.
 4. Relay publish success is only PUBLISHED_TO_RELAY, never DELIVERED.
-5. Relay delivery is confirmed only by a separately encrypted/authenticated receipt from a holder of the shared pairing secret, carrying the exact message ID and a durable-consumption result. This shared-key proof is not a unique device signature.
+5. Relay delivery is confirmed only by a separately encrypted/authenticated receipt from a holder of the shared pairing secret, carrying the exact message ID and a durable-consumption result. Cross-device timestamps are not used as an ordering proof because device clocks may drift. This shared-key proof is not a unique device signature.
 6. Duplicate publication is expected and safe: receivers deduplicate by message ID and acknowledge an already-consumed ID.
 7. Retrying after process restart must reuse the exact encrypted envelope and message ID; do not re-encrypt into a new logical message.
 
@@ -86,4 +86,4 @@ The source now wires the receipt foundation into the Relay lifecycle:
 **Validation boundary:** this is source integration only. Gradle compilation, JVM test execution, ntfy interoperability, and two-device LAN/Relay tests have not been run.
 
  
-**Receipt queue semantics:** local receipt publication is at-least-once until the Relay accepts the encrypted event. A successful HTTP publish is still broker acceptance, not proof that the sender has read the receipt. The sender's separate cursor and exact outbox-message/time binding (with five minutes of clock-skew tolerance) govern subsequent processing; valid delayed receipts are not rejected solely because the receiver was offline. The current design does not yet implement a receipt-of-receipt or per-recipient acknowledgement ledger.
+**Receipt queue semantics:** local receipt publication is at-least-once until the Relay accepts the encrypted event. A successful HTTP publish is still broker acceptance, not proof that the sender has read the receipt. The sender's separate cursor and exact outbox-message-ID binding (without comparing sender and receiver clocks) govern subsequent processing; valid delayed receipts are not rejected solely because the receiver was offline. The current design does not yet implement a receipt-of-receipt or per-recipient acknowledgement ledger.
