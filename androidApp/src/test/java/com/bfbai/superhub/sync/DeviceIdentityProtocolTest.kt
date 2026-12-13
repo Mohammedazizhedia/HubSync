@@ -16,13 +16,15 @@ class DeviceIdentityProtocolTest {
         }
 
     private fun proof(signer: KeyPair, peer: KeyPair): DeviceIdentityProof =
+        val signerFingerprint = DeviceIdentityProtocol.fingerprint(signer.public.encoded)!!
+        val peerFingerprint = DeviceIdentityProtocol.fingerprint(peer.public.encoded)!!
         DeviceIdentityProof(
             sessionId = "session-123456789",
             challenge = ByteArray(32) { (it + 1).toByte() },
-            signerDeviceId = "a1b2c3d4",
-            signerFingerprint = DeviceIdentityProtocol.fingerprint(signer.public.encoded)!!,
-            peerDeviceId = "11223344",
-            peerFingerprint = DeviceIdentityProtocol.fingerprint(peer.public.encoded)!!
+            signerDeviceId = DeviceIdentityProtocol.deviceIdForFingerprint(signerFingerprint)!!,
+            signerFingerprint = signerFingerprint,
+            peerDeviceId = DeviceIdentityProtocol.deviceIdForFingerprint(peerFingerprint)!!,
+            peerFingerprint = peerFingerprint
         )
 
     @Test
@@ -68,7 +70,14 @@ class DeviceIdentityProtocolTest {
 
         assertFalse(
             DeviceIdentityProtocol.verify(
-                statement.copy(signerDeviceId = "A1B2C3D4"),
+                statement.copy(signerDeviceId = "a".repeat(32)),
+                signer.public.encoded,
+                signature
+            )
+        )
+        assertFalse(
+            DeviceIdentityProtocol.verify(
+                statement.copy(peerDeviceId = "b".repeat(32)),
                 signer.public.encoded,
                 signature
             )
@@ -93,5 +102,7 @@ class DeviceIdentityProtocolTest {
         assertTrue(fingerprint!!.matches(Regex("[0-9a-f]{64}")))
         assertTrue(fingerprint == DeviceIdentityProtocol.fingerprint(first.public.encoded))
         assertFalse(fingerprint == DeviceIdentityProtocol.fingerprint(second.public.encoded))
+        assertTrue(DeviceIdentityProtocol.deviceIdForFingerprint(fingerprint!!) == fingerprint.take(32))
+        assertFalse(DeviceIdentityProtocol.deviceIdForFingerprint("not-a-fingerprint") != null)
     }
 }
