@@ -104,6 +104,19 @@ internal class DurableOutboxStore(context: Context) {
         })
     }
 
+    /** A process restart makes any prior in-flight attempt unconfirmed, so it is retryable. */
+    fun resetInFlight(): Boolean = synchronized(processLock) {
+        ensureLoaded()
+        if (records.none { it.state == OutboxState.IN_FLIGHT }) return true
+        val next = records.map {
+            if (it.state == OutboxState.IN_FLIGHT) it.copy(state = OutboxState.PENDING) else it
+        }
+        if (!writeJournal(next)) return false
+        records.clear()
+        records.addAll(next)
+        true
+    }
+
     private fun ensureLoaded() {
         if (loaded) return
         if (!directory.exists() && !directory.mkdirs()) {
