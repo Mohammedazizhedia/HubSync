@@ -1,3 +1,8 @@
+## 2026-12-13 — Bound Relay event stream parsing
+- Replaced unbounded Relay message and receipt `readLine()` calls with bounded streaming reads (8,000,000 chars for message events; 64 KiB for receipts).
+- Oversized lines are drained without buffering and discarded without advancing their cursor; later events remain processable.
+- Added bounded-reader JVM tests. Not executed.
+
 ## 2026-12-13 — Reject malformed outbox journal encoding
 - Decode bounded outbox journal bytes with strict UTF-8 validation; malformed sequences are rejected before JSON parsing instead of being silently replaced.
 - Added malformed-UTF-8 coverage to the bounded journal test. Not executed.
