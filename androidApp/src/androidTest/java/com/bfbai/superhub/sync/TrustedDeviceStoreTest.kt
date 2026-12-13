@@ -16,13 +16,12 @@ class TrustedDeviceStoreTest {
     @Test
     fun approvedPeersPersistAndCanBeRevoked() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val file = java.io.File(context.noBackupFilesDir, "hubsync_trusted_devices.bin")
-        file.delete()
-        java.io.File(file.path + ".bak").delete()
-        java.io.File(file.path + ".new").delete()
-        val alias = "hubsync.test.roster.${System.nanoTime()}"
+        val suffix = System.nanoTime().toString()
+        val fileName = "hubsync_test_roster_$suffix.bin"
+        val file = java.io.File(context.noBackupFilesDir, fileName)
+        val alias = "hubsync.test.roster.$suffix"
         try {
-            val store = TrustedDeviceStore(context, alias)
+            val store = TrustedDeviceStore(context, alias, fileName)
             assertTrue(store.listTrusted()?.isEmpty() == true)
 
             val keyPair = KeyPairGenerator.getInstance("EC").run {
