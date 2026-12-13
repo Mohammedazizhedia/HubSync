@@ -1,0 +1,75 @@
+# HubSync LAN delivery acknowledgement protocol
+
+Status: design proposal — not implemented
+
+Date: 2026-12-13
+
+## Goals
+
+- Do not report LAN delivery success merely because a TCP write/flush completed.
+- A sender may retry when the receiver cannot durably persist an incoming item.
+- A receiver acknowledges only after the history repository confirms durable persistence, or after it intentionally rejects/recognizes an already-consumed message.
+- Keep existing v1 encrypted payloads and existing peers working during a rolling upgrade.
+- Stop retries promptly on service stop, unpair, or lifecycle-generation change.
+
+## Existing v1 behavior and limitation
+
+Each LAN connection currently carries one encrypted message line. The sender closes the socket after writing; the receiver calls `handleLine` but ignores its `CONSUMED/RETRY` outcome. There is no response frame, so a transient persistence failure cannot reach the sender. Relay has a cursor/reconnect mechanism; LAN does not.
+
+Message IDs are opaque to receivers. The sender now generates IDs as `deviceId:timestamp:UUID`, retaining the timestamp separately for freshness checks and avoiding same-millisecond collisions. Older receivers treat the ID as an opaque string, so this remains payload-compatible.
+
+## Proposed v1-compatible response frame
+
+Keep the current encrypted message line unchanged. After processing it, a new receiver may write one plaintext response line:
+
+- `HSACK1:<base64url(message-id)>` — message is durably consumed.
+- `HSRETRY1:<base64url(message-id)>` — receiver could not durably consume it; sender may retry.
+- No response before timeout/EOF — peer is legacy or connection failed; delivery is unknown, not confirmed.
+
+The message ID is base64url-encoded without padding in the response so delimiters/newlines cannot be injected. The sender must validate the exact ID it is waiting for and ignore any mismatched response.
+
+### Receiver rules
+
+1. Decrypt and validate the existing payload as today.
+2. If the ID is already in the receiver's consumed-ID cache, respond ACK (idempotent replay).
+3. If the same ID is currently in flight, respond RETRY rather than ACK.
+4. For a valid text/image, wait for the existing durable repository result:
+   - `PERSISTED` -> ACK.
+   - permanent invalid/rejected payload -> ACK (it has been intentionally consumed).
+   - transient storage failure -> RETRY.
+5. Do not add an ID to the consumed cache before the durable/intentional-consume decision.
+6. If writing the response fails because a legacy sender already closed, keep the completed receive result; response I/O failure must not roll back a persisted item.
+
+### Sender rules
+
+1. Use the same encrypted line and same message ID for every attempt of one dispatch.
+2. Open one connection, write exactly one message line, flush, then wait for one bounded response.
+3. Matching ACK -> delivered to that peer.
+4. Matching RETRY, timeout, EOF, or socket error -> delivery unknown/retryable.
+5. Retry a small bounded number of times (initial proposal: 3 attempts with 500 ms, 1 s, and 2 s delays); cap each connect/read wait and stop immediately on cancellation or stale lifecycle generation.
+6. Never claim delivery from a successful socket write alone.
+7. Do not retry indefinitely while a peer is unavailable. A later durable outbox can be considered separately if product requirements call for delivery across app restarts.
+
+## Rolling-upgrade compatibility
+
+- New receiver + old sender: receiver attempts to send ACK after processing. The old sender may already have closed; receiver ignores response-write failure and preserves the completed result.
+- Old receiver + new sender: old receiver ignores the response protocol and closes without ACK. New sender treats this as unknown and performs bounded retries. Existing receiver-side text/hash deduplication and the opaque message ID cache make repeated delivery safe within current behavior, but old versions do not provide a durable exactly-once guarantee.
+- New receiver + new sender: matching ACK/RETRY provides explicit delivery outcome.
+- No new plaintext payload or pairing secret is introduced. Only the small response line is plaintext; it contains an opaque message identifier, not clipboard content.
+
+## Required implementation and tests before enabling
+
+- Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed Base64, unexpected prefixes, and newline/control characters.
+- Refactor receive handling to return a response decision without changing Relay cursor semantics.
+- Add a bounded ACK read to the sender and verify lifecycle cancellation closes sockets and cancels retry delays.
+- Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
+- Add integration tests for new/new, new/old, and old/new behavior where feasible.
+- Verify that legacy receivers do not create visible history entries for a response line (the response travels receiver-to-sender, never as a payload).
+- Run Gradle unit tests, CI build, and at least two-device LAN tests before considering the feature complete.
+
+## Explicit non-goals
+
+- This proposal does not claim exactly-once delivery across device restarts.
+- It does not add a persistent outbound queue.
+- It does not change the Relay/ntfy wire protocol.
+- It does not claim a peer received an item when no ACK was received.
