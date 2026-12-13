@@ -65,14 +65,11 @@ internal class PairingTrustEnrollmentCoordinator(
             invitation, review.response, localInitiator
         ) ?: return null
         val approvedAt = nowMillis().takeIf { it > 0L } ?: return null
-        if (!approvePeer(
-                TrustedDeviceRecord(
-                    remote.deviceId, remote.fingerprint,
-                    remote.publicKeyEncoded.copyOf(), approvedAt
-                )
-            )
-        ) return null
-        if (!sessions.completeInitiator(sessionId)) return null
+        val record = TrustedDeviceRecord(
+            remote.deviceId, remote.fingerprint,
+            remote.publicKeyEncoded.copyOf(), approvedAt
+        )
+        if (!sessions.completeInitiator(sessionId) { approvePeer(record) }) return null
         return confirmation
     }
 
@@ -107,13 +104,10 @@ internal class PairingTrustEnrollmentCoordinator(
         ) return false
 
         val approvedAt = nowMillis().takeIf { it > 0L } ?: return false
-        if (!approvePeer(
-                TrustedDeviceRecord(
-                    remote.deviceId, remote.fingerprint,
-                    remote.publicKeyEncoded.copyOf(), approvedAt
-                )
-            )
-        ) return false
-        return sessions.completeResponder(sessionId)
+        val record = TrustedDeviceRecord(
+            remote.deviceId, remote.fingerprint,
+            remote.publicKeyEncoded.copyOf(), approvedAt
+        )
+        return sessions.completeResponder(sessionId) { approvePeer(record) }
     }
 }
