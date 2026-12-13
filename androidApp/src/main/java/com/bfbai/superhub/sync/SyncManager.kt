@@ -535,15 +535,6 @@ object SyncManager {
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
         outboxStore = DurableOutboxStore(ctx.applicationContext)
-        // Load/reconcile the durable queue before any transport can send new messages.
-        try {
-            outboxStore?.load()
-            if (outboxStore?.resetInFlight() == false) {
-                DiagLog.d("sync", "could not reset unconfirmed outbox attempts")
-            }
-        } catch (e: Exception) {
-            DiagLog.d("sync", "outbox recovery failed: ${e.javaClass.simpleName}")
-        }
         synchronized(consumedIds) {
             consumedIds.clear()
             consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
@@ -589,6 +580,15 @@ object SyncManager {
             // Do not let a replacement Relay reader overlap the cancelled reader.
             previousPoll?.cancelAndJoin()
             synchronized(this) {
+                // Recover any attempt interrupted by the previous transport generation.
+                try {
+                    outboxStore?.load()
+                    if (outboxStore?.resetInFlight() == false) {
+                        DiagLog.d("sync", "could not reset interrupted outbox attempts")
+                    }
+                } catch (e: Exception) {
+                    DiagLog.d("sync", "outbox recovery failed: ${e.javaClass.simpleName}")
+                }
                 // Serialize the final generation check/start against stop() and start().
                 if (started && generation == lifecycleGeneration && active()) {
                     startTransports()
@@ -627,7 +627,13 @@ object SyncManager {
     /** Send durable pending envelopes to a newly discovered LAN peer. */
     private fun drainOutboxLan() {
         val store = outboxStore ?: return
-        val records = try { store.pending() } catch (e: Exception) {
+        val records = try {
+            store.load().filter {
+                it.state == OutboxState.PENDING ||
+                    it.state == OutboxState.IN_FLIGHT ||
+                    it.state == OutboxState.PUBLISHED_TO_RELAY
+            }
+        } catch (e: Exception) {
             DiagLog.d("sync", "outbox LAN recovery unavailable: ${e.javaClass.simpleName}")
             return
         }
@@ -789,15 +795,18 @@ object SyncManager {
                 return@launch
             }
             rememberSeenId(id)
+            val useLan = SyncPrefs.lan
+            val useRelay = SyncPrefs.relay
+            DiagLog.d("sync", "queued $kind ${body.size}B before transport lan=$useLan relay=$useRelay")
+            if (!useLan && !useRelay) return@launch
             store.transition(id, OutboxState.IN_FLIGHT)
-            DiagLog.d("sync", "queued $kind ${body.size}B before transport lan=${SyncPrefs.lan} relay=${SyncPrefs.relay}")
             if (!started || generationAtEnqueue != lifecycleGeneration || !active()) return@launch
-            if (SyncPrefs.lan) sendLan(line, id) {
+            if (useLan && peers.isNotEmpty()) sendLan(line, id) {
                 // A matching LAN ACK confirms the peer persisted this message.
                 try { store.transition(id, OutboxState.DELIVERED) }
                 catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
             }
-            if (SyncPrefs.relay) sendRelay(line, id)
+            if (useRelay) sendRelay(line, id)
         }
         transportJobs.add(enqueueJob)
         enqueueJob.invokeOnCompletion { transportJobs.remove(enqueueJob) }
@@ -1131,8 +1140,8 @@ object SyncManager {
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
                             DiagLog.d("sync", "peer found ${s.serviceName}")
-                            // Reconcile sends that were queued before any LAN peer was available.
-                            try { outboxStore?.resetInFlight() } catch (_: Exception) { }
+                            // Send queued envelopes to the newly discovered peer without
+                            // disturbing any concurrent Relay publication attempt.
                             drainOutboxLan()
                             refresh()
                         }
