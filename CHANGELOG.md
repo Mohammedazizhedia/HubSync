@@ -1,3 +1,11 @@
+## 2026-12-13 — Add persistent HUBSYNC2 replay protection
+- Added an app-private AtomicFile journal authenticated by a dedicated Android Keystore HMAC-SHA-256 key, retaining the most recent 256 seen session IDs.
+- Persist session IDs before accepting invitations; restore them on registry creation and reject replayed invitations across process restarts.
+- Fail closed on missing/corrupt journal data, missing integrity keys, journal exceptions, or failed writes.
+- Added production coordinator construction that pairs the persistent replay journal with the authenticated trusted-device roster.
+- Added JVM tests for restart replay rejection and journal read/write failure paths. Tests remain unexecuted; no build or device validation is claimed.
+- This does not activate HUBSYNC2 or change HUBSYNC1; runtime UI integration and two-device validation remain pending.
+
 ## 2026-12-13 — Require signed confirmation at trust-session completion
 
 - Require the actual cryptographic confirmation message in both initiator and responder registry completion paths; verify it against the retained session transcript before trust persistence or session consumption.
