@@ -594,6 +594,9 @@ object SyncManager {
 
     private const val MAX_IMAGE = 4 * 1024 * 1024
     private const val MAX_TEXT = 90_000
+    // Covers the largest supported encrypted image envelope plus ntfy JSON framing.
+    private const val MAX_RELAY_EVENT_LINE_CHARS = 8_000_000
+    private const val MAX_RELAY_RECEIPT_LINE_CHARS = 64 * 1024
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
@@ -1622,7 +1625,14 @@ object SyncManager {
                         backoff = 3000L
                         c.inputStream.bufferedReader().use { r ->
                             while (isActive && started && generation == lifecycleGeneration && active()) {
-                                val l = r.readLine() ?: break
+                                val l = when (val read = readBoundedLine(r, MAX_RELAY_EVENT_LINE_CHARS)) {
+                                    is BoundedLineResult.Line -> read.value
+                                    BoundedLineResult.Oversized -> {
+                                        DiagLog.d("sync", "oversized Relay event line discarded")
+                                        continue
+                                    }
+                                    BoundedLineResult.EndOfInput -> break
+                                }
                                 if (!pm.isInteractive) break
                                 if (l.isNotBlank() && handleEvent(base, l, generation)) break
                             }
@@ -1675,7 +1685,14 @@ object SyncManager {
                     backoff = 3000L
                     c.inputStream.bufferedReader().use { reader ->
                         while (isActive && started && generation == lifecycleGeneration && active()) {
-                            val event = reader.readLine() ?: break
+                            val event = when (val read = readBoundedLine(reader, MAX_RELAY_RECEIPT_LINE_CHARS)) {
+                                is BoundedLineResult.Line -> read.value
+                                BoundedLineResult.Oversized -> {
+                                    DiagLog.d("sync", "oversized Relay receipt line discarded")
+                                    continue
+                                }
+                                BoundedLineResult.EndOfInput -> break
+                            }
                             if (!pm.isInteractive) break
                             if (event.isNotBlank() && handleRelayReceiptEvent(event, generation)) break
                         }
