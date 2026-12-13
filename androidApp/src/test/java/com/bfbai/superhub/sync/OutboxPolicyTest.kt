@@ -108,6 +108,7 @@ class OutboxPolicyTest {
         )
         val oversized = ByteArray((OutboxPolicy.MAX_JOURNAL_BYTES + 1L).toInt()) { ' '.code.toByte() }
         assertNull(readBoundedOutboxJournal(ByteArrayInputStream(oversized)))
+        assertNull(readBoundedOutboxJournal(ByteArrayInputStream(byteArrayOf(0xC3.toByte(), 0x28))))
     }
 
     @Test
