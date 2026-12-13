@@ -14,7 +14,7 @@ Date: 2026-12-13
 
 ## Existing v1 behavior and limitation
 
-Each LAN connection carries an encrypted message line. New receivers now write a response frame after `handleLine` returns; legacy senders may already have closed and do not read it. New senders now wait for a bounded response, validate the exact message ID, and retry at most three times on RETRY, timeout, EOF, or mismatched response. Legacy receivers simply close without a response, so delivery remains unconfirmed after bounded retries. Relay has its own cursor/reconnect mechanism.
+Each LAN connection carries an encrypted message line. New receivers now write a response frame after `handleLine` returns; legacy senders may already have closed and do not read it. New senders now wait for a bounded response, validate the exact message ID, and retry at most three times on RETRY, timeout, EOF, or mismatched response. Legacy receivers simply close without a response, so delivery remains unconfirmed after bounded retries. Relay has its own cursor/reconnect mechanism. Relay publishing now also retries a failed HTTP publish up to three total attempts (1 s then 2 s delays), reusing the same encrypted line and message ID. An HTTP success confirms only that the relay accepted the publish request; it is not a recipient ACK. A durable outbound queue and end-to-end Relay acknowledgement remain out of scope.
 
 Message IDs are opaque to receivers. The sender now generates IDs as `deviceId:timestamp:UUID`, retaining the timestamp separately for freshness checks and avoiding same-millisecond collisions. Older receivers treat the ID as an opaque string, so this remains payload-compatible.
 
