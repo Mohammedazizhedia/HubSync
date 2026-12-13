@@ -1,3 +1,8 @@
+## 2026-12-13 — Specify durable outbox and Relay recipient receipts
+- Added `docs/SYNC_RELIABILITY_OUTBOX.md` defining enqueue-before-send, file-backed payload storage, bounded queue/backpressure, restart recovery, LAN ACK semantics, and a separately authenticated Relay receipt protocol.
+- Explicitly distinguishes Relay HTTP publish acceptance from recipient delivery; no outbox or receipt implementation is claimed in this documentation-only batch.
+- Implementation and validation remain pending.
+
 ## 2026-12-13 — Persist consumed-message deduplication across restarts
 - Store the most recent 500 consumed encrypted-message IDs in app-private SharedPreferences using a synchronous commit before LAN ACK or Relay cursor advancement.
 - Restore the bounded journal when SyncManager starts and refresh it before transport restarts (including pairing changes while the process remains alive), so replayed events remain duplicates across restarts; a failed journal commit returns RETRY instead of acknowledging or advancing the Relay cursor.
