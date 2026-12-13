@@ -1,3 +1,10 @@
+## 2026-12-13 — Require signed confirmation at trust-session completion
+
+- Require the actual cryptographic confirmation message in both initiator and responder registry completion paths; verify it against the retained session transcript before trust persistence or session consumption.
+- Add a direct coordinator adapter for the authenticated `TrustedDeviceStore` and an explicit pending-session cancellation entry point.
+- Update session-registry tests to complete only with a valid signed confirmation.
+- Validation remains source-level only; no successful Gradle or JVM test run is available.
+
 ## 2026-12-13 — Add mutual fingerprint-gated trust enrollment orchestration
 
 - Add a coordinator around the HUBSYNC2 invitation/response/confirmation flow; each side must explicitly confirm the exact full peer fingerprint before its local trust record can be written.
