@@ -1,3 +1,8 @@
+## 2026-12-13 — Reject stale Relay events after stop/unpair
+- Recheck the Relay lifecycle generation and active pairing before parsing/handling an already-read event and again before passing its payload to the history repository.
+- A stale event no longer mutates local history or advances the Relay cursor after a stop/unpair race.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed.
+
 ## 2026-12-13 — Cancel in-flight Relay attachment downloads on shutdown
 - Track incoming attachment HTTP connections separately from outgoing Relay sends and disconnect them during transport shutdown.
 - Bind each attachment download to the Relay lifecycle generation; stale downloads are cancelled and removed from tracking in a finally block.
