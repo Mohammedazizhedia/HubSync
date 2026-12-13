@@ -1,5 +1,12 @@
 # HubSync Changelog
 
+## 2026-12-13 — Make pairing secret changes durable
+- Changed pairing-secret writes and removals to use synchronous SharedPreferences commits; success is reported only after the encrypted secret is durably stored or both encrypted and legacy keys are removed.
+- Added an explicit Boolean result for setting a secret and creating a new pairing secret. Applying a pairing code now validates its version and refuses success if secure persistence fails; relay/cursor settings are not changed before the secret is saved.
+- Made unpair disable synchronization but report whether secret removal succeeded. A failed removal keeps the in-memory secret state intact so the UI cannot falsely claim the device is fully unpaired; the UI now reports the failure and allows retry.
+- Zeroes the temporary random secret byte array after encoding.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed because GitHub Actions runner allocation is unresolved.
+
 ## 2026-12-12 — Clear cached pairing key on unpair
 - Updated `SyncPrefs.derive()` to zero the previously derived key bytes and clear the cached room/key identity when the pairing secret becomes empty. Replacing a pairing secret also zeroes the previous derived key before deriving the new one, reducing the lifetime of stale pairing material in process memory.
 
