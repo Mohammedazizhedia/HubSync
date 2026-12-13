@@ -337,11 +337,12 @@ object SyncCrypto {
         return try {
             val all = Base64.decode(line.trim(), Base64.NO_WRAP)
             if (all.size < 29) return null
-            keyBytes = SyncPrefs.key()
+            val keyMaterial = SyncPrefs.key()
+            keyBytes = keyMaterial
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(
                 Cipher.DECRYPT_MODE,
-                SecretKeySpec(keyBytes, "AES"),
+                SecretKeySpec(keyMaterial, "AES"),
                 GCMParameterSpec(128, all.copyOfRange(0, 12))
             )
             c.updateAAD(AAD)
