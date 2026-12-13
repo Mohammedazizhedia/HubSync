@@ -1,3 +1,10 @@
+## Outbox journal payload ownership validation (2026-12-13)
+
+- Recovery now rejects a journal containing two distinct message records that claim the same payload filename. Without this invariant, completing or discarding one record could delete the payload still referenced by another record.
+- The journal parser fails closed before mutating the in-memory queue or running orphan cleanup, preserving payload files for diagnosis/recovery.
+- Added a JVM regression test for unique payload ownership.
+- Validation: source-level review only; the new test is authored but not executed. Gradle/CI/device validation remains pending.
+
 ## Bounded clipboard image import and thumbnail decoding (2026-12-13)
 
 - ImageStore now caps imported clipboard image streams at 50 MiB, validates decoded raster dimensions even when the content provider claims an `image/*` MIME type, and rejects invalid or greater-than-100-megapixel images before retaining them.
