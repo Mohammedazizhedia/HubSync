@@ -1,3 +1,11 @@
+## Bounded Relay event stream lines — 2026-12-13
+
+- Replaced unbounded `BufferedReader.readLine()` calls in both the ordinary Relay event poller and the authenticated receipt poller.
+- Ordinary event lines are capped at 8,000,000 characters, covering the current 4 MiB maximum image envelope after Base64 expansion and ntfy JSON framing. Receipt events use a separate 64 KiB cap.
+- Oversized lines are drained without retaining their content, then discarded so later events on the same stream can still be processed. The event cursor is not advanced for the discarded line itself.
+- Added JVM tests for exact-boundary CRLF handling, oversized-line draining/following-event recovery, and unterminated final lines. Tests are authored, not executed.
+- Source-level verification only; Gradle/CI/device verification remains pending.
+
 ## Strict outbox journal text decoding — 2026-12-13
 
 - Bounded journal reads now decode UTF-8 with malformed/unmappable input set to `REPORT`; invalid byte sequences fail closed rather than being silently replaced with U+FFFD and potentially changing opaque message IDs or metadata.
