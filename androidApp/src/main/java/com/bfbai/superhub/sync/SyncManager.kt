@@ -50,6 +50,7 @@ import java.net.Socket
 import java.net.URL
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.Mac
@@ -627,7 +628,9 @@ object SyncManager {
     ) {
         // Never start a new send from a stale watcher/image task or after unpair.
         if (!started || generation != lifecycleGeneration || !active()) return
-        val id = SyncPrefs.deviceId + ":" + ts
+        // The timestamp remains the freshness clock; a random nonce makes the opaque
+        // message ID unique even if two events share a millisecond or the wall clock rolls back.
+        val id = SyncMessagePolicy.messageId(SyncPrefs.deviceId, ts, UUID.randomUUID().toString())
         val h = JSONObject()
         h.put("i", id)
         h.put("d", SyncPrefs.deviceId)
