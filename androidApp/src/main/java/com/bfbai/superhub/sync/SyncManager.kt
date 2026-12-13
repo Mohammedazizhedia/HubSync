@@ -440,6 +440,13 @@ object SyncManager {
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
 
+    private fun rememberSeenId(id: String) {
+        synchronized(seenIds) {
+            seenIds.add(id)
+            while (seenIds.size > 500) seenIds.remove(seenIds.first())
+        }
+    }
+
     private var server: ServerSocket? = null
     private var nsd: NsdManager? = null
     private var regListener: NsdManager.RegistrationListener? = null
@@ -640,7 +647,7 @@ object SyncManager {
         h.put("s", source)
         if (ext != null) h.put("e", ext)
         val line = pack(h, body)
-        synchronized(seenIds) { seenIds.add(id) }
+        rememberSeenId(id)
         DiagLog.d("sync", "send $kind ${body.size}B lan=${SyncPrefs.lan} relay=${SyncPrefs.relay}")
         if (SyncPrefs.lan) sendLan(line)
         if (SyncPrefs.relay) sendRelay(line)
@@ -764,10 +771,7 @@ object SyncManager {
         } finally {
             inFlightIds.remove(id)
             if (result == SyncReceiveOutcome.CONSUMED) {
-                synchronized(seenIds) {
-                    seenIds.add(id)
-                    if (seenIds.size > 500) seenIds.remove(seenIds.first())
-                }
+                rememberSeenId(id)
             }
         }
         return result
