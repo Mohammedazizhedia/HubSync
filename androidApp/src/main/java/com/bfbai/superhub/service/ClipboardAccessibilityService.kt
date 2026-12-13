@@ -472,11 +472,16 @@ class ClipboardAccessibilityService : AccessibilityService() {
             // persisted. Otherwise a following text clip can overtake this image in History.
             val ownerToken = captureToken
             acceptImage(uri, pkg, req) { failed ->
-                if (failed) {
-                    lastClipTs = prev
-                    if (direct) requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
+                try {
+                    if (failed) {
+                        lastClipTs = prev
+                        if (direct) requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
+                    }
+                } finally {
+                    // A retry enqueue must never prevent the image's owning request from
+                    // releasing the serialized queue, even if a downstream callback throws.
+                    finishCapture(ownerToken)
                 }
-                finishCapture(ownerToken)
             }
             return Res.WAITING
         }
@@ -523,23 +528,35 @@ class ClipboardAccessibilityService : AccessibilityService() {
         Thread {
             val path = ImageStore.saveFromUri(this, uri)
             val h = if (path != null) ImageStore.hashOf(path) else null
-            handler.post {
-                val p = path
-                if (p == null) {
-                    dbg(tr("مقدرتش أقرا الصورة", "Could not read the image") + ": " + (ImageStore.lastError ?: "-"))
-                    onFinished(true)
-                } else if (req.passive && HistoryRepository.isDismissedImage(h)) {
-                    ImageStore.delete(p)
-                    dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
-                    onFinished(false)
-                } else {
-                    if (h != null) HistoryRepository.forgetDismissedImage(h)
-                    HistoryRepository.addImage(p, name, pkg)
-                    shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
-                    dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
-                    onFinished(false)
+            val posted = handler.post {
+                var failed = false
+                try {
+                    val p = path
+                    when {
+                        p == null -> {
+                            failed = true
+                            dbg(tr("مقدرتش أقرا الصورة", "Could not read the image") + ": " + (ImageStore.lastError ?: "-"))
+                        }
+                        req.passive && HistoryRepository.isDismissedImage(h) -> {
+                            ImageStore.delete(p)
+                            dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
+                        }
+                        else -> {
+                            if (h != null) HistoryRepository.forgetDismissedImage(h)
+                            HistoryRepository.addImage(p, name, pkg)
+                            shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
+                            dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
+                        }
+                    }
+                } catch (e: Exception) {
+                    failed = true
+                    DiagLog.d("capture", "image history commit failed: ${e.javaClass.simpleName}")
+                } finally {
+                    // Completion is the queue's ownership hand-off; it must run on every path.
+                    onFinished(failed)
                 }
             }
+            if (!posted) onFinished(true)
         }.start()
     }
 
