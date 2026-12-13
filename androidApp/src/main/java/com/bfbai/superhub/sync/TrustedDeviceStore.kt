@@ -32,15 +32,16 @@ internal data class TrustedDeviceRecord(
  */
 internal class TrustedDeviceStore(
     context: Context,
-    private val macAlias: String = DEFAULT_MAC_ALIAS
+    private val macAlias: String = DEFAULT_MAC_ALIAS,
+    fileName: String = TRUST_FILE_NAME
 ) {
     private val atomicFile = AtomicFile(
-        File(context.noBackupFilesDir, TRUST_FILE_NAME)
+        File(context.noBackupFilesDir, fileName)
     )
 
     @Synchronized
     fun listTrusted(): List<TrustedDeviceRecord>? {
-        val fileExists = atomicFile.baseFile.exists()
+        val fileExists = hasStoredRoster()
         if (!fileExists) return emptyList()
         val key = loadMacKey(createIfMissing = false) ?: return null
         val bytes = try {
@@ -59,7 +60,7 @@ internal class TrustedDeviceStore(
     fun approvePeer(record: TrustedDeviceRecord): Boolean {
         if (!isValidRecord(record)) return false
         val key = loadMacKey(createIfMissing = true) ?: return false
-        val current = if (atomicFile.baseFile.exists()) {
+        val current = if (hasStoredRoster()) {
             val bytes = try {
                 atomicFile.openRead().use { it.readBytesBounded(MAX_FILE_BYTES) }
             } catch (_: Exception) {
@@ -82,7 +83,7 @@ internal class TrustedDeviceStore(
     @Synchronized
     fun revokePeer(deviceId: String): Boolean {
         if (!isValidDeviceId(deviceId)) return false
-        if (!atomicFile.baseFile.exists()) return true
+        if (!hasStoredRoster()) return true
         val key = loadMacKey(createIfMissing = false) ?: return false
         val bytes = try {
             atomicFile.openRead().use { it.readBytesBounded(MAX_FILE_BYTES) }
@@ -258,7 +259,7 @@ internal class TrustedDeviceStore(
             if (store.containsAlias(macAlias)) {
                 store.getKey(macAlias, null) as? SecretKey
             } else {
-                if (!createIfMissing || atomicFile.baseFile.exists()) return null
+                if (!createIfMissing || hasStoredRoster()) return null
                 val generator = KeyGenerator.getInstance(HMAC_ALGORITHM, ANDROID_KEYSTORE)
                 generator.init(
                     KeyGenParameterSpec.Builder(
@@ -274,6 +275,13 @@ internal class TrustedDeviceStore(
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun hasStoredRoster(): Boolean {
+        val base = atomicFile.baseFile
+        return base.exists() ||
+            File(base.path + ".bak").exists() ||
+            File(base.path + ".new").exists()
     }
 
     private fun isValidDeviceId(value: String): Boolean =
