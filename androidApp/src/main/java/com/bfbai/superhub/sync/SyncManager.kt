@@ -1058,7 +1058,7 @@ object SyncManager {
                         if (!started || generation != lifecycleGeneration || !active()) break
                         outgoing.connect(InetSocketAddress(host, port), 2_000)
                         if (!started || generation != lifecycleGeneration || !active()) break
-                        outgoing.soTimeout = 3_000
+                        outgoing.soTimeout = 20_000
                         val writer = BufferedWriter(OutputStreamWriter(outgoing.getOutputStream(), Charsets.UTF_8))
                         writer.write(line)
                         writer.newLine()
