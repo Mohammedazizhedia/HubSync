@@ -1,3 +1,8 @@
+## 2026-12-13 — Reject duplicate outbox payload ownership
+- Reject a recovered outbox journal if multiple message records reference the same payload filename, preventing terminal cleanup for one message from deleting another message's data.
+- Added a regression test for the unique-payload ownership invariant. The parser fails closed and skips orphan cleanup when the journal violates it.
+- Validation remains source-level only; Gradle and test execution are pending.
+
 ## 2026-12-13 — Bound durable outbox payload reads
 
 - Replaced unbounded payload `readBytes()` with a bounded streaming read capped by the validated journal length (maximum 32 MiB).
