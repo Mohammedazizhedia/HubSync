@@ -15,10 +15,10 @@ class DeviceIdentityProtocolTest {
             generateKeyPair()
         }
 
-    private fun proof(signer: KeyPair, peer: KeyPair): DeviceIdentityProof =
+    private fun proof(signer: KeyPair, peer: KeyPair): DeviceIdentityProof {
         val signerFingerprint = DeviceIdentityProtocol.fingerprint(signer.public.encoded)!!
         val peerFingerprint = DeviceIdentityProtocol.fingerprint(peer.public.encoded)!!
-        DeviceIdentityProof(
+        return DeviceIdentityProof(
             sessionId = "session-123456789",
             challenge = ByteArray(32) { (it + 1).toByte() },
             signerDeviceId = DeviceIdentityProtocol.deviceIdForFingerprint(signerFingerprint)!!,
@@ -26,6 +26,7 @@ class DeviceIdentityProtocolTest {
             peerDeviceId = DeviceIdentityProtocol.deviceIdForFingerprint(peerFingerprint)!!,
             peerFingerprint = peerFingerprint
         )
+    }
 
     @Test
     fun signsAndVerifiesCanonicalHandshakeProof() {
