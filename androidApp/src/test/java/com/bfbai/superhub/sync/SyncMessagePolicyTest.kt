@@ -39,6 +39,16 @@ class SyncMessagePolicyTest {
 
 
     @Test
+    fun incomingLanMessageIdsUseTheSameSafetyLimitsAsAckFrames() {
+        assertTrue(SyncMessagePolicy.isValidLanMessageId("device:123:nonce"))
+        assertTrue(SyncMessagePolicy.isValidLanMessageId("جهاز:١٢٣:معرّف"))
+        assertFalse(SyncMessagePolicy.isValidLanMessageId(""))
+        assertFalse(SyncMessagePolicy.isValidLanMessageId("bad\\nline"))
+        assertFalse(SyncMessagePolicy.isValidLanMessageId("x".repeat(513)))
+        assertFalse(SyncMessagePolicy.isValidLanMessageId("é".repeat(257)))
+    }
+
+    @Test
     fun lanResponseFramesRoundTripUtf8MessageIds() {
         val id = "جهاز-ألف:١٢٣٤٥٦:معرّف"
         val encoded = SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, id)
