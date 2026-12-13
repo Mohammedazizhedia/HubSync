@@ -266,3 +266,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Release-critical privacy gaps remain open: History JSON and image files are plaintext at rest, and biometric/PIN app lock is not implemented. HUBSYNC2 is not wired to UI or transport and remains disabled. See `ROADMAP.md` P0–P5 for acceptance gates.
 
 - After the roadmap/status commits, GitHub automatically started run `49153944587` (run #358) for the new head. It reproduced the same failure: job `151206984717`, `runner_id=0`, empty runner name, and zero steps. This confirms the blocker persists on the updated branch; it still does not identify the account-side root cause.
+
+
+## Privacy data inventory — 2026-12-13
+
+- Added `docs/PRIVACY_DATA_INVENTORY.md` after reviewing HistoryManager, ImageStore, SecureStore, PrivacyPolicy, ShelfSettings, ShelfBehavior, DiagLog, the outbox, pairing/trust stores, and AndroidManifest.
+- Confirmed History JSON and image bytes are plaintext in app-private storage. App-private storage limits other apps' access but does not provide encryption at rest. SharedPreferences also hold privacy rules and app package identifiers in plaintext within the app sandbox; sensitivity classification remains part of P2.
+- Confirmed backup is disabled in the manifest, cleartext network traffic is disabled, FileProvider is non-exported with URI grants, and selected sync metadata journals have Keystore-backed HMAC integrity. HMAC is not encryption. Outbox payloads are already encrypted envelopes; its metadata journal remains readable.
+- The inventory defines a versioned AES-GCM/Keystore migration with crash recovery, verification-before-cleanup, key-loss handling, bounded memory, and explicit test cases. This is design/audit only: no migration or encryption code was changed, because it must not be attempted without a working validation loop.
+- P2 remains open; no security certification or device verification is claimed.
