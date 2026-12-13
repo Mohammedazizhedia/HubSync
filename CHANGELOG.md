@@ -1,3 +1,10 @@
+## 2026-12-13 — Add HUBSYNC2 coordinator Android integration tests
+
+- Added AndroidJUnit4 coverage for a complete two-identity HUBSYNC2 enrollment exchange using independent Android Keystore identities, replay journals, and authenticated trust rosters.
+- Exercise serialized invitation/response/confirmation handoff and require exact fingerprint approval independently on both devices before trust enrollment.
+- Add a mismatch case proving that neither side enrolls on a fingerprint mismatch; both pending sessions are explicitly cancelled.
+- Tests are authored but not executed. No build, instrumentation, or two-device validation is claimed; HUBSYNC2 remains inactive and HUBSYNC1 unchanged.
+
 ## 2026-12-13 — Preserve pending versus consumed replay state
 - Keep a newly registered handshake pending in the in-memory registry while its ID is durably reserved against reuse after restart.
 - Validate the registry clock before persisting an ID, avoiding unnecessary journal entries for sessions that cannot be created.
