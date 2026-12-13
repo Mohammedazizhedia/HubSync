@@ -28,6 +28,14 @@ class OutboxPolicyTest {
     }
 
     @Test
+    fun rejectsMultipleRecordsOwningTheSamePayloadFile() {
+        val first = record(id = "first")
+        val second = record(id = "second").copy(payloadFile = first.payloadFile)
+        assertTrue(OutboxPolicy.hasUniquePayloadFiles(listOf(first)))
+        assertFalse(OutboxPolicy.hasUniquePayloadFiles(listOf(first, second)))
+    }
+
+    @Test
     fun enforcesRecordAndByteLimitsWithoutEvictingPendingRecords() {
         val fullByCount = (0 until OutboxPolicy.MAX_RECORDS).map {
             record(id = "id-$it", bytes = 1L)
