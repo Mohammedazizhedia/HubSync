@@ -9,7 +9,7 @@ import java.io.StringReader
 class SyncMessagePolicyTest {
     @Test
     fun boundedRelayLineAcceptsLimitAndStripsCrLf() {
-        val reader = StringReader("1234\\r\\nnext")
+        val reader = StringReader("1234\r\nnext")
         assertEquals(BoundedLineResult.Line("1234"), readBoundedLine(reader, 4))
         assertEquals(BoundedLineResult.Line("next"), readBoundedLine(reader, 4))
         assertEquals(BoundedLineResult.EndOfInput, readBoundedLine(reader, 4))
@@ -17,7 +17,7 @@ class SyncMessagePolicyTest {
 
     @Test
     fun oversizedRelayLineIsDrainedWithoutBlockingFollowingEvents() {
-        val reader = StringReader("12345\\nvalid-event\\n")
+        val reader = StringReader("12345\nvalid-event\n")
         assertEquals(BoundedLineResult.Oversized, readBoundedLine(reader, 4))
         assertEquals(BoundedLineResult.Line("valid-event"), readBoundedLine(reader, 16))
         assertEquals(BoundedLineResult.EndOfInput, readBoundedLine(reader, 16))
@@ -65,7 +65,7 @@ class SyncMessagePolicyTest {
         assertTrue(SyncMessagePolicy.isValidLanMessageId("device:123:nonce"))
         assertTrue(SyncMessagePolicy.isValidLanMessageId("جهاز:١٢٣:معرّف"))
         assertFalse(SyncMessagePolicy.isValidLanMessageId(""))
-        assertFalse(SyncMessagePolicy.isValidLanMessageId("bad\\nline"))
+        assertFalse(SyncMessagePolicy.isValidLanMessageId("bad\nline"))
         assertFalse(SyncMessagePolicy.isValidLanMessageId("x".repeat(513)))
         assertFalse(SyncMessagePolicy.isValidLanMessageId("é".repeat(257)))
     }
