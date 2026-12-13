@@ -480,3 +480,9 @@
 - CI run `49160205328` on commit `731cc6dc30cbf437506d847a729b37d07822bc3e` passed Debug and persistent-signed Release builds plus all 58 JVM unit tests.
 - Uploaded and retrieved Debug artifact `16696185225` and persistent-signed Release artifact `16695716715` (version `1.0.4`, build `331`). APK hashes are recorded in `ROADMAP.md`.
 - Two-device sync and local History/image encryption remain unverified/open.
+
+
+## 2026-12-14 — Record HubSync user feedback and next execution batches
+- Added `docs/USER_FEEDBACK_2026-12-14.md` with acceptance criteria for clipboard capture, legacy sync, device attribution, Shared group, overflow-menu customization, Note, pairing/import polish, and floating-shelf redesign.
+- Defined five isolated implementation batches (A–E), with clipboard/legacy-sync diagnosis first.
+- Documentation only; implementation and verification remain pending.
