@@ -1,3 +1,8 @@
+## 2026-12-13 — Cancel in-flight Relay attachment downloads on shutdown
+- Track incoming attachment HTTP connections separately from outgoing Relay sends and disconnect them during transport shutdown.
+- Bind each attachment download to the Relay lifecycle generation; stale downloads are cancelled and removed from tracking in a finally block.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed.
+
 ## 2026-12-13 — Retry pairing-secret decryption after transient Keystore failure
 - Do not cache a failed Android Keystore decryption as an empty/unpaired secret; subsequent reads can retry if Keystore becomes available again during the same process.
 - Reuse the pairing-secret validator during pairing-code import so its temporary decoded key bytes are zeroed instead of leaving an extra un-cleared copy.
