@@ -1,3 +1,10 @@
+## 2026-12-13 — Add bounded LAN ACK-aware sending
+- LAN senders now wait for a bounded response line after writing the unchanged encrypted payload and accept only a response carrying the exact message ID.
+- Matching ACK ends delivery attempts; RETRY, timeout, EOF, malformed/mismatched responses, and socket errors trigger at most three attempts with bounded delays.
+- Response reads are capped at 1024 characters; sockets and send jobs remain tracked for stop/unpair cancellation, and each retry reuses the same encrypted line and message ID.
+- Legacy receivers remain compatible: no response means unconfirmed delivery, followed by bounded retries rather than a false success.
+- Validation: source-level review only; Gradle build, unit tests, and two-device LAN tests remain pending.
+
 ## 2026-12-13 — Send LAN receive outcomes from new receivers
 - New LAN receive sessions capture the validated message ID and write a Base64URL ACK after consumed/durably persisted outcomes or RETRY after transient failures.
 - Duplicate consumed IDs return ACK through the existing receive path; in-flight and persistence failures return RETRY.
