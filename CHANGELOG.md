@@ -1,3 +1,9 @@
+## 2026-12-13 — Add file-backed durable outbox storage
+- Added `DurableOutboxStore` with one AtomicFile payload per encrypted envelope and a separate AtomicFile metadata journal; payload bytes are committed and synced before the journal can reference them.
+- Added startup recovery and orphan cleanup. Missing payload references are retained as BLOCKED rather than silently discarded; malformed/unsupported journals fail closed and leave payload files untouched for recovery.
+- Terminal delivery/discard commits journal removal before deleting payload files, so a crash can leave only a cleanup-safe orphan. Queue limits and duplicate IDs are enforced by the pure policy layer.
+- The store is not yet connected to `SyncManager.dispatch`, transport ACKs, restart draining, or Relay receipts. No Gradle build or tests have run; validation remains source-level only.
+
 ## 2026-12-13 — Add pure outbound outbox policy model
 - Added an Android-free `OutboxRecord`/state model with validation for opaque message IDs, safe payload filenames, payload sizes, and creation timestamps.
 - Added deterministic FIFO ordering, active queue accounting, duplicate-ID rejection, and initial limits of 100 active records / 32 MiB total payload bytes; capacity checks reject rather than evict unconfirmed records.
