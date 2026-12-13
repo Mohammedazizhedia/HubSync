@@ -277,3 +277,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - P2 remains open; no security certification or device verification is claimed.
 
 - Follow-up run after the privacy inventory/docs commits: run `49154238244` (#362), job `151207922342`, again failed before runner assignment (`runner_id=0`, empty runner name, no steps). The runner-allocation blocker is still present on the latest documentation head.
+
+
+## HubSync build recovery and identity-proof test correction — 2026-12-13
+
+- Fixed the compile blockers in the sync branch: EC private-key cast, duplicate `PairingSessionReplayJournal` declaration, nullable replay-journal access, and internal visibility of pending Relay receipt loading.
+- CI run `49158447740` reached the hosted runner and successfully built Debug and signed Release APKs for version `1.0.4` / build `331`.
+- The unit-test task executed 58 tests and reported three failures in `DeviceIdentityProtocolTest`. Source inspection identified the shared cause: `DEVICE_IDENTITY_PROOF` uses `_`, while the purpose validator allowed only letters, digits, and `-`. The validator now permits `_`.
+- This latest source correction has not yet been re-tested by CI. The failed run did not upload artifacts because the workflow uploads after unit tests. No current-head APK is available, and no two-device sync behavior is verified.
+- Next gate: run CI against the latest branch head, pass all 58+ tests, upload the Debug APK, then verify pairing and message delivery on two physical devices. Only after that move to the encrypted History/image storage migration. History JSON and image files remain plaintext at rest; no encryption implementation is claimed.
