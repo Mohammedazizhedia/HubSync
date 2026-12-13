@@ -2581,7 +2581,7 @@ class ShelfController(
             } else {
                 ShelfStyle.neutralColor
             }
-        val pad = px(12)
+        val pad = px(if (compact) 10 else 12)
 
         val card = LinearLayout(ctx)
         card.orientation = LinearLayout.VERTICAL
@@ -2612,7 +2612,7 @@ class ShelfController(
             content.maxLines = 3
             content.ellipsize = TextUtils.TruncateAt.END
         }
-        content.setPadding(0, px(6), 0, px(2))
+        content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
         card.addView(buildMeta(item))
 
@@ -2789,7 +2789,7 @@ class ShelfController(
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(6), px(3), px(6), px(3))
+        row.setPadding(px(6), px(2), px(6), px(2))
 
         val dot = View(ctx)
         val dotBg = GradientDrawable()
@@ -2831,7 +2831,7 @@ class ShelfController(
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(px(8), px(8), px(8), px(2))
+        box.setPadding(px(6), px(6), px(6), px(2))
         val boxBg = GradientDrawable()
         boxBg.cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
         boxBg.setColor(withAlpha(color, 0x1A))
@@ -2842,7 +2842,7 @@ class ShelfController(
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.HORIZONTAL
         head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(px(4), px(2), px(4), px(8))
+        head.setPadding(px(4), px(1), px(4), px(4))
 
         val chev = TextView(ctx)
         chev.text = if (collapsed) "▸" else "▾"
@@ -2924,8 +2924,8 @@ class ShelfController(
 
         val act = newActionsRow()
         val ap = act.layoutParams as LinearLayout.LayoutParams
-        ap.topMargin = px(6)
-        ap.bottomMargin = px(8)
+        ap.topMargin = px(3)
+        ap.bottomMargin = px(4)
         act.layoutParams = ap
         act.addView(pillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
         act.addView(pillW(tr("تسمية", "Rename"), color, false) {
