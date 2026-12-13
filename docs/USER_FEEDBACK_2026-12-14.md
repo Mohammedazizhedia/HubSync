@@ -54,3 +54,29 @@ This document records the user's latest hands-on feedback. These are requested c
 - Distinguish source-level changes from executed tests, CI builds, and physical-device validation.
 - Implement in isolated batches: (A) clipboard + legacy sync diagnosis, (B) device attribution + Shared grouping, (C) menu + notes + diagnostics, (D) pairing/import polish, (E) shelf visual redesign.
 - Each batch must include regression tests and an updated implementation status. No phase is complete until its acceptance criteria are verified.
+
+
+## Additional shelf navigation and personalization requirements — 2026-12-14
+
+### Search and menu visibility controls
+- Add an optional search entry in the shelf menu. The user can independently show or hide the search control.
+- Add a dedicated menu-configuration screen in Settings that controls visibility of every menu action, including search, and persists those choices.
+- Allow the entire overflow menu to be shown or hidden from Settings. Hiding the menu must not remove access to essential actions; provide a clear alternate Settings entry point and preserve accessibility/back navigation.
+- Keep the default action order from the section above for first run and Reset. Hidden actions retain their saved relative order when shown again.
+- Drag-and-drop reorder remains available for visible actions, and the selected order persists across restarts.
+
+### Three explicit shelf presentation states
+1. **Edge-docked closed state:** compact, refined grip/tile beside the screen edge; easy to discover and tap without obstructing content.
+2. **Free-position closed state:** when the user moves the closed shelf toward the middle of the screen, render a balanced near-square floating tile rather than a long thin rectangle. It must clearly communicate tap-to-open and remain draggable.
+3. **Open state:** the full organized shelf workspace. Opening/closing transitions must preserve the current shelf position and avoid jumps.
+
+### Drag/drop refinement
+- Use a visually coherent, near-square drop target with a thin outline and a matching linear icon.
+- Keep the **Drag here** label legible and centered, with clear active/hover/accepted/rejected states.
+- Maintain a generous hit target while keeping the visual footprint compact; do not weaken existing drop validation or privacy filters.
+
+### Acceptance additions
+- Search can be independently toggled; hidden search is absent from the menu and does not leave a dead gap.
+- Every menu action can be independently shown/hidden; whole-menu visibility is persistent and recoverable through Settings.
+- Reordering, visibility preferences, and reset survive process restart and do not alter action permissions or underlying functionality.
+- Verify edge-docked, centered-closed, and open states at phone and tablet sizes, including drag/drop, touch target, accessibility, and screen-edge insets.
