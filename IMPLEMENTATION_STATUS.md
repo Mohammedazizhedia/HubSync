@@ -200,3 +200,10 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Retries reuse the same immutable encrypted envelope and message ID. A matching LAN ACK remains the only LAN delivery-completion signal.
 - When a peer disappears or sync becomes inactive, a LAN-only pending item returns to durable `PENDING`; an active Relay publication is not downgraded by a concurrent LAN failure. Lifecycle cancellation remains recovered by the existing rebuild/reset path.
 - Validation: source-level call-site and state-transition review only. Gradle build, automated tests, CI, and real two-device/network-loss tests remain pending.
+
+
+## Bounded outbox payload reads — 2026-12-13
+
+- Replaced unbounded `readBytes()` in durable outbox payload loading with a streaming reader capped by the validated journal-declared length and the global 32 MiB queue payload limit.
+- Reject truncated and oversized payload files before returning a payload to a transport; memory use cannot grow beyond the configured payload ceiling.
+- Added a JVM regression test for exact-length acceptance, short/long file rejection, and invalid expected lengths. Test authored but not executed; Gradle/CI/device validation remains pending.
