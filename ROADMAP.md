@@ -138,3 +138,11 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 **Additional acceptance gates:** search visibility, each menu action's visibility, master menu visibility, custom order, and reset must persist across process restart. The menu must remain recoverable through Settings when hidden. Validate all three shelf states and drag/drop on phone and tablet.
 
 **Current status:** requirements captured only. No code change, test pass, build, or device verification for these new requests is claimed yet. Begin with source tracing on the latest branch head; keep existing privacy, data ownership, undo, FIFO, and sync invariants intact.
+
+
+### Menu customization safety rule — 2026-12-14
+- Treat menu actions as essential/core or optional. Essential actions remain available and cannot be hidden when doing so would break a required workflow or recovery path.
+- Settings must remain reachable through a clear alternate entry point even when the overflow menu is globally hidden.
+- Optional actions support independent visibility and persistent reordering; hidden actions retain relative order.
+- Reset to defaults restores canonical visibility and order without touching shelf content, notes, groups, or user data.
+- This is an acceptance requirement for Batch C, not an implemented feature. Verify the hidden-menu recovery path and essential actions before closing the batch.
