@@ -129,14 +129,15 @@ object SyncPrefs {
     private fun writeSecret(v: String): Boolean {
         val sp = p ?: return false
         if (v.isEmpty()) {
-            // commit() is intentional: unpair must not be reported successful before
-            // both encrypted and legacy secrets are durably removed.
-            return sp.edit().remove("secret_enc").remove("secret").commit()
+            // Pairing-scoped deduplication state is cleared atomically with unpair.
+            return sp.edit().remove("secret_enc").remove("secret")
+                .remove("consumed_message_ids").commit()
         }
         val enc = SecureStore.encrypt(v)
         return if (enc != null) {
-            // Persist the encrypted value and legacy-key removal atomically.
-            sp.edit().putString("secret_enc", enc).remove("secret").commit()
+            // A new pairing must not inherit message IDs from the previous peer.
+            sp.edit().putString("secret_enc", enc).remove("secret")
+                .remove("consumed_message_ids").commit()
         } else {
             DiagLog.d("sync", "keystore unavailable; refusing plaintext secret storage")
             false
@@ -221,6 +222,42 @@ object SyncPrefs {
         set(v) {
             setSecret(v)
         }
+
+    /**
+     * Load the bounded, ordered set of message IDs whose payloads were durably consumed.
+     * This is persisted separately from transport cursors so LAN and Relay share dedup state.
+     */
+    @Synchronized
+    fun loadConsumedMessageIds(): List<String> {
+        val raw = p?.getString("consumed_message_ids", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val ids = LinkedHashSet<String>()
+            for (index in 0 until array.length()) {
+                val id = array.optString(index, "")
+                if (SyncMessagePolicy.isValidLanMessageId(id)) {
+                    ids.add(id)
+                    while (ids.size > 500) ids.remove(ids.first())
+                }
+            }
+            ids.toList()
+        } catch (_: Exception) {
+            DiagLog.d("sync", "stored consumed-message ID cache is invalid")
+            emptyList()
+        }
+    }
+
+    /** Commit a consumed ID before acknowledging it to a LAN sender or advancing Relay. */
+    @Synchronized
+    fun persistConsumedMessageId(id: String): Boolean {
+        if (!SyncMessagePolicy.isValidLanMessageId(id)) return false
+        val ids = LinkedHashSet(loadConsumedMessageIds())
+        ids.add(id)
+        while (ids.size > 500) ids.remove(ids.first())
+        val array = JSONArray()
+        ids.forEach { array.put(it) }
+        return p?.edit()?.putString("consumed_message_ids", array.toString())?.commit() ?: false
+    }
 
     @Synchronized
     fun hasLegacySecretPendingMigration(): Boolean {
@@ -438,6 +475,7 @@ object SyncManager {
 
     private val seenKeys = HashSet<String>()
     private val seenIds = LinkedHashSet<String>()
+    private val consumedIds = LinkedHashSet<String>()
     private val inFlightIds = ConcurrentHashMap.newKeySet<String>()
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
@@ -446,6 +484,24 @@ object SyncManager {
         synchronized(seenIds) {
             seenIds.add(id)
             while (seenIds.size > 500) seenIds.remove(seenIds.first())
+        }
+    }
+
+    /** Persist before treating an incoming message as consumed/acknowledgeable. */
+    private fun consumeMessageId(id: String): SyncReceiveOutcome {
+        synchronized(consumedIds) {
+            if (id in consumedIds) {
+                rememberSeenId(id)
+                return SyncReceiveOutcome.CONSUMED
+            }
+            if (!SyncPrefs.persistConsumedMessageId(id)) {
+                DiagLog.d("sync", "could not persist consumed message ID")
+                return SyncReceiveOutcome.RETRY
+            }
+            consumedIds.add(id)
+            while (consumedIds.size > 500) consumedIds.remove(consumedIds.first())
+            rememberSeenId(id)
+            return SyncReceiveOutcome.CONSUMED
         }
     }
 
@@ -474,6 +530,10 @@ object SyncManager {
     fun start(ctx: Context) {
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
+        synchronized(consumedIds) {
+            consumedIds.clear()
+            consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
+        }
         if (started) return
         lifecycleGeneration++
         started = true
@@ -687,13 +747,16 @@ object SyncManager {
         val id = h.optString("i")
         if (!SyncMessagePolicy.isValidLanMessageId(id)) return SyncReceiveOutcome.CONSUMED
         onMessageId(id)
-        if (h.optString("d") == SyncPrefs.deviceId) return SyncReceiveOutcome.CONSUMED
+        if (h.optString("d") == SyncPrefs.deviceId) return consumeMessageId(id)
         val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
         if (!SyncMessagePolicy.isFresh(h.optLong("t", 0L), System.currentTimeMillis(), maxAge)) {
-            return SyncReceiveOutcome.CONSUMED
+            return consumeMessageId(id)
         }
         synchronized(seenIds) {
             if (id in seenIds) return SyncReceiveOutcome.CONSUMED
+        }
+        synchronized(consumedIds) {
+            if (id in consumedIds) return SyncReceiveOutcome.CONSUMED
         }
         if (!inFlightIds.add(id)) return SyncReceiveOutcome.RETRY
 
@@ -703,9 +766,9 @@ object SyncManager {
             when (h.optString("k")) {
                 "txt" -> {
                     val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
-                        ?: return SyncReceiveOutcome.CONSUMED
+                        ?: return consumeMessageId(id)
                     when (HistoryRepository.addRemoteTextAndAwait(text, src)) {
-                        HistoryRepository.TextInsertResult.REJECTED -> return SyncReceiveOutcome.CONSUMED
+                        HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
                         HistoryRepository.TextInsertResult.RETRY -> {
                             result = SyncReceiveOutcome.RETRY
                             return result
@@ -724,10 +787,10 @@ object SyncManager {
                 }
                 "img" -> {
                     if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
-                        return SyncReceiveOutcome.CONSUMED
+                        return consumeMessageId(id)
                     }
                     when (val saved = saveRemoteImage(body, h.optString("e", "jpg"))) {
-                        is RemoteImageSaveResult.Invalid -> return SyncReceiveOutcome.CONSUMED
+                        is RemoteImageSaveResult.Invalid -> return consumeMessageId(id)
                         RemoteImageSaveResult.Retry -> {
                             result = SyncReceiveOutcome.RETRY
                             return result
@@ -762,7 +825,7 @@ object SyncManager {
                         }
                     }
                 }
-                else -> return SyncReceiveOutcome.CONSUMED
+                else -> return consumeMessageId(id)
             }
         } catch (e: CancellationException) {
             // A cancelled receive must remain retryable and must never enter seenIds.
@@ -773,11 +836,8 @@ object SyncManager {
             result = SyncReceiveOutcome.RETRY
         } finally {
             inFlightIds.remove(id)
-            if (result == SyncReceiveOutcome.CONSUMED) {
-                rememberSeenId(id)
-            }
         }
-        return result
+        return if (result == SyncReceiveOutcome.CONSUMED) consumeMessageId(id) else result
     }
 
     // Valid image data is distinguished from transient storage failures.
