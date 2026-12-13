@@ -73,7 +73,11 @@ internal object OutboxPolicy {
             OutboxState.PUBLISHED_TO_RELAY -> setOf(
                 OutboxState.PENDING, OutboxState.DELIVERED, OutboxState.BLOCKED
             )
-            OutboxState.BLOCKED -> setOf(OutboxState.PENDING, OutboxState.DISCARDED)
+            // A verified recipient receipt remains authoritative even if local payload
+            // recovery marked the sender's copy BLOCKED.
+            OutboxState.BLOCKED -> setOf(
+                OutboxState.PENDING, OutboxState.DELIVERED, OutboxState.DISCARDED
+            )
             OutboxState.DELIVERED, OutboxState.DISCARDED -> emptySet()
         }
         return if (next in allowed) record.copy(state = next) else null
