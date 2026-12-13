@@ -1,3 +1,10 @@
+## Preserve Relay publication across concurrent LAN fallback — 2026-12-13
+
+- Fixed a state-machine race: a concurrent LAN failure can reset an outbox record from IN_FLIGHT to PENDING while a Relay HTTP request that was already accepted is completing.
+- PENDING now permits transition to PUBLISHED_TO_RELAY, so the confirmed broker publication is not lost from durable state and needlessly re-published after restart. This still does not mark recipient delivery; only a matching LAN ACK or authenticated Relay receipt reaches DELIVERED.
+- Added a JVM policy regression assertion for the delayed Relay completion after LAN fallback.
+- Source-level change and test authored; Gradle/JVM execution, CI, and device validation remain pending.
+
 ## Bounded Relay event stream lines — 2026-12-13
 
 - Replaced unbounded `BufferedReader.readLine()` calls in both the ordinary Relay event poller and the authenticated receipt poller.
