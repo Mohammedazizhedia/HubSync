@@ -99,6 +99,20 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" \
             | awk '/SHA256:/{print "Release certificate SHA-256: " $0}'
 
+      - name: Validate Android resource XML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          roots = [Path("androidApp/src/main/res"), Path("shared/src/commonMain/resources")]
+          files = [p for root in roots if root.exists() for p in root.rglob("*.xml")]
+          for path in files:
+              ET.parse(path)
+          print(f"Validated {len(files)} Android/resource XML files")
+          PY
+
       - name: Build Debug APK
         run: ./gradlew :androidApp:assembleDebug
 
