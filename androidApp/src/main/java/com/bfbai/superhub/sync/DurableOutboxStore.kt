@@ -142,7 +142,10 @@ internal class DurableOutboxStore(context: Context) {
         val backup = File(journalBase.path + ".bak")
         if (journalBase.exists() || backup.exists()) {
             val json = try {
-                journal.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+                journal.openRead().use { input ->
+                    readBoundedOutboxJournal(input)
+                        ?: throw IOException("Outbox journal exceeds maximum size")
+                }
             } catch (e: FileNotFoundException) {
                 throw IOException("Outbox journal disappeared during recovery", e)
             } catch (e: Exception) {
