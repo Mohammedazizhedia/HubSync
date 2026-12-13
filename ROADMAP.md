@@ -146,3 +146,17 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 - Optional actions support independent visibility and persistent reordering; hidden actions retain relative order.
 - Reset to defaults restores canonical visibility and order without touching shelf content, notes, groups, or user data.
 - This is an acceptance requirement for Batch C, not an implemented feature. Verify the hidden-menu recovery path and essential actions before closing the batch.
+
+
+### Batch A audit checkpoint — 2026-12-14 (source review only)
+
+- [x] Reconfirm the initial-history baseline in `SyncManager.watch()` as the direct cause of old entries not being sent.
+- [x] Inspect persisted History model/storage and current deletion/privacy handling before designing backfill.
+- [ ] Design a conservative, explicit one-time legacy backfill. Do not automatically send legacy items lacking durable capture-time privacy/deletion provenance; provide user review/selection or leave them local.
+- [ ] Add durable deletion tombstones and capture-time privacy eligibility for newly captured items before promising that future backfill excludes deleted/private content.
+- [ ] Add deterministic tests for overlapping clipboard-listener and Accessibility requests, including five distinct rapid copies, identical callback duplicates, timestamp reuse, and queue saturation.
+- [ ] Reproduce the reported rapid code-block-copy failure on a physical device before patching capture behavior.
+
+**Finding:** `HistoryManager` persists `ShelfItem` snapshots without deletion tombstones or capture-time privacy provenance. `HistoryRepository` keeps only a bounded in-memory dismissed list. A blind backfill is therefore unsafe. The clipboard edge listener and delayed Accessibility path can overlap; current source review alone does not establish the precise loss/duplicate trigger.
+
+**Status:** diagnosis checkpoint only. No implementation, tests, build, CI, or device validation completed. Continue Batch A with a testable queue seam and a reviewed backfill consent/eligibility design; do not jump to Batch B yet.
