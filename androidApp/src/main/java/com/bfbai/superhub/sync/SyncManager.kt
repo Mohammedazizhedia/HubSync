@@ -427,6 +427,7 @@ object SyncManager {
     private val clientSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val outgoingSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val outgoingConnections = ConcurrentHashMap.newKeySet<HttpURLConnection>()
+    private val attachmentConnections = ConcurrentHashMap.newKeySet<HttpURLConnection>()
     private val transportJobs = ConcurrentHashMap.newKeySet<Job>()
 
     @Volatile
@@ -532,6 +533,10 @@ object SyncManager {
             try { connection.disconnect() } catch (e: Exception) { }
         }
         outgoingConnections.clear()
+        for (connection in attachmentConnections) {
+            try { connection.disconnect() } catch (e: Exception) { }
+        }
+        attachmentConnections.clear()
         transportJobs.toList().forEach { it.cancel() }
         transportJobs.clear()
         val m = nsd
@@ -1072,6 +1077,7 @@ object SyncManager {
             return
         }
         val topic = SyncPrefs.topic()
+        val generation = lifecycleGeneration
         pollJob = scope.launch {
             val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
             var backoff = 3000L
@@ -1095,7 +1101,7 @@ object SyncManager {
                         while (isActive) {
                             val l = r.readLine() ?: break
                             if (!pm.isInteractive) break
-                            if (l.isNotBlank() && handleEvent(base, l)) break
+                            if (l.isNotBlank() && handleEvent(base, l, generation)) break
                         }
                     }
                     delay(1000)
@@ -1116,7 +1122,7 @@ object SyncManager {
     }
 
     /** Returns true when this event must be retried before reading later events. */
-    private suspend fun handleEvent(base: String, line: String): Boolean {
+    private suspend fun handleEvent(base: String, line: String, generation: Long): Boolean {
         val o = try { JSONObject(line) } catch (e: Exception) { return false }
         if (o.optString("event") != "message") return false
         val id = o.optString("id")
@@ -1131,7 +1137,7 @@ object SyncManager {
                 SyncPrefs.cursor = id
                 return false
             }
-            when (val download = httpGet(u, 12_000_000)) {
+            when (val download = httpGet(u, 12_000_000, generation)) {
                 is AttachmentDownloadResult.Downloaded -> body = download.body
                 AttachmentDownloadResult.Rejected -> {
                     // Permanently invalid/unavailable attachment: consume this event so
@@ -1179,10 +1185,12 @@ object SyncManager {
     }
 
     /** Bounded download: never follows redirects or reads an unbounded response body. */
-    private fun httpGet(url: String, maxBytes: Int): AttachmentDownloadResult {
+    private fun httpGet(url: String, maxBytes: Int, generation: Long): AttachmentDownloadResult {
         var c: HttpURLConnection? = null
         return try {
             c = URL(url).openConnection() as HttpURLConnection
+            attachmentConnections.add(c)
+            if (!started || generation != lifecycleGeneration) throw CancellationException("stale relay attachment request")
             c.instanceFollowRedirects = false
             c.connectTimeout = 10_000
             c.readTimeout = 30_000
@@ -1215,7 +1223,10 @@ object SyncManager {
         } catch (e: Exception) {
             AttachmentDownloadResult.Retry
         } finally {
-            c?.disconnect()
+            c?.let {
+                attachmentConnections.remove(it)
+                it.disconnect()
+            }
         }
     }
 
