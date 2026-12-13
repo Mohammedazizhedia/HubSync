@@ -63,6 +63,39 @@ class PairingHandshakeSessionRegistryTest {
     }
 
     @Test
+    fun snapshotsMutableInvitationBytesAtRegistration() {
+        val fixture = exchange()
+        val invitation = fixture.invitation
+        val response = fixture.response
+        val registry = PairingHandshakeSessionRegistry({ 1_500L })
+
+        assertTrue(registry.registerInitiatorInvitation(invitation))
+
+        // Mutating caller-owned arrays after registration must not rewrite
+        // the challenge or initiator key retained by the pending session.
+        invitation.challenge.fill(0)
+        invitation.initiator.publicKeyEncoded.fill(0)
+
+        assertTrue(registry.acceptResponse(response))
+        assertTrue(registry.completeInitiator(invitation.sessionId))
+    }
+
+    @Test
+    fun snapshotsExpectedResponderKeyAtRegistration() {
+        val fixture = exchange()
+        val invitation = fixture.invitation
+        val responderIdentity = fixture.responder
+        val response = fixture.response
+        val registry = PairingHandshakeSessionRegistry({ 1_600L })
+
+        assertTrue(registry.registerResponderInvitation(invitation, responderIdentity))
+        responderIdentity.publicKeyEncoded.fill(0)
+
+        assertTrue(registry.acceptResponderResponse(response))
+        assertTrue(registry.acceptConfirmation(fixture.confirmation))
+    }
+
+    @Test
     fun rejectsDuplicateSessionsWrongRolesAndModifiedResponses() {
         val fixture = exchange()
         val invitation = fixture.invitation
