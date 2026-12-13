@@ -491,7 +491,7 @@ class ShelfController(
     val isShown: Boolean get() = added && !userHidden
 
     private val headerPx: Int = (54 * dp).toInt()
-    private val categoryBarPx: Int = (42 * dp).toInt()
+    private val categoryBarPx: Int = (48 * dp).toInt()
     private val selectBarPx: Int = (46 * dp).toInt()
 
     private companion object {
@@ -658,7 +658,7 @@ class ShelfController(
         categoryBar.overScrollMode = View.OVER_SCROLL_NEVER
         categoryRow.orientation = LinearLayout.HORIZONTAL
         categoryRow.gravity = Gravity.CENTER_VERTICAL
-        categoryRow.setPadding(px(10), px(3), px(10), px(3))
+        categoryRow.setPadding(px(10), px(2), px(10), px(2))
         categoryBar.addView(categoryRow)
 
         selectBar.orientation = LinearLayout.HORIZONTAL
@@ -1707,8 +1707,9 @@ class ShelfController(
         )
         for ((key, label) in entries) {
             val active = categoryFilter == key
+            val count = categoryCount(key)
             val color = if (active) ShelfStyle.accent else ShelfStyle.subTextColor
-            categoryRow.addView(pill("$label ${categoryCount(key)}", color, active, true) {
+            val chip = pill("$label $count", color, active, true) {
                 if (categoryFilter != key) {
                     categoryFilter = key
                     ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
@@ -1716,7 +1717,17 @@ class ShelfController(
                     render()
                     scroll.scrollTo(0, 0)
                 }
-            })
+            }
+            // Category filters need a comfortable touch target without changing their actions.
+            chip.minWidth = px(56)
+            chip.minHeight = px(40)
+            chip.gravity = Gravity.CENTER
+            chip.contentDescription = tr(
+                "$label، $count عنصر${if (active) "، محدد" else ""}",
+                "$label, $count items${if (active) ", selected" else ""}"
+            )
+            chip.isFocusable = true
+            categoryRow.addView(chip)
         }
     }
 
