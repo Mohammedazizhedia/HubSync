@@ -38,6 +38,19 @@ class TrustedDeviceStoreTest {
 
             val reloaded = TrustedDeviceStore(context, alias, fileName)
             assertTrue(reloaded.isTrusted(deviceId, fingerprint))
+
+            val originalEnvelope = file.readBytes()
+            val corruptedEnvelope = originalEnvelope.copyOf()
+            corruptedEnvelope[corruptedEnvelope.lastIndex / 2] =
+                (corruptedEnvelope[corruptedEnvelope.lastIndex / 2].toInt() xor 0x01).toByte()
+            file.writeBytes(corruptedEnvelope)
+            assertTrue(reloaded.listTrusted() == null)
+            assertFalse(reloaded.approvePeer(record))
+            file.writeBytes(originalEnvelope)
+            originalEnvelope.fill(0)
+            corruptedEnvelope.fill(0)
+            assertTrue(reloaded.isTrusted(deviceId, fingerprint))
+
             assertFalse(
                 reloaded.approvePeer(
                     record.copy(fingerprint = "0".repeat(64))
