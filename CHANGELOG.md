@@ -1,3 +1,11 @@
+## 2026-12-13 — Durable Relay receipt retries and stricter matching
+- Persist encrypted outgoing delivery receipts in a bounded 100-entry local journal before network publication.
+- Retry queued receipts after transport startup/rebuild; retain entries through transient failures and remove them only after Relay accepts publication.
+- Clear pending receipt entries when pairing is replaced or removed, preventing old-pairing ciphertext from leaking into a new pairing's receipt channel.
+- Require a receipt to match the exact outbox message and local sender identity, and require its issue timestamp to be at or after the durable outbox creation timestamp.
+- Added unit coverage for exact message binding and rejection of receipts that predate enqueue.
+- Runtime/Gradle validation remains pending; receipt cryptography still uses the shared pairing secret and does not uniquely authenticate a specific peer device.
+
 ## 2026-12-13 — Integrate authenticated Relay delivery receipts
 - Added an independent persisted Relay receipt cursor and a bounded journal of message IDs whose actual text/image content was durably stored; pairing replacement/unpair clears this state, while legacy secret migration preserves it.
 - Receiver now emits encrypted receipts only after durable HistoryRepository persistence and both content/consumed markers commit. Known-persisted duplicates can regenerate a lost receipt; permanent rejections do not claim content delivery.
