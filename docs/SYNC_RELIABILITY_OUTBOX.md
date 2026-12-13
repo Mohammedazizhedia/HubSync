@@ -14,7 +14,7 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 2. Persist the envelope to an app-private durable outbox before reporting it as queued or starting transports.
 3. LAN ACK for the exact message ID is recipient confirmation. LAN RETRY, EOF, timeout, malformed response, and socket failure leave the item pending.
 4. Relay publish success is only PUBLISHED_TO_RELAY, never DELIVERED.
-5. Relay delivery is confirmed only by a separately authenticated receipt from the paired receiver, carrying the exact message ID and a durable-consumption result.
+5. Relay delivery is confirmed only by a separately encrypted/authenticated receipt from a holder of the shared pairing secret, carrying the exact message ID and a durable-consumption result. This shared-key proof is not a unique device signature.
 6. Duplicate publication is expected and safe: receivers deduplicate by message ID and acknowledge an already-consumed ID.
 7. Retrying after process restart must reuse the exact encrypted envelope and message ID; do not re-encrypt into a new logical message.
 
