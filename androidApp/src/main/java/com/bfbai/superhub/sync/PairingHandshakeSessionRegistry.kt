@@ -18,6 +18,7 @@ internal class PairingHandshakeSessionRegistry(
         val role: Role,
         val createdAtMillis: Long,
         var phase: Phase,
+        val expectedResponder: PairingPeerIdentity? = null,
         var response: PairingResponse? = null
     )
 
@@ -33,8 +34,16 @@ internal class PairingHandshakeSessionRegistry(
         register(invitation, Role.INITIATOR, Phase.WAITING_FOR_RESPONSE)
 
     @Synchronized
-    fun registerResponderInvitation(invitation: PairingInvitation): Boolean =
-        register(invitation, Role.RESPONDER, Phase.WAITING_FOR_CONFIRMATION)
+    fun registerResponderInvitation(
+        invitation: PairingInvitation,
+        localResponder: PairingLocalIdentity
+    ): Boolean =
+        register(
+            invitation, Role.RESPONDER, Phase.WAITING_FOR_CONFIRMATION,
+            localResponder.let {
+                PairingPeerIdentity(it.deviceId, it.fingerprint, it.publicKeyEncoded.copyOf())
+            }
+        )
 
     @Synchronized
     fun acceptResponse(response: PairingResponse): Boolean {
@@ -56,7 +65,11 @@ internal class PairingHandshakeSessionRegistry(
     fun acceptResponderResponse(response: PairingResponse): Boolean {
         purgeExpired()
         val entry = pending[response.sessionId] ?: return false
+        val expected = entry.expectedResponder ?: return false
         if (entry.role != Role.RESPONDER || entry.phase != Phase.WAITING_FOR_CONFIRMATION ||
+            response.responder.deviceId != expected.deviceId ||
+            response.responder.fingerprint != expected.fingerprint ||
+            !response.responder.publicKeyEncoded.contentEquals(expected.publicKeyEncoded) ||
             !PairingHandshakeProtocol.verifyResponse(entry.invitation, response)
         ) return false
         if (entry.response != null) return false
@@ -112,7 +125,12 @@ internal class PairingHandshakeSessionRegistry(
         return pending.size
     }
 
-    private fun register(invitation: PairingInvitation, role: Role, phase: Phase): Boolean {
+    private fun register(
+        invitation: PairingInvitation,
+        role: Role,
+        phase: Phase,
+        expectedResponder: PairingPeerIdentity? = null
+    ): Boolean {
         purgeExpired()
         if (PairingHandshakeProtocol.encodeInvitation(invitation) == null ||
             invitation.sessionId in consumed || invitation.sessionId in pending ||
@@ -120,7 +138,7 @@ internal class PairingHandshakeSessionRegistry(
         ) return false
         val now = nowMillis()
         if (now <= 0L) return false
-        pending[invitation.sessionId] = Pending(invitation, role, now, phase)
+        pending[invitation.sessionId] = Pending(invitation, role, now, phase, expectedResponder)
         return true
     }
 
