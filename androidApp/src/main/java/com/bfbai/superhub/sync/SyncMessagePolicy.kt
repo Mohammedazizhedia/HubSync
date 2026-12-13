@@ -8,6 +8,10 @@ import java.nio.charset.CodingErrorAction
 internal enum class SyncReceiveOutcome { CONSUMED, RETRY }
 
 internal object SyncMessagePolicy {
+    /** Message IDs are opaque on the wire; the nonce prevents same-millisecond collisions. */
+    fun messageId(deviceId: String, timestamp: Long, nonce: String): String =
+        "$deviceId:$timestamp:$nonce"
+
     fun isFresh(timestamp: Long, now: Long, maxAgeMillis: Long): Boolean =
         timestamp >= now - maxAgeMillis && timestamp <= now + maxAgeMillis
 
