@@ -27,6 +27,7 @@ internal object RelayReceiptProtocol {
     private const val VERSION = 1
     private const val MAX_ID_BYTES = 512
     private const val FUTURE_SKEW_MILLIS = 5L * 60 * 1000
+    private const val ENQUEUE_CLOCK_SKEW_MILLIS = 5L * 60 * 1000
     private val aad = "hubsync-relay-receipt-v1".toByteArray(Charsets.UTF_8)
     private val random = SecureRandom()
 
@@ -83,7 +84,7 @@ internal object RelayReceiptProtocol {
             receipt.messageId == record.messageId &&
             receipt.senderDeviceId == localDeviceId &&
             receipt.recipientDeviceId != localDeviceId &&
-            receipt.issuedAtMillis >= record.createdAtMillis
+            receipt.issuedAtMillis >= record.createdAtMillis - ENQUEUE_CLOCK_SKEW_MILLIS
 
     /** Stable bounded binary representation; all strings are strict UTF-8. */
     fun encodePayload(receipt: RelayReceipt, nowMillis: Long = System.currentTimeMillis()): ByteArray? {
@@ -156,7 +157,7 @@ internal object RelayReceiptProtocol {
         }
     }
 
-    /** Rejects oversized, unauthenticated, malformed, stale, or wrong-version receipts. */
+    /** Rejects oversized, unauthenticated, malformed, future-dated, or wrong-version receipts. */
     fun decrypt(encoded: String, nowMillis: Long = System.currentTimeMillis()): RelayReceipt? {
         if (encoded.isEmpty() || encoded.length > 2048 ||
             encoded.any { !(it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_') }
