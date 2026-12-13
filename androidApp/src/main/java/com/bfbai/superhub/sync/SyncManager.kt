@@ -1146,9 +1146,27 @@ object SyncManager {
         val url = "$base/${SyncPrefs.topic()}"
         val generation = lifecycleGeneration
         val job = scope.launch {
-            val ok = httpPost(url, line, line.length > 3900, generation)
+            // Retry transient publish failures without changing the encrypted payload or
+            // message ID. A retry can publish a duplicate if the server accepted the first
+            // request but its response was lost; receiver-side ID/content dedup handles that
+            // within the current cache/repository guarantees.
+            var published = false
+            val retryDelays = longArrayOf(1_000L, 2_000L)
+            for (attempt in 0 until 3) {
+                if (!started || generation != lifecycleGeneration || !active()) break
+                if (httpPost(url, line, line.length > 3900, generation)) {
+                    published = true
+                    break
+                }
+                if (attempt < retryDelays.size &&
+                    started && generation == lifecycleGeneration && active()
+                ) {
+                    delay(retryDelays[attempt])
+                }
+            }
             if (started && generation == lifecycleGeneration) {
-                relayState = if (ok) "ok" else tr("فشل الإرسال", "send failed")
+                relayState = if (published) "ok" else tr("فشل الإرسال", "send failed")
+                if (!published) DiagLog.d("sync", "relay publish unconfirmed after bounded attempts")
                 refresh()
             }
         }
