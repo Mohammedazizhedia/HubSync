@@ -158,7 +158,10 @@ internal class DurableOutboxStore(context: Context) {
                     createdAtMillis = item.getLong("createdAtMillis"),
                     state = state
                 )
-                if (!OutboxPolicy.isValidRecord(record) || parsed.any { it.messageId == record.messageId }) {
+                if (!OutboxPolicy.isValidRecord(record) ||
+                    parsed.any { it.messageId == record.messageId } ||
+                    !OutboxPolicy.hasUniquePayloadFiles(parsed + record)
+                ) {
                     throw IOException("Invalid or duplicate outbox record")
                 }
                 parsed.add(record)
