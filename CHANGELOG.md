@@ -1,3 +1,9 @@
+## 2026-12-13 — Serialize HUBSYNC2 replay journal access across instances
+
+- Added a shared process-wide lock for the replay journal's AtomicFile read-modify-write path, preventing concurrent journal instances from overwriting one another's newly reserved session IDs.
+- Added an Android instrumentation regression test that writes concurrently through two instances and checks that all successful reservations survive reload.
+- Source-level review only; the instrumentation test, Gradle build, and device validation have not run. Cross-process synchronization is not claimed.
+
 ## 2026-12-13 — Improve Floating Shelf category filter usability
 - Increased the category strip height slightly and gave each filter chip a 40dp minimum touch target with a 56dp minimum width.
 - Added localized accessibility descriptions that announce the category, item count, and selected state; chips are keyboard/screen-reader focusable.
