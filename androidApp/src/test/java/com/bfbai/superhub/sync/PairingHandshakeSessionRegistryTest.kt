@@ -22,7 +22,7 @@ class PairingHandshakeSessionRegistryTest {
         )
     }
 
-    private data class Fixture(val invitation: PairingInvitation, val responder: PairingLocalIdentity, val response: PairingResponse, val confirmation: PairingConfirmation)
+    private data class Fixture(val invitation: PairingInvitation, val initiator: PairingLocalIdentity, val responder: PairingLocalIdentity, val response: PairingResponse, val confirmation: PairingConfirmation)
 
     private fun exchange(): Fixture {
         val initiator = identity()
@@ -30,7 +30,7 @@ class PairingHandshakeSessionRegistryTest {
         val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
         val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
         val confirmation = PairingHandshakeProtocol.createConfirmation(invitation, response, initiator)!!
-        return Fixture(invitation, responder, response, confirmation)
+        return Fixture(invitation, initiator, responder, response, confirmation)
     }
 
     @Test
@@ -52,7 +52,7 @@ class PairingHandshakeSessionRegistryTest {
         assertTrue(initiator.acceptResponse(response))
         assertTrue(responder.acceptResponderResponse(response))
         assertTrue(responder.acceptConfirmation(confirmation))
-        assertTrue(initiator.completeInitiator(invitation.sessionId))
+        assertTrue(initiator.completeInitiator(confirmation))
 
         assertTrue(initiator.isConsumed(invitation.sessionId))
         assertTrue(responder.isConsumed(invitation.sessionId))
@@ -77,7 +77,7 @@ class PairingHandshakeSessionRegistryTest {
         invitation.initiator.publicKeyEncoded.fill(0)
 
         assertTrue(registry.acceptResponse(response))
-        assertTrue(registry.completeInitiator(invitation.sessionId))
+        assertTrue(registry.completeInitiator(fixture.confirmation))
     }
 
     @Test
