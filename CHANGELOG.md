@@ -1,3 +1,8 @@
+## 2026-12-13 — Bound incoming LAN protocol lines and expand ACK frame tests
+- Replace unbounded `BufferedReader.readLine()` on accepted LAN sockets with a character-by-character reader capped at 8,000,000 characters, rejecting oversized lines before allocating the full input.
+- Extend pure response-frame tests to cover Arabic/UTF-8 IDs, the 512-byte limit, and non-canonical Base64URL encodings.
+- Validation remains source-level only; Gradle build, unit tests, and two-device LAN testing are still pending.
+
 ## 2026-12-13 — Allow durable LAN persistence before ACK timeout
 - Increased the bounded sender response wait to 20 seconds so slower durable history writes have a chance to complete before the sender starts a duplicate retry; EOF from legacy peers still returns immediately.
 - Validation: source-level review only; Gradle build, unit tests, and two-device testing remain pending.
