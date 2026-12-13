@@ -1446,7 +1446,6 @@ object SyncManager {
     }
 
     private fun startRelay() {
-        if (pollJob?.isActive == true) return
         val ctx = app ?: return
         val base = relayBase()
         if (base == null) {
@@ -1455,30 +1454,84 @@ object SyncManager {
         }
         val topic = SyncPrefs.topic()
         val generation = lifecycleGeneration
-        pollJob = scope.launch {
+        if (pollJob?.isActive != true) {
+            pollJob = scope.launch {
+                val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+                var backoff = 3000L
+                while (isActive && started && generation == lifecycleGeneration && active()) {
+                    if (!pm.isInteractive) {
+                        delay(3000)
+                        continue
+                    }
+                    val since = SyncPrefs.cursor.ifEmpty { (System.currentTimeMillis() / 1000).toString() }
+                    var c: HttpURLConnection? = null
+                    try {
+                        c = URL("$base/$topic/json?since=$since").openConnection() as HttpURLConnection
+                        relayConn = c
+                        c.connectTimeout = 10_000
+                        c.readTimeout = 100_000
+                        if (c.responseCode !in 200..299) throw IOException("http ${c.responseCode}")
+                        relayState = "ok"
+                        refresh()
+                        backoff = 3000L
+                        c.inputStream.bufferedReader().use { r ->
+                            while (isActive && started && generation == lifecycleGeneration && active()) {
+                                val l = r.readLine() ?: break
+                                if (!pm.isInteractive) break
+                                if (l.isNotBlank() && handleEvent(base, l, generation)) break
+                            }
+                        }
+                        delay(1000)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (!isActive) break
+                        relayState = tr("خطأ اتصال", "connection error")
+                        refresh()
+                        delay(backoff)
+                        backoff = minOf(backoff * 2, 60_000L)
+                    } finally {
+                        try { c?.disconnect() } catch (_: Exception) { }
+                        if (relayConn === c) relayConn = null
+                    }
+                }
+            }
+        }
+        startRelayReceiptPoller(ctx, base, generation)
+    }
+
+    /** Independently polls the secret-derived receipt topic; its cursor never moves the message cursor. */
+    private fun startRelayReceiptPoller(ctx: Context, base: String, generation: Long) {
+        if (receiptPollJob?.isActive == true) return
+        val topic = RelayReceiptProtocol.topic()
+        if (topic.isEmpty()) {
+            DiagLog.d("sync", "receipt topic unavailable while pairing secret is unavailable")
+            return
+        }
+        receiptPollJob = scope.launch {
             val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
             var backoff = 3000L
-            while (isActive) {
+            while (isActive && started && generation == lifecycleGeneration && active()) {
                 if (!pm.isInteractive) {
                     delay(3000)
                     continue
                 }
-                val since = SyncPrefs.cursor.ifEmpty { (System.currentTimeMillis() / 1000).toString() }
+                val since = SyncPrefs.receiptCursor.ifEmpty {
+                    ((System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000) / 1000).toString()
+                }
                 var c: HttpURLConnection? = null
                 try {
                     c = URL("$base/$topic/json?since=$since").openConnection() as HttpURLConnection
-                    relayConn = c
+                    receiptRelayConn = c
                     c.connectTimeout = 10_000
                     c.readTimeout = 100_000
-                    if (c.responseCode !in 200..299) throw IOException("http ${c.responseCode}")
-                    relayState = "ok"
-                    refresh()
+                    if (c.responseCode !in 200..299) throw IOException("receipt http ${c.responseCode}")
                     backoff = 3000L
-                    c.inputStream.bufferedReader().use { r ->
-                        while (isActive) {
-                            val l = r.readLine() ?: break
+                    c.inputStream.bufferedReader().use { reader ->
+                        while (isActive && started && generation == lifecycleGeneration && active()) {
+                            val event = reader.readLine() ?: break
                             if (!pm.isInteractive) break
-                            if (l.isNotBlank() && handleEvent(base, l, generation)) break
+                            if (event.isNotBlank() && handleRelayReceiptEvent(event, generation)) break
                         }
                     }
                     delay(1000)
@@ -1486,16 +1539,89 @@ object SyncManager {
                     throw e
                 } catch (e: Exception) {
                     if (!isActive) break
-                    relayState = tr("خطأ اتصال", "connection error")
-                    refresh()
+                    DiagLog.d("sync", "receipt poll failed: ${e.javaClass.simpleName}")
                     delay(backoff)
                     backoff = minOf(backoff * 2, 60_000L)
                 } finally {
-                    try { c?.disconnect() } catch (e: Exception) { }
-                    if (relayConn === c) relayConn = null
+                    try { c?.disconnect() } catch (_: Exception) { }
+                    if (receiptRelayConn === c) receiptRelayConn = null
                 }
             }
         }
+    }
+
+    /** true means a matching receipt could not be committed and must be retried from this cursor. */
+    private suspend fun handleRelayReceiptEvent(line: String, generation: Long): Boolean {
+        if (!started || generation != lifecycleGeneration || !active()) return false
+        val event = try { JSONObject(line) } catch (_: Exception) { return false }
+        if (event.optString("event") != "message") return false
+        val eventId = event.optString("id")
+        if (eventId.isEmpty()) return false
+        if (event.has("attachment")) {
+            SyncPrefs.receiptCursor = eventId
+            return false
+        }
+        val receipt = RelayReceiptProtocol.decrypt(event.optString("message"))
+        if (receipt == null ||
+            receipt.senderDeviceId != SyncPrefs.deviceId ||
+            receipt.recipientDeviceId == SyncPrefs.deviceId
+        ) {
+            // Invalid, forged, stale, or unrelated receipts are consumed as events but
+            // can never delete an outbox payload.
+            SyncPrefs.receiptCursor = eventId
+            return false
+        }
+        val store = outboxStore ?: return true
+        val record = try {
+            store.load().firstOrNull { it.messageId == receipt.messageId }
+        } catch (e: Exception) {
+            DiagLog.d("sync", "outbox receipt lookup failed: ${e.javaClass.simpleName}")
+            return true
+        }
+        if (record == null) {
+            // Replayed receipts are idempotent: a delivered record is already absent.
+            SyncPrefs.receiptCursor = eventId
+            return false
+        }
+        if (!store.transition(receipt.messageId, OutboxState.DELIVERED)) {
+            DiagLog.d("sync", "could not persist authenticated Relay delivery receipt")
+            return true
+        }
+        SyncPrefs.receiptCursor = eventId
+        DiagLog.d("sync", "authenticated Relay receipt committed for ${receipt.messageId}")
+        return false
+    }
+
+    /** Publish only after the receiver's content-persistence marker and consumed-ID journal commit. */
+    private fun publishRelayReceipt(messageId: String, senderDeviceId: String, generation: Long) {
+        if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) return
+        val base = relayBase() ?: return
+        val topic = RelayReceiptProtocol.topic()
+        if (topic.isEmpty()) return
+        val payload = RelayReceiptProtocol.encrypt(
+            RelayReceipt(
+                version = 1,
+                messageId = messageId,
+                senderDeviceId = senderDeviceId,
+                recipientDeviceId = SyncPrefs.deviceId,
+                issuedAtMillis = System.currentTimeMillis()
+            )
+        ) ?: return
+        val job = scope.launch {
+            val delays = longArrayOf(1_000L, 2_000L)
+            for (attempt in 0 until 3) {
+                if (!started || generation != lifecycleGeneration || !active()) break
+                if (httpPost("$base/$topic", payload, false, generation)) {
+                    DiagLog.d("sync", "published authenticated receipt for $messageId")
+                    break
+                }
+                if (attempt < delays.size && started && generation == lifecycleGeneration && active()) {
+                    delay(delays[attempt])
+                }
+            }
+        }
+        transportJobs.add(job)
+        job.invokeOnCompletion { transportJobs.remove(job) }
     }
 
     /** Returns true when this event must be retried before reading later events. */
@@ -1530,7 +1656,9 @@ object SyncManager {
         }
         // Recheck immediately before handing the payload to the history repository.
         if (!started || generation != lifecycleGeneration || !active()) return false
-        val outcome = handleLine(body, false)
+        val outcome = handleLine(body, false, onPersistedMessage = { messageId, senderDeviceId ->
+            publishRelayReceipt(messageId, senderDeviceId, generation)
+        })
         if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) {
             SyncPrefs.cursor = id
             return false
