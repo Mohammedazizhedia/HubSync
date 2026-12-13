@@ -68,6 +68,12 @@ internal object SyncMessagePolicy {
     fun matchesLanResponse(frame: LanResponseFrame?, expectedMessageId: String): Boolean =
         frame != null && frame.messageId == expectedMessageId
 
+    /** Incoming IDs must satisfy the same byte and line-safety constraints as ACK frames. */
+    fun isValidLanMessageId(id: String): Boolean {
+        val bytes = id.toByteArray(Charsets.UTF_8)
+        return isSafeResponseId(id, bytes)
+    }
+
     private fun isSafeResponseId(id: String, bytes: ByteArray): Boolean =
         id.isNotEmpty() && bytes.isNotEmpty() && bytes.size <= MAX_LAN_RESPONSE_ID_BYTES &&
             id.none { it <= '\u001f' || it == '\u007f' }
