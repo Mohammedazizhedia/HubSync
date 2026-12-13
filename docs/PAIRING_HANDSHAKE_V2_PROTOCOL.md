@@ -102,3 +102,5 @@ Android instrumentation/device tests:
 ## 7. Explicitly out of scope until later stages
 
 This specification does not implement a handshake codec/state machine, UI, trusted-device enrollment call sites, v2 transport, recipient-specific outbox state, or signed delivery receipts. The existing v1 group-secret receipt mechanism remains group-authenticated, not per-device authenticated. Do not claim otherwise.
+
+\n## Implementation status — 2026-12-13\n\nThe source now includes the role-separated handshake codec and a process-local session registry. The registry binds responder sessions to the exact local responder identity, enforces message ordering, expires sessions after five minutes by default, and rejects recently consumed session IDs. Pending sessions are not persisted across process death; a restart requires a new invitation. The UI fingerprint comparison, persistent replay journal, trusted-roster enrollment, and v2 activation remain pending.\n
