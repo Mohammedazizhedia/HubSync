@@ -155,27 +155,43 @@ object SyncPrefs {
     }
 
     var secret: String
-        get() {
+        @Synchronized get() {
             secretCache?.let { return it }
             val sp = p ?: return ""
-            var v = ""
             val enc = sp.getString("secret_enc", null)
             if (enc != null) {
-                v = SecureStore.decrypt(enc) ?: ""
-            } else {
-                val legacy = sp.getString("secret", "") ?: ""
-                if (legacy.isNotEmpty()) {
-                    v = legacy
-                    // Migration is committed synchronously before treating it as secured.
-                    if (writeSecret(legacy)) v = legacy
-                }
+                // An encrypted value that cannot be decrypted is not silently replaced
+                // with a legacy/plaintext value.
+                val decrypted = SecureStore.decrypt(enc) ?: ""
+                secretCache = decrypted
+                return decrypted
             }
-            secretCache = v
-            return v
+
+            val legacy = sp.getString("secret", "") ?: ""
+            if (legacy.isEmpty()) {
+                secretCache = ""
+                return ""
+            }
+
+            // Fail closed: keep the legacy value on disk for a later retry, but do not
+            // use it for pairing or transport until Keystore migration is durable.
+            if (!writeSecret(legacy)) {
+                DiagLog.d("sync", "legacy pairing secret migration pending; sync remains unpaired")
+                return ""
+            }
+            secretCache = legacy
+            return legacy
         }
         set(v) {
             setSecret(v)
         }
+
+    @Synchronized
+    fun hasLegacySecretPendingMigration(): Boolean {
+        val sp = p ?: return false
+        return sp.getString("secret_enc", null) == null &&
+            !sp.getString("secret", "").isNullOrEmpty()
+    }
 
     // ---------- اشتقاق المفتاح واسم الغرفة (HKDF) ----------
 
@@ -205,9 +221,11 @@ object SyncPrefs {
         kFor = sec
     }
 
+    @Synchronized
     fun key(): ByteArray {
         derive()
-        return kKey
+        // Never expose the mutable cache: callers receive an independent key copy.
+        return kKey.copyOf()
     }
 
     fun roomId(): String {
