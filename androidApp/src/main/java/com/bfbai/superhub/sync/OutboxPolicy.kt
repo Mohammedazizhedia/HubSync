@@ -44,6 +44,10 @@ internal object OutboxPolicy {
             record.createdAtMillis >= 0L
     }
 
+    /** A payload file may be owned by only one journal record. */
+    fun hasUniquePayloadFiles(records: Collection<OutboxRecord>): Boolean =
+        records.map { it.payloadFile }.toSet().size == records.size
+
     fun usage(records: Collection<OutboxRecord>): OutboxUsage {
         val active = records.filterNot { it.state == OutboxState.DELIVERED || it.state == OutboxState.DISCARDED }
         return OutboxUsage(
