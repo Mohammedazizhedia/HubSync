@@ -1,3 +1,8 @@
+## 2026-12-13 — Add Android replay journal instrumentation coverage
+- Added AndroidJUnit4 tests against the actual Keystore-backed replay journal.
+- Covers persistence across instances, duplicate/malformed IDs, corrupted journal rejection, missing integrity-key rejection, and the 256-entry rolling bound.
+- Tests have not yet been executed; no build or device pass is claimed.
+
 ## 2026-12-13 — Add persistent HUBSYNC2 replay protection
 - Added an app-private AtomicFile journal authenticated by a dedicated Android Keystore HMAC-SHA-256 key, retaining the most recent 256 seen session IDs.
 - Persist session IDs before accepting invitations; restore them on registry creation and reject replayed invitations across process restarts.
