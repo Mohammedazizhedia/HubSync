@@ -321,26 +321,35 @@ object SyncCrypto {
     fun enc(plain: ByteArray): String {
         val iv = ByteArray(12)
         rnd.nextBytes(iv)
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(SyncPrefs.key(), "AES"), GCMParameterSpec(128, iv))
-        c.updateAAD(AAD)
-        return Base64.encodeToString(iv + c.doFinal(plain), Base64.NO_WRAP)
+        val keyBytes = SyncPrefs.key()
+        return try {
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, iv))
+            c.updateAAD(AAD)
+            Base64.encodeToString(iv + c.doFinal(plain), Base64.NO_WRAP)
+        } finally {
+            keyBytes.fill(0)
+        }
     }
 
     fun dec(line: String): ByteArray? {
+        var keyBytes: ByteArray? = null
         return try {
             val all = Base64.decode(line.trim(), Base64.NO_WRAP)
             if (all.size < 29) return null
+            keyBytes = SyncPrefs.key()
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(
                 Cipher.DECRYPT_MODE,
-                SecretKeySpec(SyncPrefs.key(), "AES"),
+                SecretKeySpec(keyBytes, "AES"),
                 GCMParameterSpec(128, all.copyOfRange(0, 12))
             )
             c.updateAAD(AAD)
             c.doFinal(all.copyOfRange(12, all.size))
         } catch (e: Exception) {
             null
+        } finally {
+            keyBytes?.fill(0)
         }
     }
 }
