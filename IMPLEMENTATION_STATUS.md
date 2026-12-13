@@ -100,3 +100,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Source-level review only. No successful Gradle build or JVM/instrumentation test execution is confirmed.
 - The latest observed Actions attempt for an earlier head failed before job steps were exposed; no compiler/test result can be inferred. The current head has no associated pull_request or push workflow run.
 - HUBSYNC1 pairing remains unchanged. Do not merge or distribute based on this source-only stage.
+
+
+## HUBSYNC2 coordinator Android integration coverage (2026-12-13)
+
+- Added AndroidJUnit4 integration tests that exercise two independent Keystore-backed device identities, separate authenticated trusted-device rosters, and separate persistent replay journals.
+- The positive flow exchanges encoded/decoded HUBSYNC2 invitation, response, and confirmation messages; verifies that each device enrolls only the opposite peer after its own exact fingerprint approval; and checks that no self-device record is created.
+- The negative flow supplies a mismatched fingerprint and verifies that neither trust roster is populated, then cancels both pending sessions.
+- Test source: `androidApp/src/androidTest/java/com/bfbai/superhub/sync/PairingTrustEnrollmentCoordinatorTest.kt`.
+- Validation: source review only. The instrumentation tests have not run on an emulator or physical device; no compile, test, or two-device pass is claimed. HUBSYNC2 remains disconnected from the UI and transport, and HUBSYNC1 remains unchanged.
