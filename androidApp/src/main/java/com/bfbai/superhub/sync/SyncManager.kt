@@ -1511,6 +1511,10 @@ object SyncManager {
     private fun sendRelay(line: String, messageId: String) {
         val base = relayBase()
         if (base == null) {
+            // A configuration failure must not strand an otherwise durable message in
+            // IN_FLIGHT; a later transport rebuild can retry it from PENDING.
+            try { outboxStore?.transition(messageId, OutboxState.PENDING) }
+            catch (e: Exception) { DiagLog.d("sync", "outbox relay reset failed: ${e.javaClass.simpleName}") }
             relayState = tr("HTTPS بس", "HTTPS only")
             refresh()
             return
@@ -1518,14 +1522,14 @@ object SyncManager {
         val url = "$base/${SyncPrefs.topic()}"
         val generation = lifecycleGeneration
         val job = scope.launch {
-            // Retry transient publish failures without changing the encrypted payload or
-            // message ID. A retry can publish a duplicate if the server accepted the first
-            // request but its response was lost; receiver-side ID/content dedup handles that
-            // within the current cache/repository guarantees.
+            // Retry transient publish failures with capped exponential backoff while this
+            // Relay generation remains active. The encrypted envelope and message ID never
+            // change, so a lost HTTP response can only cause an idempotent duplicate.
             var published = false
-            val retryDelays = longArrayOf(1_000L, 2_000L)
-            for (attempt in 0 until 3) {
-                if (!started || generation != lifecycleGeneration || !active()) break
+            var backoff = 1_000L
+            while (isActive && started && generation == lifecycleGeneration &&
+                active() && SyncPrefs.relay
+            ) {
                 if (httpPost(url, line, line.length > 3900, generation)) {
                     published = true
                     // Relay acceptance is publication only, never recipient delivery.
@@ -1533,15 +1537,19 @@ object SyncManager {
                     catch (e: Exception) { DiagLog.d("sync", "outbox relay state persist failed: ${e.javaClass.simpleName}") }
                     break
                 }
-                if (attempt < retryDelays.size &&
-                    started && generation == lifecycleGeneration && active()
-                ) {
-                    delay(retryDelays[attempt])
-                }
+                DiagLog.d("sync", "relay publish attempt failed; retrying with capped backoff")
+                delay(backoff)
+                backoff = minOf(backoff * 2, 60_000L)
+            }
+            if (!published && started && generation == lifecycleGeneration) {
+                // Relay was disabled or this loop ended without a confirmed publish.
+                // Keep the durable record retryable instead of leaving it stuck IN_FLIGHT.
+                try { outboxStore?.transition(messageId, OutboxState.PENDING) }
+                catch (e: Exception) { DiagLog.d("sync", "outbox relay pending reset failed: ${e.javaClass.simpleName}") }
             }
             if (started && generation == lifecycleGeneration) {
                 relayState = if (published) "ok" else tr("فشل الإرسال", "send failed")
-                if (!published) DiagLog.d("sync", "relay publish unconfirmed after bounded attempts")
+                if (!published) DiagLog.d("sync", "relay publish remains pending for a later retry")
                 refresh()
             }
         }
