@@ -571,14 +571,17 @@ object SyncManager {
 
     private suspend fun rebuild(generation: Long) {
         transportMutex.withLock {
-            val previousPoll = synchronized(this) {
+            val previous = synchronized(this) {
                 if (!started || generation != lifecycleGeneration) return@withLock
-                val current = pollJob
+                val currentPoll = pollJob
+                val currentTransportJobs = transportJobs.toList()
                 stopTransports()
-                current
+                Pair(currentPoll, currentTransportJobs)
             }
-            // Do not let a replacement Relay reader overlap the cancelled reader.
-            previousPoll?.cancelAndJoin()
+            // Join cancelled transport writers before recovering IN_FLIGHT records;
+            // otherwise a late HTTP completion could race the journal reset.
+            previous.first?.cancelAndJoin()
+            previous.second.forEach { it.cancelAndJoin() }
             synchronized(this) {
                 // Recover any attempt interrupted by the previous transport generation.
                 try {
