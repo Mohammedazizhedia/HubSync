@@ -4,7 +4,7 @@ Status: stages 1–3 partially implemented in source (pure policy model, file-ba
 
 ## Problem
 
-The current sender creates an encrypted payload in memory, starts LAN and/or Relay jobs, and discards the payload after those jobs finish. LAN has a message-specific ACK/RETRY response. Relay publish only confirms that the HTTP publish request was accepted; it does not prove that the paired device received or persisted the message.
+The original sender created an encrypted payload in memory and started LAN and/or Relay jobs without durable retry state. The current staged implementation persists each immutable encrypted envelope before transport dispatch, handles message-specific LAN ACK/RETRY, and retains Relay publications in the outbox. Relay publish still confirms only HTTP acceptance; it does not prove that the paired device received or persisted the message.
 
 A process death, force-stop, device reboot, or network loss can therefore lose a message that had not completed delivery. Treating a successful Relay HTTP response as recipient delivery would be incorrect.
 
@@ -39,24 +39,25 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 
 ## State machine
 
-    PENDING
-      -> SENDING_LAN -> DELIVERED (matching ACK)
-                     -> PENDING (RETRY / timeout / failure)
-      -> PUBLISHING_RELAY -> PUBLISHED_TO_RELAY (HTTP accepted; still pending delivery)
-                          -> PENDING (transient failure)
-      -> DELIVERED (authenticated recipient receipt for exact message ID)
-      -> BLOCKED (permanent local configuration/storage error; retain payload)
-      -> DISCARDED (explicit user action only)
+    PENDING -> IN_FLIGHT (durable enqueue completed before transport)
+    IN_FLIGHT -> DELIVERED (matching LAN ACK; record removed after journal commit)
+               -> PUBLISHED_TO_RELAY (Relay HTTP accepted; still not recipient-delivered)
+               -> PENDING after interrupted in-flight recovery on transport rebuild
+               -> BLOCKED (missing payload during recovery; retain journal record)
+    PUBLISHED_TO_RELAY -> DELIVERED (future authenticated Relay receipt)
+                        -> PENDING (future retry/republication)
+    BLOCKED -> PENDING (recovery/manual repair) or DISCARDED (explicit user action)
+    Any active record -> DISCARDED only by explicit user action
 
 ## Implementation order
 
 1. [x] Add a pure, testable outbox record/state model and limits (`OutboxPolicy.kt`, `OutboxPolicyTest.kt`).
 2. [x] Add atomic file-backed payload storage and journal reconciliation (`DurableOutboxStore.kt`); enqueue commits payload before journal, terminal removal commits journal before payload cleanup, and startup preserves corrupt journals while blocking missing-payload records.
-3. Integrate enqueue-before-send into dispatch; preserve one envelope/ID across LAN and Relay.
-4. Restore and drain pending records on service start, network recovery, and pairing lifecycle changes.
-5. Add the versioned encrypted Relay receipt topic and receiver receipt publication.
-6. Add tests for process restart recovery, interrupted writes, duplicate ACK/receipt, queue bounds, pairing changes, and cancellation.
-7. Validate with Gradle/unit tests, then two real devices on LAN and Relay, including force-stop/reboot and network interruption.
+3. [x/partial] Integrate enqueue-before-send into `SyncManager.dispatch`; the same encrypted envelope and ID are used for LAN and Relay. Matching LAN ACK removes the durable record; Relay HTTP acceptance only marks `PUBLISHED_TO_RELAY`.
+4. [partial] Recover interrupted `IN_FLIGHT` records during transport rebuild, republish pending Relay records, and drain records when the first LAN peer is discovered. A complete network-recovery scheduler and multi-peer delivery accounting remain outstanding.
+5. [ ] Add the versioned encrypted Relay receipt topic and receiver receipt publication.
+6. [ ] Add store-level tests for process restart recovery, interrupted writes, duplicate ACK/receipt, queue bounds, pairing changes, and cancellation.
+7. [ ] Validate with Gradle/unit tests, then two real devices on LAN and Relay, including force-stop/reboot and network interruption.
 
 ## Non-goals and safety constraints
 
