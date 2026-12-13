@@ -1,3 +1,9 @@
+## Trusted-device key snapshot validation (2026-12-13)
+
+- Closed a mutable-input time-of-check/time-of-use gap in TrustedDeviceStore.approvePeer: it now copies caller-owned public-key bytes immediately and validates, compares, and persists that same immutable-for-the-call snapshot.
+- Added AndroidJUnit4 coverage that mutates the caller's original key array after approval and verifies the authenticated stored key and trust check remain unchanged.
+- Validation: source-level review only; instrumentation test is authored but not executed. Gradle/CI/device validation remains pending.
+
 ## Trusted-device roster same-process concurrency guard (2026-12-13)
 
 - Applied the same cross-instance review to the authenticated trust roster: per-object synchronization did not serialize multiple TrustedDeviceStore instances sharing the same AtomicFile.
