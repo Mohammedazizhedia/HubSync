@@ -267,9 +267,9 @@ fun SyncContent() {
             ),
             filled = true
         ) {
-            SyncPrefs.newSecret()
+            val saved = SyncPrefs.newSecret()
             tick++
-            if (SyncPrefs.paired()) {
+            if (saved && SyncPrefs.paired()) {
                 dlg = "show"
             } else {
                 toast(
@@ -540,8 +540,8 @@ fun SyncContent() {
                 } else {
                     toast(
                         tr(
-                            "الكود مش صالح",
-                            "Invalid code"
+                            "الكود غير صالح أو تعذر حفظ سر الربط بأمان. تحقق من قفل الجهاز ومساحة التخزين.",
+                            "Invalid code or secure storage failed. Check device lock and available storage."
                         )
                     )
                 }
@@ -562,10 +562,17 @@ fun SyncContent() {
             t("فك", "Unpair"),
             true,
             {
-                SyncPrefs.unpair()
+                val removed = SyncPrefs.unpair()
                 tick++
+                // Always stop transports because unpair disables sync, even if secure
+                // secret removal failed and needs to be retried.
                 SyncManager.restart()
-                dlg = ""
+                if (removed) {
+                    dlg = ""
+                    toast(tr("تم فك الربط وإزالة السر المحفوظ.", "Unpaired and saved secret removed."))
+                } else {
+                    toast(tr("توقفت المزامنة، لكن تعذر حذف سر الربط المحفوظ. أعد المحاولة بعد التحقق من قفل الجهاز ومساحة التخزين.", "Sync was stopped, but the saved pairing secret could not be removed. Retry after checking device lock and storage."))
+                }
             },
             {
                 dlg = ""
