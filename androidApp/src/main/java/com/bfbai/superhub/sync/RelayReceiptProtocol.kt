@@ -26,7 +26,6 @@ internal data class RelayReceipt(
 internal object RelayReceiptProtocol {
     private const val VERSION = 1
     private const val MAX_ID_BYTES = 512
-    private const val MAX_AGE_MILLIS = 7L * 24 * 60 * 60 * 1000
     private const val FUTURE_SKEW_MILLIS = 5L * 60 * 1000
     private val aad = "hubsync-relay-receipt-v1".toByteArray(Charsets.UTF_8)
     private val random = SecureRandom()
@@ -64,7 +63,8 @@ internal object RelayReceiptProtocol {
         if (!isDeviceId(receipt.senderDeviceId) || !isDeviceId(receipt.recipientDeviceId)) return false
         if (receipt.senderDeviceId == receipt.recipientDeviceId) return false
         if (receipt.messageId.substringBefore(':') != receipt.senderDeviceId) return false
-        if (receipt.issuedAtMillis < nowMillis - MAX_AGE_MILLIS) return false
+        // Do not expire a legitimately delayed receipt: the sender additionally binds
+        // it to an extant outbox record and requires issue time >= durable enqueue time.
         if (receipt.issuedAtMillis > nowMillis + FUTURE_SKEW_MILLIS) return false
         return true
     }
