@@ -147,7 +147,9 @@ object SyncPrefs {
             return false
         }
         secretCache = v
-        if (v.isEmpty()) clearDerivedKey()
+        // Invalidate any previously derived material immediately on every successful
+        // secret replacement/removal; the next crypto operation derives from the new value.
+        clearDerivedKey()
         return true
     }
 
