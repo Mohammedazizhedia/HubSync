@@ -1,3 +1,9 @@
+## 2026-12-13 — Collision-resistant LAN message IDs and ACK protocol design
+- Add a random UUID nonce to opaque outgoing message IDs while retaining the original event timestamp for freshness checks; older receivers continue treating IDs as opaque strings.
+- Add a unit test proving two messages from the same device with the same timestamp can still have distinct IDs.
+- Document a backward-compatible LAN ACK/RETRY response protocol, rolling-upgrade behavior, bounded retry policy, persistence rules, and required integration tests. This protocol is a proposal only and has not been implemented.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed.
+
 ## 2026-12-13 — Reject stale Relay events after stop/unpair
 - Recheck the Relay lifecycle generation and active pairing before parsing/handling an already-read event and again before passing its payload to the history repository.
 - A stale event no longer mutates local history or advances the Relay cursor after a stop/unpair race.
