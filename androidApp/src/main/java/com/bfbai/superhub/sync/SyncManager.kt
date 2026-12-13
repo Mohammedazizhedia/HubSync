@@ -61,6 +61,12 @@ import javax.crypto.spec.SecretKeySpec
 
 const val DEFAULT_RELAY = "https://ntfy.sh"
 
+internal data class PendingRelayReceipt(
+    val messageId: String,
+    val encryptedPayload: String,
+    val createdAtMillis: Long
+)
+
 /** إعدادات المزامنة (محلية على الجهاز، وسر الربط مشفّر بـ Keystore) */
 object SyncPrefs {
     private var p: SharedPreferences? = null
@@ -146,7 +152,7 @@ object SyncPrefs {
             // Pairing-scoped deduplication state is cleared atomically with unpair.
             return sp.edit().remove("secret_enc").remove("secret")
                 .remove("consumed_message_ids").remove("received_content_message_ids")
-                .remove("receipt_cursor").commit()
+                .remove("pending_relay_receipts").remove("receipt_cursor").commit()
         }
         val enc = SecureStore.encrypt(v)
         return if (enc != null) {
@@ -156,6 +162,7 @@ object SyncPrefs {
             if (clearConsumedIds) {
                 editor.remove("consumed_message_ids")
                     .remove("received_content_message_ids")
+                    .remove("pending_relay_receipts")
                     .remove("receipt_cursor")
             }
             editor.commit()
@@ -311,6 +318,75 @@ object SyncPrefs {
         val array = JSONArray()
         ids.forEach { array.put(it) }
         return p?.edit()?.putString("received_content_message_ids", array.toString())?.commit() ?: false
+    }
+
+    private companion object {
+        const val MAX_PENDING_RELAY_RECEIPTS = 100
+    }
+
+    /** Small encrypted receipts are journaled before publication so transient outages survive process death. */
+    @Synchronized
+    fun loadPendingRelayReceipts(): List<PendingRelayReceipt> {
+        val raw = p?.getString("pending_relay_receipts", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val byId = LinkedHashMap<String, PendingRelayReceipt>()
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val messageId = item.optString("messageId", "")
+                val payload = item.optString("payload", "")
+                val createdAt = item.optLong("createdAt", 0L)
+                if (!SyncMessagePolicy.isValidLanMessageId(messageId) ||
+                    payload.isEmpty() || payload.length > 2048 || createdAt <= 0L
+                ) continue
+                byId[messageId] = PendingRelayReceipt(messageId, payload, createdAt)
+                while (byId.size > MAX_PENDING_RELAY_RECEIPTS) byId.remove(byId.keys.first())
+            }
+            byId.values.toList()
+        } catch (_: Exception) {
+            DiagLog.d("sync", "pending Relay receipt journal is invalid")
+            emptyList()
+        }
+    }
+
+    @Synchronized
+    fun enqueuePendingRelayReceipt(messageId: String, encryptedPayload: String, createdAtMillis: Long): Boolean {
+        if (!SyncMessagePolicy.isValidLanMessageId(messageId) ||
+            encryptedPayload.isEmpty() || encryptedPayload.length > 2048 || createdAtMillis <= 0L
+        ) return false
+        val current = loadPendingRelayReceipts().toMutableList()
+        val existing = current.firstOrNull { it.messageId == messageId }
+        if (existing != null) return existing.encryptedPayload == encryptedPayload
+        if (current.size >= MAX_PENDING_RELAY_RECEIPTS) {
+            DiagLog.d("sync", "pending Relay receipt journal is full")
+            return false
+        }
+        current.add(PendingRelayReceipt(messageId, encryptedPayload, createdAtMillis))
+        val array = JSONArray()
+        current.forEach { receipt ->
+            array.put(JSONObject().apply {
+                put("messageId", receipt.messageId)
+                put("payload", receipt.encryptedPayload)
+                put("createdAt", receipt.createdAtMillis)
+            })
+        }
+        return p?.edit()?.putString("pending_relay_receipts", array.toString())?.commit() ?: false
+    }
+
+    @Synchronized
+    fun removePendingRelayReceipt(messageId: String, encryptedPayload: String): Boolean {
+        val current = loadPendingRelayReceipts()
+        val existing = current.firstOrNull { it.messageId == messageId } ?: return true
+        if (existing.encryptedPayload != encryptedPayload) return false
+        val array = JSONArray()
+        current.filterNot { it.messageId == messageId }.forEach { receipt ->
+            array.put(JSONObject().apply {
+                put("messageId", receipt.messageId)
+                put("payload", receipt.encryptedPayload)
+                put("createdAt", receipt.createdAtMillis)
+            })
+        }
+        return p?.edit()?.putString("pending_relay_receipts", array.toString())?.commit() ?: false
     }
 
     @Synchronized
@@ -520,6 +596,7 @@ object SyncManager {
     private var watchJob: Job? = null
     private var pollJob: Job? = null
     private var receiptPollJob: Job? = null
+    private var receiptPublishJob: Job? = null
     private var lanAcceptJob: Job? = null
     private val clientSockets = ConcurrentHashMap.newKeySet<Socket>()
     private val outgoingSockets = ConcurrentHashMap.newKeySet<Socket>()
@@ -673,6 +750,7 @@ object SyncManager {
         if (SyncPrefs.relay) {
             startRelay()
             drainOutboxRelay()
+            drainPendingRelayReceipts(lifecycleGeneration)
         }
     }
 
@@ -731,6 +809,8 @@ object SyncManager {
         pollJob = null
         receiptPollJob?.cancel()
         receiptPollJob = null
+        receiptPublishJob?.cancel()
+        receiptPublishJob = null
         try { relayConn?.disconnect() } catch (e: Exception) { }
         relayConn = null
         try { receiptRelayConn?.disconnect() } catch (e: Exception) { }
@@ -1604,12 +1684,9 @@ object SyncManager {
         return false
     }
 
-    /** Publish only after the receiver's content-persistence marker and consumed-ID journal commit. */
+    /** Persist the encrypted receipt before attempting Relay publication. */
     private fun publishRelayReceipt(messageId: String, senderDeviceId: String, generation: Long) {
         if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) return
-        val base = relayBase() ?: return
-        val topic = RelayReceiptProtocol.topic()
-        if (topic.isEmpty()) return
         val payload = RelayReceiptProtocol.encrypt(
             RelayReceipt(
                 version = 1,
@@ -1619,21 +1696,56 @@ object SyncManager {
                 issuedAtMillis = System.currentTimeMillis()
             )
         ) ?: return
-        val job = scope.launch {
-            val delays = longArrayOf(1_000L, 2_000L)
-            for (attempt in 0 until 3) {
-                if (!started || generation != lifecycleGeneration || !active()) break
-                if (httpPost("$base/$topic", payload, false, generation)) {
-                    DiagLog.d("sync", "published authenticated receipt for $messageId")
-                    break
-                }
-                if (attempt < delays.size && started && generation == lifecycleGeneration && active()) {
-                    delay(delays[attempt])
+        if (!SyncPrefs.enqueuePendingRelayReceipt(messageId, payload, System.currentTimeMillis())) {
+            DiagLog.d("sync", "could not durably queue Relay receipt for $messageId")
+            return
+        }
+        drainPendingRelayReceipts(generation)
+    }
+
+    /** At-least-once receipt publication; keep the journal entry until Relay accepts it. */
+    private fun drainPendingRelayReceipts(generation: Long) {
+        if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) return
+        val base = relayBase() ?: return
+        val topic = RelayReceiptProtocol.topic()
+        if (topic.isEmpty()) return
+        synchronized(this) {
+            if (receiptPublishJob?.isActive == true) return
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                val delays = longArrayOf(1_000L, 2_000L)
+                for (receipt in SyncPrefs.loadPendingRelayReceipts()) {
+                    if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) break
+                    var accepted = false
+                    for (attempt in 0 until 3) {
+                        if (!started || generation != lifecycleGeneration || !active()) break
+                        if (httpPost("$base/$topic", receipt.encryptedPayload, false, generation)) {
+                            accepted = SyncPrefs.removePendingRelayReceipt(
+                                receipt.messageId, receipt.encryptedPayload
+                            )
+                            if (accepted) {
+                                DiagLog.d("sync", "published queued Relay receipt for ${receipt.messageId}")
+                            } else {
+                                DiagLog.d("sync", "could not remove accepted Relay receipt from local journal")
+                            }
+                            break
+                        }
+                        if (attempt < delays.size && started && generation == lifecycleGeneration && active()) {
+                            delay(delays[attempt])
+                        }
+                    }
+                    if (!accepted) break
                 }
             }
+            receiptPublishJob = job
+            transportJobs.add(job)
+            job.invokeOnCompletion {
+                transportJobs.remove(job)
+                synchronized(this) {
+                    if (receiptPublishJob === job) receiptPublishJob = null
+                }
+            }
+            job.start()
         }
-        transportJobs.add(job)
-        job.invokeOnCompletion { transportJobs.remove(job) }
     }
 
     /** Returns true when this event must be retried before reading later events. */
