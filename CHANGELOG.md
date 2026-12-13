@@ -1,3 +1,8 @@
+## 2026-12-13 — Bound the seen-message ID cache
+- Centralize message-ID retention for both outgoing and incoming sync events.
+- Enforce the existing 500-ID cap on every insertion, preventing send-only sessions from growing the in-memory deduplication set without bound.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed.
+
 ## 2026-12-13 — Collision-resistant LAN message IDs and ACK protocol design
 - Add a random UUID nonce to opaque outgoing message IDs while retaining the original event timestamp for freshness checks; older receivers continue treating IDs as opaque strings.
 - Add a unit test proving two messages from the same device with the same timestamp can still have distinct IDs.
