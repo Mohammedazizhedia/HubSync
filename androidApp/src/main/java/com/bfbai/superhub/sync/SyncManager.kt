@@ -1717,7 +1717,7 @@ object SyncManager {
         return true
     }
 
-    /** At-least-once receipt publication; keep the journal entry until Relay accepts it. */
+    /** Retry queued receipts with capped backoff until Relay accepts or lifecycle stops. */
     private fun drainPendingRelayReceipts(generation: Long) {
         if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) return
         val base = relayBase() ?: return
@@ -1726,34 +1726,39 @@ object SyncManager {
         synchronized(this) {
             if (receiptPublishJob?.isActive == true) return
             val job = scope.launch(start = CoroutineStart.LAZY) {
-                val delays = longArrayOf(1_000L, 2_000L)
-                val queuedReceipts = try {
-                    SyncPrefs.loadPendingRelayReceipts()
-                } catch (e: Exception) {
-                    DiagLog.d("sync", "pending receipt recovery blocked: ${e.javaClass.simpleName}")
-                    return@launch
-                }
-                for (receipt in queuedReceipts) {
-                    if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) break
-                    var accepted = false
-                    for (attempt in 0 until 3) {
-                        if (!started || generation != lifecycleGeneration || !active()) break
-                        if (httpPost("$base/$topic", receipt.encryptedPayload, false, generation)) {
-                            accepted = SyncPrefs.removePendingRelayReceipt(
-                                receipt.messageId, receipt.encryptedPayload
-                            )
-                            if (accepted) {
-                                DiagLog.d("sync", "published queued Relay receipt for ${receipt.messageId}")
-                            } else {
-                                DiagLog.d("sync", "could not remove accepted Relay receipt from local journal")
-                            }
+                var backoff = 3_000L
+                while (isActive && started && generation == lifecycleGeneration &&
+                    active() && SyncPrefs.relay
+                ) {
+                    val queuedReceipts = try {
+                        SyncPrefs.loadPendingRelayReceipts()
+                    } catch (e: Exception) {
+                        DiagLog.d("sync", "pending receipt recovery blocked: ${e.javaClass.simpleName}")
+                        return@launch
+                    }
+                    if (queuedReceipts.isEmpty()) break
+                    var blocked = false
+                    for (receipt in queuedReceipts) {
+                        if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) {
+                            blocked = true
                             break
                         }
-                        if (attempt < delays.size && started && generation == lifecycleGeneration && active()) {
-                            delay(delays[attempt])
+                        if (!httpPost("$base/$topic", receipt.encryptedPayload, false, generation)) {
+                            blocked = true
+                            break
                         }
+                        if (!SyncPrefs.removePendingRelayReceipt(receipt.messageId, receipt.encryptedPayload)) {
+                            DiagLog.d("sync", "accepted receipt remains in local journal; retrying safely")
+                            blocked = true
+                            break
+                        }
+                        backoff = 3_000L
+                        DiagLog.d("sync", "published queued Relay receipt for ${receipt.messageId}")
                     }
-                    if (!accepted) break
+                    if (blocked) {
+                        delay(backoff)
+                        backoff = minOf(backoff * 2, 60_000L)
+                    }
                 }
             }
             receiptPublishJob = job
