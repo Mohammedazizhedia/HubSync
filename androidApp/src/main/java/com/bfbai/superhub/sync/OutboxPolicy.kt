@@ -1,5 +1,8 @@
 package com.bfbai.superhub.sync
 
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+
 /** Durable outbound queue policy. Kept Android-free so its rules can be unit tested on the JVM. */
 internal enum class OutboxState {
     PENDING,
@@ -86,4 +89,21 @@ internal object OutboxPolicy {
     /** Stable FIFO order; ties are resolved by the opaque message ID. */
     fun ordered(records: Collection<OutboxRecord>): List<OutboxRecord> =
         records.sortedWith(compareBy<OutboxRecord> { it.createdAtMillis }.thenBy { it.messageId })
+}
+
+/** Read exactly the journal-declared payload length without ever buffering beyond the queue cap. */
+internal fun readBoundedOutboxPayload(input: InputStream, expectedBytes: Long): ByteArray? {
+    if (expectedBytes !in 1..OutboxPolicy.MAX_PAYLOAD_BYTES) return null
+    val output = ByteArrayOutputStream(minOf(expectedBytes, 8_192L).toInt())
+    val buffer = ByteArray(8_192)
+    var total = 0L
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        total += count.toLong()
+        if (total > expectedBytes) return null
+        output.write(buffer, 0, count)
+    }
+    return if (total == expectedBytes) output.toByteArray() else null
 }
