@@ -1123,6 +1123,9 @@ object SyncManager {
 
     /** Returns true when this event must be retried before reading later events. */
     private suspend fun handleEvent(base: String, line: String, generation: Long): Boolean {
+        // A line may already have been read when stop/unpair races with the poll loop.
+        // Never process that stale event or advance its cursor.
+        if (!started || generation != lifecycleGeneration || !active()) return false
         val o = try { JSONObject(line) } catch (e: Exception) { return false }
         if (o.optString("event") != "message") return false
         val id = o.optString("id")
@@ -1148,6 +1151,8 @@ object SyncManager {
                 AttachmentDownloadResult.Retry -> return true
             }
         }
+        // Recheck immediately before handing the payload to the history repository.
+        if (!started || generation != lifecycleGeneration || !active()) return false
         val outcome = handleLine(body, false)
         if (SyncMessagePolicy.shouldAdvanceCursor(outcome)) {
             SyncPrefs.cursor = id
