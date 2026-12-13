@@ -486,3 +486,11 @@
 - Added `docs/USER_FEEDBACK_2026-12-14.md` with acceptance criteria for clipboard capture, legacy sync, device attribution, Shared group, overflow-menu customization, Note, pairing/import polish, and floating-shelf redesign.
 - Defined five isolated implementation batches (A–E), with clipboard/legacy-sync diagnosis first.
 - Documentation only; implementation and verification remain pending.
+
+
+## 2026-12-14 — Batch A source audit (no implementation change)
+
+- Confirmed why existing History is skipped by the sync watcher: initial loaded records are baselined rather than dispatched.
+- Identified a privacy/deletion provenance gap that makes automatic legacy backfill unsafe: current dismissed-item tracking is in-memory only, and persisted entries do not retain capture-time privacy eligibility or deletion tombstones.
+- Confirmed clipboard capture has both edge-snapshot and delayed Accessibility request paths; rapid-copy overlap still needs deterministic reproduction before modifying queue behavior.
+- No source implementation or test/build verification is claimed.
