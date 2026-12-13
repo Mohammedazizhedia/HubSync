@@ -83,14 +83,7 @@ The source now contains a versioned receipt payload and cryptographic foundation
 - JVM tests cover codec round trips, malformed/truncated payloads, wrong version,
   sender mismatch, self-receipts, invalid IDs, and stale/future timestamps.
 
-**Not yet integrated:** the Relay poller does not yet subscribe to the receipt topic,
-receivers do not yet publish receipts after durable content persistence, and the
-outbox is not yet advanced to DELIVERED from Relay receipts. The current pairing
-format does not register a specific remote device identity; therefore a future
-integration can authenticate a receipt as coming from a holder of the shared pairing
-secret and bind it to the original sender, but cannot claim a preselected recipient
-among multiple paired devices. Current LAN/Relay completion remains subject to the
-existing single-peer/first-ack limitation. No Gradle build or tests have been run.
+**Integration status:** the receipt poller, receiver publication after durable content persistence, independent receipt cursor, and sender-side outbox transition are now wired into source. This is symmetric authentication under the shared pairing secret, not a unique device signature: any holder of that secret can create a valid receipt and self-assert its device ID. The pairing format still does not register an expected remote device, so the first valid paired-device receipt can complete the single outbox record. This is not per-recipient delivery accounting. The LAN first-ACK path has the same multi-peer limitation. No Gradle build or tests have been run.
 
 
 ## Relay receipt integration — source implementation added (runtime validation pending)
