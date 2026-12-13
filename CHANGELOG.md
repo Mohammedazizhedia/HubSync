@@ -4,6 +4,7 @@
 - Added recovery draining for persisted Relay publications after transport restart and for messages queued before the first LAN peer is discovered. Interrupted `IN_FLIGHT` records are reset to pending during transport rebuild.
 - LAN peer-discovery recovery now runs its journal/payload file I/O on the IO-backed coroutine scope rather than the NSD callback thread.
 - Transport rebuild now joins cancelled poll/send jobs before resetting interrupted outbox records, preventing late transport completions from racing recovery journal writes.
+- Each transport restart now advances the lifecycle generation, invalidating stale NSD callbacks and send jobs from the prior configuration before recovery begins.
 - Relay recipient receipts, complete multi-peer delivery accounting, and live retry scheduling remain outstanding. No Gradle build, unit test execution, or device validation has been completed.
 
 ## 2026-12-13 — Add file-backed durable outbox storage
