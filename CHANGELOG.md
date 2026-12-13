@@ -1,3 +1,10 @@
+## 2026-12-13 — Add Relay receipt cryptographic foundation
+- Added a dedicated, versioned Relay receipt topic derived with its own HKDF info label, separate from the ordinary message topic.
+- Added a receipt-only HKDF encryption key and AES-256-GCM authenticated payload using receipt-specific AAD; existing sync-message wire format is unchanged.
+- Added a bounded binary receipt binding protocol version, original message ID, sender/recipient device IDs, and issue time, with strict validation for sender binding, distinct device identities, UTF-8, size, age, and clock skew.
+- Added JVM policy/codec tests for round trips, malformed/truncated frames, invalid identities, sender mismatch, self-receipts, and stale/future timestamps.
+- This is cryptographic/protocol groundwork only: Relay subscription, post-persistence receipt publishing, outbox delivery transitions, Gradle tests, and device validation remain pending. Pairing currently does not register one expected remote device ID, so multiple-peer delivery cannot yet be claimed.
+
 ## 2026-12-13 — Wire durable outbox into outbound dispatch
 - `SyncManager.dispatch` now writes the immutable encrypted envelope and stable message ID to the file-backed outbox before launching LAN or Relay sends; enqueue failure withholds transport sends.
 - Matching LAN ACK marks the message delivered and removes its durable record. Relay HTTP publish only advances the record to `PUBLISHED_TO_RELAY`; it is not treated as recipient delivery.
