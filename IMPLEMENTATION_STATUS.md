@@ -1,3 +1,11 @@
+### HUBSYNC2 enrollment safety tightening (2026-12-13)
+
+- Added a production constructor that accepts `TrustedDeviceStore` directly and routes enrollment through its authenticated `approvePeer` method.
+- Both initiator and responder session-completion APIs now require the actual signed confirmation and independently verify it before running the trust-persistence callback and consuming the session.
+- Added an explicit coordinator cancellation method for user-aborted pending sessions.
+- Updated registry tests to complete only with a valid signed confirmation.
+- Validation remains source-level only; CI jobs still fail before exposing any runner steps, so no compiler/test outcome is available.
+
 ## HUBSYNC2 mutual fingerprint-gated trust enrollment (2026-12-13)
 
 - Added `PairingTrustEnrollmentCoordinator` to orchestrate the existing invitation → response → confirmation primitives without activating any transport.
