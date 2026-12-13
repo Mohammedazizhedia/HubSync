@@ -1,3 +1,10 @@
+## Clipboard image durability hand-off (2026-12-13)
+
+- Fixed a queue-ordering gap in image capture: the service previously released the clipboard queue after calling the fire-and-forget `HistoryRepository.addImage()`, before the repository confirmed its history snapshot was durable.
+- Image capture now awaits `addImageAndAwait()` on the worker thread and retries transient `RetryRetained` persistence outcomes up to three attempts before releasing the queue. A repository-owned retained image is not deleted when durability remains unconfirmed.
+- The capture completion callback now reports failure when durable persistence cannot be confirmed, allowing the existing direct-capture retry path to run.
+- Validation: source-level review only. No Gradle build, automated test, CI runner, or device verification is claimed.
+
 ## Trusted-device key snapshot validation (2026-12-13)
 
 - Closed a mutable-input time-of-check/time-of-use gap in TrustedDeviceStore.approvePeer: it now copies caller-owned public-key bytes immediately and validates, compares, and persists that same immutable-for-the-call snapshot.
