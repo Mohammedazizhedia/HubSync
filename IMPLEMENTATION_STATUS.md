@@ -1,3 +1,9 @@
+## 2026-12-13 — Floating Shelf action accessibility and touch targets
+- Increased the minimum touch target for item and group pin/unpin and delete controls to 40dp, while centering the glyphs for more consistent alignment.
+- Added localized content descriptions and keyboard/screen-reader focusability for these four action controls.
+- Existing click handlers and repository operations are unchanged; grouping, pinning, deletion, drag/drop, and paste flows were not rewritten.
+- Validation: source-level review only. No successful Gradle build, automated test, or physical-device interaction test is claimed.
+
 ## 2026-12-13 — History screen usability pass
 - Tightened the History screen's horizontal gutters, card padding, search field height, and list spacing to expose more saved content on phone and tablet displays without changing item ordering or actions.
 - Added a live visible-results/total-items indicator beneath the existing quick filters; search, six filter modes, pinning, copy/share, delete, and clear-history behavior remain on their existing code paths.
