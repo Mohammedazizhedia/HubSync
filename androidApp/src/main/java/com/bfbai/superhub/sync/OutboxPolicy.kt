@@ -60,7 +60,12 @@ internal object OutboxPolicy {
     fun transition(record: OutboxRecord, next: OutboxState): OutboxRecord? {
         if (record.state == next) return record
         val allowed = when (record.state) {
-            OutboxState.PENDING -> setOf(OutboxState.IN_FLIGHT, OutboxState.BLOCKED, OutboxState.DISCARDED)
+            // A delayed authenticated Relay receipt can arrive after restart recovery
+            // has reset an interrupted publication back to PENDING.
+            OutboxState.PENDING -> setOf(
+                OutboxState.IN_FLIGHT, OutboxState.DELIVERED,
+                OutboxState.BLOCKED, OutboxState.DISCARDED
+            )
             OutboxState.IN_FLIGHT -> setOf(
                 OutboxState.PENDING, OutboxState.PUBLISHED_TO_RELAY,
                 OutboxState.DELIVERED, OutboxState.BLOCKED
