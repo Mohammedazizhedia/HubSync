@@ -32,7 +32,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 
 1. Read each incoming encrypted line with an 8,000,000-character cap before allocating the complete line; oversized input closes the connection.
 2. Decrypt and validate the existing payload as today.
-2. If the ID is already in the receiver's consumed-ID cache, respond ACK (idempotent replay).
+3. If the ID is already in the receiver's consumed-ID cache, respond ACK (idempotent replay).
 4. If the same ID is currently in flight, respond RETRY rather than ACK.
 5. For a valid text/image, wait for the existing durable repository result:
    - `PERSISTED` -> ACK.
