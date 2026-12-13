@@ -1,3 +1,9 @@
+## Concurrent LAN fallback and Relay publish completion — 2026-12-13
+
+A narrow completion race exists because LAN and Relay share one durable outbox state. If LAN reports the peer unavailable, its callback can transition IN_FLIGHT → PENDING while a Relay HTTP request already accepted by the broker is still returning. The subsequent IN_FLIGHT → PUBLISHED_TO_RELAY transition then no longer matches the record's current state and would be rejected, leaving a broker-accepted message recorded as PENDING. This is safe against data loss but causes unnecessary re-publication after restart and makes durable state under-report the confirmed publication.
+
+The transition policy now permits PENDING → PUBLISHED_TO_RELAY to account for that ordering. It records only broker acceptance, never recipient delivery; DELIVERED remains reachable only through a matching LAN ACK or authenticated Relay receipt. A JVM policy regression assertion covers the delayed Relay completion after LAN fallback. Runtime test execution remains pending.
+
 
 
 ## Relay event line bounds — 2026-12-13
