@@ -1,3 +1,12 @@
+## 2026-12-13 — Implement bounded HUBSYNC2 handshake primitives
+
+- Added a pure Kotlin invitation → responder acceptance → initiator confirmation flow using the existing P-256 identity primitives and Android Keystore identity handle.
+- Added distinct role-bound proof purposes to the signed transcript, preventing response/confirmation reflection; proofs bind the session, challenge, ordered device identities, and key fingerprints.
+- Added a strict `HUBSYNC2:` codec with version/type separation, length-prefixed fields, strict UTF-8, canonical unpadded Base64URL, and bounded message/key/signature sizes. HUBSYNC1 is not parsed or modified by this layer.
+- Added JVM tests for successful mutual exchange, all message codec round trips, session/challenge/identity/signature substitution, role reflection, malformed/non-canonical/trailing/oversized codes, and invalid public keys.
+- Not yet implemented: pending-session/replay state manager, out-of-band fingerprint comparison UI, trusted-roster enrollment call site, v2 transport negotiation, signed receipt integration, or activation. Cryptographic signatures alone do not prevent first-contact MITM; explicit fingerprint comparison remains mandatory.
+- Validation: source-level review only. Gradle build and JVM tests have not been run; GitHub Actions runner allocation remains unresolved.
+
 ## 2026-12-13 — Specify the HUBSYNC2 mutual pairing handshake
 
 - Added `docs/PAIRING_HANDSHAKE_V2_PROTOCOL.md` defining a backward-compatible `HUBSYNC2:` handshake with invitation, responder acceptance, and initiator confirmation.
