@@ -1,3 +1,9 @@
+## 2026-12-13 — Keep failed Relay outbox publications retryable
+
+- Replaced the three-attempt Relay publish limit with capped exponential retry (1s–60s) while the current Relay lifecycle is active, reusing the exact durable encrypted envelope and message ID.
+- Return unconfirmed records to durable PENDING when Relay is disabled, the configured Relay URL is unusable, or the retry loop exits in the same lifecycle generation; avoid messages remaining stuck IN_FLIGHT after transient outages.
+- Relay HTTP success remains publication-only and never marks recipient delivery. Source-level review only; Gradle, automated tests, CI, and two-device verification remain pending.
+
 ## 2026-12-13 — Bound clipboard image imports and thumbnail decoding
 
 - Enforced a 50 MiB stream limit and actual raster-dimension validation for clipboard images, independent of provider MIME claims; reject invalid images and images above 100 megapixels.
