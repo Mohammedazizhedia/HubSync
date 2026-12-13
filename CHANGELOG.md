@@ -4,7 +4,7 @@
 - Revalidates every peer public key, fingerprint, and fingerprint-derived v2 device ID when loading the roster.
 - Rejects implicit key replacement; supports explicit approval of a new peer and revocation of an existing peer.
 - Missing integrity keys, malformed records, invalid MACs, and storage failures fail closed. Existing v1 pairing and history are untouched.
-- Added Android instrumentation coverage for approval, reload, revocation, and missing-integrity-key behavior.
+- Added Android instrumentation coverage for approval, reload, tampered-file rejection, revocation, and missing-integrity-key behavior.
 - The approval API is not connected to UI or pairing yet and must only be called after mutual cryptographic confirmation and explicit user approval.
 - Validation: source-level review only; no tests or Gradle build have been run.
 
