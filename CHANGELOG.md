@@ -1,3 +1,11 @@
+## 2026-12-13 — Specify the HUBSYNC2 mutual pairing handshake
+
+- Added `docs/PAIRING_HANDSHAKE_V2_PROTOCOL.md` defining a backward-compatible `HUBSYNC2:` handshake with invitation, responder acceptance, and initiator confirmation.
+- Bound the two signature roles to distinct domain-separated purposes, the same session/challenge, both ordered device identities, and both public-key encodings to prevent reflection and transcript substitution.
+- Defined strict bounded parsing, canonical Base64URL, replay/downgrade protections, explicit trust enrollment, cancellation behavior, and the out-of-band fingerprint comparison required to mitigate first-contact man-in-the-middle attacks.
+- This is a specification only: no handshake codec, UI, trust enrollment call site, v2 transport, or signed receipt activation has been added. HUBSYNC1 remains unchanged.
+- Validation: documentation review only; no Gradle build or tests were run.
+
 ## 2026-12-13 — Add authenticated trusted-device roster storage
 
 - Added a bounded 64-peer roster persisted through Android AtomicFile and authenticated with an HMAC-SHA-256 key retained in Android Keystore.
