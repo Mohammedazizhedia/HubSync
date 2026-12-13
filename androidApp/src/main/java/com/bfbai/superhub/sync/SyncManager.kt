@@ -624,31 +624,36 @@ object SyncManager {
         }
     }
 
-    /** Send durable pending envelopes to a newly discovered LAN peer. */
+    /** Send durable pending envelopes to a newly discovered LAN peer without disk I/O on NSD callbacks. */
     private fun drainOutboxLan() {
-        val store = outboxStore ?: return
-        val records = try {
-            store.load().filter {
-                it.state == OutboxState.PENDING ||
-                    it.state == OutboxState.IN_FLIGHT ||
-                    it.state == OutboxState.PUBLISHED_TO_RELAY
+        val generation = lifecycleGeneration
+        val job = scope.launch {
+            val store = outboxStore ?: return@launch
+            val records = try {
+                store.load().filter {
+                    it.state == OutboxState.PENDING ||
+                        it.state == OutboxState.IN_FLIGHT ||
+                        it.state == OutboxState.PUBLISHED_TO_RELAY
+                }
+            } catch (e: Exception) {
+                DiagLog.d("sync", "outbox LAN recovery unavailable: ${e.javaClass.simpleName}")
+                return@launch
             }
-        } catch (e: Exception) {
-            DiagLog.d("sync", "outbox LAN recovery unavailable: ${e.javaClass.simpleName}")
-            return
+            for (record in records) {
+                if (!started || generation != lifecycleGeneration || !active() || peers.isEmpty()) return@launch
+                val bytes = store.readPayload(record.messageId) ?: continue
+                val line = try { String(bytes, Charsets.UTF_8) } catch (_: Exception) { continue }
+                if (record.state == OutboxState.PENDING) {
+                    if (!store.transition(record.messageId, OutboxState.IN_FLIGHT)) continue
+                }
+                sendLan(line, record.messageId) {
+                    try { store.transition(record.messageId, OutboxState.DELIVERED) }
+                    catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
+                }
+            }
         }
-        for (record in records) {
-            if (!started || !active() || peers.isEmpty()) return
-            val bytes = store.readPayload(record.messageId) ?: continue
-            val line = try { String(bytes, Charsets.UTF_8) } catch (_: Exception) { continue }
-            if (record.state == OutboxState.PENDING) {
-                if (!store.transition(record.messageId, OutboxState.IN_FLIGHT)) continue
-            }
-            sendLan(line, record.messageId) {
-                try { store.transition(record.messageId, OutboxState.DELIVERED) }
-                catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
-            }
-        }
+        transportJobs.add(job)
+        job.invokeOnCompletion { transportJobs.remove(job) }
     }
 
     private fun stopTransports() {
