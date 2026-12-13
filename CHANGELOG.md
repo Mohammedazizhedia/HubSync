@@ -1,3 +1,9 @@
+## 2026-12-13 — Continuous Relay receipt retry and delayed acknowledgements
+- Keep the receipt publisher active with capped exponential backoff (3 seconds up to 60 seconds) while Relay is enabled, rather than stopping permanently after three failed attempts.
+- Accept delayed receipts for an existing outbox record; exact message identity and the requirement that receipt issue time post-date durable enqueue provide the relevant binding without rejecting a legitimate long-offline receiver.
+- Updated the reliability document to reflect the retry worker and delayed-receipt semantics.
+- Runtime validation remains pending.
+
 ## 2026-12-13 — Durable Relay receipt retries and stricter matching
 - Persist encrypted outgoing delivery receipts in a bounded 100-entry local journal before network publication.
 - Retry queued receipts after transport startup/rebuild; retain entries through transient failures and remove them only after Relay accepts publication.
