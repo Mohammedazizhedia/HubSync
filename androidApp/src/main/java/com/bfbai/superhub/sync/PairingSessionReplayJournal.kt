@@ -33,35 +33,33 @@ internal class AndroidPairingSessionReplayJournal(
 ) : PairingSessionReplayJournal {
     private val atomicFile = AtomicFile(File(context.noBackupFilesDir, fileName))
 
-    @Synchronized
-    override fun loadSeenSessionIds(): Set<String>? {
-        if (!hasStoredJournal()) return emptySet()
-        val key = loadMacKey(createIfMissing = false) ?: return null
+    override fun loadSeenSessionIds(): Set<String>? = synchronized(PROCESS_LOCK) {
+        if (!hasStoredJournal()) return@synchronized emptySet()
+        val key = loadMacKey(createIfMissing = false) ?: return@synchronized null
         val bytes = try {
             atomicFile.openRead().use { it.readBounded(MAX_FILE_BYTES) }
         } catch (_: Exception) {
-            return null
+            return@synchronized null
         }
-        return decodeAndVerify(bytes, key)
+        decodeAndVerify(bytes, key)
     }
 
-    @Synchronized
-    override fun recordSeenSessionId(sessionId: String): Boolean {
-        if (!isValidSessionId(sessionId)) return false
-        val key = loadMacKey(createIfMissing = true) ?: return false
+    override fun recordSeenSessionId(sessionId: String): Boolean = synchronized(PROCESS_LOCK) {
+        if (!isValidSessionId(sessionId)) return@synchronized false
+        val key = loadMacKey(createIfMissing = true) ?: return@synchronized false
         val current = if (hasStoredJournal()) {
             val bytes = try {
                 atomicFile.openRead().use { it.readBounded(MAX_FILE_BYTES) }
             } catch (_: Exception) {
-                return false
+                return@synchronized false
             }
-            decodeAndVerify(bytes, key) ?: return false
+            decodeAndVerify(bytes, key) ?: return@synchronized false
         } else emptySet()
-        if (sessionId in current) return false
+        if (sessionId in current) return@synchronized false
         val updated = LinkedHashSet(current)
         updated.add(sessionId)
         while (updated.size > MAX_SESSIONS) updated.remove(updated.first())
-        return persist(updated, key)
+        persist(updated, key)
     }
 
     private fun persist(ids: Set<String>, key: SecretKey): Boolean {
@@ -218,6 +216,7 @@ internal class AndroidPairingSessionReplayJournal(
     }
 
     private companion object {
+        val PROCESS_LOCK = Any()
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val HMAC_ALGORITHM = "HmacSHA256"
         const val DEFAULT_MAC_ALIAS = "hubsync.pairing.replay.hmac.v2"
