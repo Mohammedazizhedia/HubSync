@@ -65,7 +65,11 @@ class OutboxPolicyTest {
         assertEquals(OutboxState.PUBLISHED_TO_RELAY, published.state)
         assertEquals(OutboxState.DELIVERED, delivered.state)
         assertNull(OutboxPolicy.transition(delivered, OutboxState.PENDING))
-        assertNull(OutboxPolicy.transition(pending, OutboxState.DELIVERED))
+        // A valid receipt may arrive after restart recovery has reset the record to PENDING.
+        assertEquals(
+            OutboxState.DELIVERED,
+            OutboxPolicy.transition(pending, OutboxState.DELIVERED)!!.state
+        )
 
         val blocked = OutboxPolicy.transition(pending, OutboxState.BLOCKED)!!
         assertEquals(OutboxState.PENDING, OutboxPolicy.transition(blocked, OutboxState.PENDING)!!.state)
