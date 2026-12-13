@@ -1,3 +1,12 @@
+## 2026-12-13 — Integrate authenticated Relay delivery receipts
+- Added an independent persisted Relay receipt cursor and a bounded journal of message IDs whose actual text/image content was durably stored; pairing replacement/unpair clears this state, while legacy secret migration preserves it.
+- Receiver now emits encrypted receipts only after durable HistoryRepository persistence and both content/consumed markers commit. Known-persisted duplicates can regenerate a lost receipt; permanent rejections do not claim content delivery.
+- Added a dedicated receipt poller. Sender authenticates/decrypts receipts, validates sender identity and exact message ID against the durable outbox, then commits DELIVERED; invalid/replayed receipts cannot delete pending payloads.
+- Allowed delayed valid receipts to complete records recovered as PENDING or BLOCKED after restart/payload recovery.
+- Preserved legacy content receive compatibility; legacy/malformed sender identity is simply not eligible for receipt generation.
+- Multi-peer limitation remains: shared pairing secret means any holder can issue a receipt, and the sender does not yet have an expected recipient identity or per-recipient outbox state.
+- Source implementation only; Gradle build, unit test execution, ntfy interoperability, and two-device validation remain pending.
+
 ## 2026-12-13 — Add Relay receipt cryptographic foundation
 - Added a dedicated, versioned Relay receipt topic derived with its own HKDF info label, separate from the ordinary message topic.
 - Added a receipt-only HKDF encryption key and AES-256-GCM authenticated payload using receipt-specific AAD; existing sync-message wire format is unchanged.
