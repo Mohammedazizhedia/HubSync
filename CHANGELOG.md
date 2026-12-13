@@ -2,6 +2,7 @@
 
 - Pairing secret migration now fails closed when Android Keystore persistence is unavailable; legacy data is retained for retry, and derived keys are returned as defensive copies.
 - Zero temporary input keying material and HKDF intermediate bytes after derivation; serialize room-ID reads with pairing-key invalidation.
+- Clear temporary AES key copies after message encryption/decryption, including exceptional exits.
 
 # HubSync Changelog
 
