@@ -1,3 +1,14 @@
+## HUBSYNC2 mutual fingerprint-gated trust enrollment (2026-12-13)
+
+- Added `PairingTrustEnrollmentCoordinator` to orchestrate the existing invitation → response → confirmation primitives without activating any transport.
+- Initiator and responder each receive a verified peer identity for review, and each side must supply the exact full fingerprint that the user independently compared over a trusted out-of-band channel.
+- The initiator cannot persist the responder until the responder signature is verified and the initiator fingerprint approval is supplied. The responder cannot persist the initiator until the signed confirmation is verified and the responder fingerprint approval is supplied.
+- Both paths reject fingerprint mismatch, wrong local initiator identity, invalid/expired sessions, and trust-store persistence failure.
+- The registry now executes trust persistence while holding the session transition lock and consumes the session only when persistence succeeds, preventing a session-expiry race from leaving an unpaired trust record.
+- Added JVM tests for both-side approval, mismatches, persistence failures/retry, wrong local identity, and altered confirmation.
+- Not wired to UI, TrustedDeviceStore instance, or transport activation. Callers must provide `TrustedDeviceStore::approvePeer` and must only pass a fingerprint after an actual independent human comparison.
+- Validation remains source-level only; Gradle/JVM tests and two-device tests have not run.
+
 # HubSync implementation status
 
 Base: HubSync-New-Repository(3).zip supplied in the conversation Library.
