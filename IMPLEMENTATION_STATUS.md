@@ -1,3 +1,9 @@
+## 2026-12-13 — Floating Shelf category filter usability
+- Increased the category strip from 42dp to 48dp to accommodate more reliable 40dp filter-chip touch targets.
+- Added 56dp minimum chip width, centered labels, localized content descriptions with category counts/selected state, and focusability.
+- Preserved all six category keys, persisted selection, filter predicates, and existing render/scroll behavior.
+- Validation: source-level review only. The latest GitHub Actions run (#291) failed before exposing any job steps or logs; no Gradle/build/test result is available.
+
 ## 2026-12-13 — Floating Shelf action accessibility and touch targets
 - Increased the minimum touch target for item and group pin/unpin and delete controls to 40dp, while centering the glyphs for more consistent alignment.
 - Added localized content descriptions and keyboard/screen-reader focusability for these four action controls.
