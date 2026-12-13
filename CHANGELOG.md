@@ -1,3 +1,8 @@
+## 2026-12-13 — Preserve pending versus consumed replay state
+- Keep a newly registered handshake pending in the in-memory registry while its ID is durably reserved against reuse after restart.
+- Validate the registry clock before persisting an ID, avoiding unnecessary journal entries for sessions that cannot be created.
+- Added a regression assertion for the state distinction; tests remain unexecuted.
+
 ## 2026-12-13 — Add Android replay journal instrumentation coverage
 - Added AndroidJUnit4 tests against the actual Keystore-backed replay journal.
 - Covers persistence across instances, duplicate/malformed IDs, corrupted journal rejection, missing integrity-key rejection, and the 256-entry rolling bound.
