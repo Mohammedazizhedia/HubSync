@@ -370,3 +370,11 @@
 
 - Cancel the overlay response safety timeout once an image result has been received and asynchronous persistence owns the capture queue. This prevents a slow image save from losing FIFO ownership to the timeout.
 - Source reviewed; build and runtime verification remain pending while GitHub Actions cannot assign a hosted runner.
+
+
+## Clipboard image callback completion hardening — 2026-12-13
+
+- Made image-capture queue ownership release from a `finally` path, so a failure while scheduling a retry cannot strand later clipboard requests.
+- Wrapped main-thread image-history handling so exceptions are reported as a failed capture while the completion callback still runs; if the main Handler refuses the callback, the request is released as failed instead of remaining stuck indefinitely.
+- Preserved FIFO sequencing: the next capture starts only after image persistence/history handling has completed or failed.
+- Validation: source patch and exact callback paths reviewed. Gradle compilation, automated tests, and device verification remain pending; GitHub Actions runner allocation is still unresolved.
