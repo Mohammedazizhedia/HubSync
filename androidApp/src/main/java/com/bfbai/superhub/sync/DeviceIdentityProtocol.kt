@@ -45,6 +45,10 @@ internal object DeviceIdentityProtocol {
         }
     }
 
+    /** Derives the v2 device ID from the first 128 bits of its public-key fingerprint. */
+    fun deviceIdForFingerprint(fingerprint: String): String? =
+        fingerprint.takeIf(::isFingerprint)?.take(32)
+
     fun sign(proof: DeviceIdentityProof, privateKey: PrivateKey): ByteArray? {
         val message = canonicalBytes(proof) ?: return null
         if (!privateKey.algorithm.equals("EC", ignoreCase = true) ||
@@ -120,15 +124,12 @@ internal object DeviceIdentityProtocol {
         proof.sessionId.length in 16..64 &&
             proof.sessionId.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' } &&
             proof.challenge.size == CHALLENGE_BYTES &&
-            isDeviceId(proof.signerDeviceId) &&
-            isDeviceId(proof.peerDeviceId) &&
-            proof.signerDeviceId != proof.peerDeviceId &&
             isFingerprint(proof.signerFingerprint) &&
             isFingerprint(proof.peerFingerprint) &&
+            proof.signerDeviceId == deviceIdForFingerprint(proof.signerFingerprint) &&
+            proof.peerDeviceId == deviceIdForFingerprint(proof.peerFingerprint) &&
+            proof.signerDeviceId != proof.peerDeviceId &&
             proof.signerFingerprint != proof.peerFingerprint
-
-    private fun isDeviceId(value: String): Boolean =
-        value.length == 8 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
     private fun isFingerprint(value: String): Boolean =
         value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
