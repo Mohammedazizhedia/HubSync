@@ -81,3 +81,12 @@ This document records the user's latest hands-on feedback. These are requested c
 - Every menu action can be independently shown/hidden; whole-menu visibility is persistent and recoverable through Settings.
 - Reordering, visibility preferences, and reset survive process restart and do not alter action permissions or underlying functionality.
 - Verify edge-docked, centered-closed, and open states at phone and tablet sizes, including drag/drop, touch target, accessibility, and screen-edge insets.
+
+
+### Essential actions and recoverable customization — 2026-12-14
+- Menu customization must distinguish **essential/core actions** from optional actions. Essential actions must remain available and must not be hideable when hiding them would block a necessary workflow or recovery path.
+- Settings must always remain reachable, even when the entire overflow menu is hidden. Provide a clear alternate Settings entry point in the shelf or another persistent app surface.
+- Optional menu actions may be independently shown/hidden and reordered. Hidden actions retain their saved relative order.
+- Provide **Reset to defaults** for visibility and ordering. Reset restores the canonical default menu order and default visibility without deleting notes, shelf content, groups, or other user data.
+- Make the essential/optional distinction clear in the customization UI so users understand why some actions cannot be hidden.
+- Acceptance: with the overflow menu hidden and optional actions disabled, Settings and all essential recovery/navigation paths remain reachable; reset restores defaults without data loss.
