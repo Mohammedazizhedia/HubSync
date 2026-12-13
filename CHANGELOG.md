@@ -1,3 +1,7 @@
+## 2026-12-13 — Reject malformed outbox journal encoding
+- Decode bounded outbox journal bytes with strict UTF-8 validation; malformed sequences are rejected before JSON parsing instead of being silently replaced.
+- Added malformed-UTF-8 coverage to the bounded journal test. Not executed.
+
 ## 2026-12-13 — Preserve the active outbox store across repeated starts
 - Make `SyncManager.start()` idempotent before initializing/replacing the outbox store, avoiding a second in-memory journal instance while transport jobs from the first lifecycle may still be active.
 - Runtime/concurrency verification pending.
