@@ -192,3 +192,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - If Relay is disabled or the retry loop exits without confirmed publication in the current generation, the record is returned to durable `PENDING`; generation cancellation remains recoverable by the existing rebuild path after transport writers are joined.
 - A missing/invalid HTTPS Relay base also returns the record to `PENDING` rather than stranding it.
 - Validation performed: source-level control-flow review and exact state-transition inspection. Gradle build, JVM/instrumentation execution, CI, and real-device/network interruption tests remain pending.
+
+
+## LAN outbox retry recovery — 2026-12-13
+
+- Replaced the three-attempt LAN send limit with retries using capped exponential backoff (500ms to 60s) while the discovered peer remains present and the same sync lifecycle is active.
+- Retries reuse the same immutable encrypted envelope and message ID. A matching LAN ACK remains the only LAN delivery-completion signal.
+- When a peer disappears or sync becomes inactive, a LAN-only pending item returns to durable `PENDING`; an active Relay publication is not downgraded by a concurrent LAN failure. Lifecycle cancellation remains recovered by the existing rebuild/reset path.
+- Validation: source-level call-site and state-transition review only. Gradle build, automated tests, CI, and real two-device/network-loss tests remain pending.
