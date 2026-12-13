@@ -77,4 +77,53 @@ class TrustedDeviceStoreTest {
             }
         }
     }
+    @Test
+    fun concurrentStoreInstancesDoNotLoseApprovedPeers() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val suffix = System.nanoTime().toString()
+        val fileName = "hubsync_test_roster_concurrent_$suffix.bin"
+        val file = java.io.File(context.noBackupFilesDir, fileName)
+        val alias = "hubsync.test.roster.concurrent.$suffix"
+        try {
+            val first = TrustedDeviceStore(context, alias, fileName)
+            val second = TrustedDeviceStore(context, alias, fileName)
+            val records = (0 until 16).map {
+                val pair = KeyPairGenerator.getInstance("EC").run {
+                    initialize(ECGenParameterSpec("secp256r1"))
+                    generateKeyPair()
+                }
+                val encoded = pair.public.encoded
+                val fingerprint = DeviceIdentityProtocol.fingerprint(encoded)!!
+                TrustedDeviceRecord(
+                    DeviceIdentityProtocol.deviceIdForFingerprint(fingerprint)!!,
+                    fingerprint,
+                    encoded,
+                    1_800_000_000_000L + it
+                )
+            }
+            val gate = java.util.concurrent.CountDownLatch(1)
+            val results = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+            val workers = records.mapIndexed { index, record ->
+                Thread {
+                    gate.await()
+                    val store = if (index % 2 == 0) first else second
+                    results.add(store.approvePeer(record))
+                }.apply { start() }
+            }
+            gate.countDown()
+            workers.forEach { it.join() }
+
+            assertTrue(results.all { it })
+            assertTrue(first.listTrusted()?.map { it.deviceId }?.toSet() == records.map { it.deviceId }.toSet())
+        } finally {
+            file.delete()
+            java.io.File(file.path + ".bak").delete()
+            java.io.File(file.path + ".new").delete()
+            java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                if (containsAlias(alias)) deleteEntry(alias)
+            }
+        }
+    }
+
 }
