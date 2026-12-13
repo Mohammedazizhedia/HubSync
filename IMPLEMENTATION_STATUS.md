@@ -140,3 +140,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - The timeout is now tracked by capture token and cancelled when the overlay returns an image and asynchronous persistence takes ownership. Normal request completion also removes the tracked timeout. The image callback remains responsible for advancing the queue.
 - This keeps the timeout as protection against a missing overlay response without allowing it to overtake slow image I/O.
 - Source-level checks passed for timeout tracking, cancellation on the asynchronous image path, cleanup on normal completion, and image-owned queue completion. Gradle compilation and runtime tests remain unverified because GitHub-hosted runner assignment is failing before steps start.
+
+
+## Clipboard image callback completion hardening — 2026-12-13
+
+- Made image-capture queue ownership release from a `finally` path, so a failure while scheduling a retry cannot strand later clipboard requests.
+- Wrapped main-thread image-history handling so exceptions are reported as a failed capture while the completion callback still runs; if the main Handler refuses the callback, the request is released as failed instead of remaining stuck indefinitely.
+- Preserved FIFO sequencing: the next capture starts only after image persistence/history handling has completed or failed.
+- Validation: source patch and exact callback paths reviewed. Gradle compilation, automated tests, and device verification remain pending; GitHub Actions runner allocation is still unresolved.
