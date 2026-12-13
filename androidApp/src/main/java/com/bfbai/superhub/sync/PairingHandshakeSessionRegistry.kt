@@ -36,7 +36,7 @@ internal class PairingHandshakeSessionRegistry(
     init {
         require(sessionTtlMillis in 1_000L..MAX_SESSION_TTL_MILLIS)
         if (replayJournal != null) {
-            val restored = replayJournal.loadSeenSessionIds()
+            val restored = runCatching { replayJournal.loadSeenSessionIds() }.getOrNull()
             if (restored == null || restored.size > MAX_CONSUMED_SESSIONS ||
                 restored.any { !isValidSessionId(it) }
             ) {
@@ -215,7 +215,7 @@ internal class PairingHandshakeSessionRegistry(
         ) return false
         // Persist before accepting the invitation. A failed or unavailable
         // journal permanently fails closed for this registry instance.
-        if (replayJournal != null && !replayJournal.recordSeenSessionId(invitation.sessionId)) {
+        if (replayJournal != null && !runCatching { replayJournal.recordSeenSessionId(invitation.sessionId) }.getOrDefault(false)) {
             replayReady = false
             return false
         }
