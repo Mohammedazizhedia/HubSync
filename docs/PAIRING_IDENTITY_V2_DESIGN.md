@@ -30,7 +30,7 @@ Consequently, any paired installation can construct an authenticated receipt cla
 
 Each installation creates a signing key pair locally. Preferred algorithm: ECDSA P-256 with SHA-256 using Android Keystore, subject to API/device compatibility tests. The private key remains non-exportable. The public key is encoded in a canonical DER representation and assigned a SHA-256 fingerprint.
 
-The device ID is bound to the public-key fingerprint. Existing random v1 device IDs are not silently reused as proof of identity. A v2 identity record contains:
+The device ID is bound to the public-key fingerprint. The v2 device ID is the first 128 bits (32 lowercase hex characters) of the SHA-256 public-key fingerprint; v1's existing 8-character random IDs remain a separate legacy namespace and are not silently reused as proof of identity. A v2 identity record contains:
 
 - protocol version;
 - device ID;
@@ -45,10 +45,10 @@ Receipt signatures cover a canonical, length-delimited representation of at leas
 
 The Android source now contains a platform-neutral `DeviceIdentityProtocol` helper that:
 
-- accepts only P-256 EC public keys in X.509 SubjectPublicKeyInfo form and computes a lowercase SHA-256 fingerprint over the canonical provider encoding;
+- accepts only P-256 EC public keys in X.509 SubjectPublicKeyInfo form and computes a lowercase SHA-256 fingerprint over the canonical provider encoding; derives a 128-bit v2 device ID from that fingerprint;
 - constructs a domain-separated, versioned, length-delimited proof transcript containing the session ID, 32-byte challenge, signer device ID/fingerprint, and peer device ID/fingerprint;
 - signs the transcript with SHA256withECDSA and verifies it against the public key whose fingerprint is named by the signer;
-- rejects malformed IDs/fingerprints, identical signer/peer identities, invalid challenge lengths, unsupported public keys, oversized keys, and oversized signatures.
+- rejects malformed IDs/fingerprints, device IDs that do not match their fingerprint, identical signer/peer identities, invalid challenge lengths, unsupported public keys, oversized keys, and oversized signatures.
 
 JVM tests have been added for valid signing/verification, transcript tampering, wrong signing keys, invalid fields, unsupported public-key bytes, and fingerprint stability.
 
