@@ -123,3 +123,16 @@ HubSync is complete for its declared Android scope when:
 3. Do not open a new adjacent fix loop without a reproduced defect or a failing acceptance test.
 4. Update this roadmap and implementation status only with evidence-backed changes.
 5. Close a phase only at its exit gate, then move to the next phase.
+
+
+## New user-feedback execution track — 2026-12-14
+
+Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBACK_2026-12-14.md`. Execute as isolated batches in this order:
+
+- **A — Clipboard + legacy sync:** repair rapid consecutive code-block capture; trace and fix legacy-history backfill while preventing duplicates, deleted/private-content leakage, and timestamp/ID loss.
+- **B — Device attribution:** expose stable connected-device names; add the built-in Shared/مشاركة group and stable per-device color markers.
+- **C — Menu + notes:** implement the exact seven-item default menu order, persistent drag/drop reordering and reset; move diagnostics into the appropriate in-app section; add persistent local Note above group names.
+- **D — Pairing/import polish:** follow the active app theme on Pair device; put QR instructions below the code; aggregate repetitive ignored-content import warnings without weakening filtering.
+- **E — Shelf affordances:** redesign edge-docked and centered collapsed shelf states as compact near-square tiles; align the drop target with the shelf's linear icon/border style and the Drag here label.
+
+**Current status:** requirements captured only. No code change, test pass, build, or device verification for these new requests is claimed yet. Begin with source tracing on the latest branch head; keep existing privacy, data ownership, undo, FIFO, and sync invariants intact.
