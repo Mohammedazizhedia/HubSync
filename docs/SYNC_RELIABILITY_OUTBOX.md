@@ -1,5 +1,14 @@
 
 
+## Relay event line bounds — 2026-12-13
+
+- Both Relay polling streams now read newline-delimited JSON through a bounded reader rather than `readLine()`, which can allocate an arbitrarily large string before validation.
+- Message events have an 8,000,000-character ceiling, sized above the Base64 representation of the currently supported 4 MiB image envelope plus JSON framing. Authenticated receipt events have a separate 64 KiB ceiling.
+- An oversized line is drained with constant retained memory and discarded; its cursor is not committed. The poller can continue to later events in the same stream. If no later event arrives, the uncommitted event may be encountered again on reconnect, but it cannot force unbounded line allocation.
+- JVM tests cover the exact limit with CRLF, draining an oversized line before a valid next event, and EOF without a final newline. Tests remain unexecuted pending a working Gradle runner.
+
+
+
 ## Strict journal encoding — 2026-12-13
 
 - The 512 KiB bounded journal reader now rejects malformed or unmappable UTF-8 bytes before JSON parsing. This prevents silent replacement characters from changing opaque identifiers or metadata during recovery.
