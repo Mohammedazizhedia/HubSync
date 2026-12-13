@@ -1,3 +1,10 @@
+## Replay registry state semantics correction (2026-12-13)
+
+- Corrected the distinction between an ID recorded durably as "seen" and an in-memory session that has actually been completed, cancelled, or expired.
+- A successfully registered invitation is now pending, not reported as consumed; the durable journal still prevents that invitation from being re-registered after process restart.
+- Validate the registry clock before writing the journal so an invalid clock does not burn a session ID without creating pending state.
+- Added a regression assertion for the pending-versus-consumed distinction. Execution remains pending.
+
 ## Android replay journal instrumentation coverage (2026-12-13)
 
 - Added AndroidJUnit4 instrumentation coverage for the real `AndroidPairingSessionReplayJournal` implementation, not only the in-memory registry fake.
