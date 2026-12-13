@@ -35,8 +35,9 @@ internal class PairingHandshakeSessionRegistry(
 
     init {
         require(sessionTtlMillis in 1_000L..MAX_SESSION_TTL_MILLIS)
-        if (replayJournal != null) {
-            val restored = runCatching { replayJournal.loadSeenSessionIds() }.getOrNull()
+        val journal = replayJournal
+        if (journal != null) {
+            val restored = runCatching { journal.loadSeenSessionIds() }.getOrNull()
             if (restored == null || restored.size > MAX_CONSUMED_SESSIONS ||
                 restored.any { !isValidSessionId(it) }
             ) {
@@ -218,7 +219,8 @@ internal class PairingHandshakeSessionRegistry(
         // Persist before accepting the invitation. The journal tracks IDs that
         // have ever entered a handshake; the in-memory consumed set remains
         // reserved for completed, cancelled, or expired sessions.
-        if (replayJournal != null && !runCatching { replayJournal.recordSeenSessionId(invitation.sessionId) }.getOrDefault(false)) {
+        val journal = replayJournal
+        if (journal != null && !runCatching { journal.recordSeenSessionId(invitation.sessionId) }.getOrDefault(false)) {
             replayReady = false
             return false
         }
