@@ -14,7 +14,7 @@ Date: 2026-12-13
 
 ## Existing v1 behavior and limitation
 
-Each LAN connection currently carries one encrypted message line. The sender closes the socket after writing; the receiver calls `handleLine` but ignores its `CONSUMED/RETRY` outcome. There is no response frame, so a transient persistence failure cannot reach the sender. Relay has a cursor/reconnect mechanism; LAN does not.
+Each LAN connection carries an encrypted message line. New receivers now write a response frame after `handleLine` returns; legacy senders may already have closed and do not read it. Until the sender retry/read stage is implemented, transient LAN failures are signaled on the wire but are not yet acted on by new senders. Relay has its own cursor/reconnect mechanism.
 
 Message IDs are opaque to receivers. The sender now generates IDs as `deviceId:timestamp:UUID`, retaining the timestamp separately for freshness checks and avoiding same-millisecond collisions. Older receivers treat the ID as an opaque string, so this remains payload-compatible.
 
@@ -60,7 +60,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 ## Required implementation and tests before enabling
 
 - [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed Base64, unexpected prefixes, and newline/control characters.
-- [ ] Refactor receive handling to return a response decision without changing Relay cursor semantics.
+- [x] New LAN receivers return an ACK/RETRY response after processing each identified payload; response-write failure does not roll back the receive result.
 - Add a bounded ACK read to the sender and verify lifecycle cancellation closes sockets and cancels retry delays.
 - Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
 - Add integration tests for new/new, new/old, and old/new behavior where feasible.
