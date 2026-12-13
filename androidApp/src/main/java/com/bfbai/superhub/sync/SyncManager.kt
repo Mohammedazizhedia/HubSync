@@ -685,7 +685,7 @@ object SyncManager {
         val body = raw.copyOfRange(4 + hl, raw.size)
 
         val id = h.optString("i")
-        if (id.isEmpty()) return SyncReceiveOutcome.CONSUMED
+        if (!SyncMessagePolicy.isValidLanMessageId(id)) return SyncReceiveOutcome.CONSUMED
         onMessageId(id)
         if (h.optString("d") == SyncPrefs.deviceId) return SyncReceiveOutcome.CONSUMED
         val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
