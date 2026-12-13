@@ -1,3 +1,12 @@
+
+
+## Payload length mismatch recovery — 2026-12-13
+
+- Payload reads remain bounded by the journal-declared byte length and global payload cap.
+- If the bounded read completes but returns no payload because the stored byte count differs from the journal declaration (truncated or oversized file), the store attempts to durably transition the record to `BLOCKED`. It does not delete or rewrite the original payload, and it does not claim delivery.
+- An exception while opening/reading the file is treated separately as a potentially transient I/O failure; it returns no payload without permanently blocking the record.
+- A regression test covers the mismatch policy and preservation of payload identity/length. Test execution is pending.
+
 # HubSync — Durable Outbox and Relay Receipt Design
 
 Status: stages 1–5 are integrated in source, including durable outbox, LAN ACK completion, separately keyed Relay receipts, receiver-side durable receipt queue/retry, receipt polling, and sender-side outbox completion. Store-level recovery tests and all runtime validation remain pending.
