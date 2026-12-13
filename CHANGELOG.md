@@ -1,3 +1,10 @@
+## 2026-12-13 — Specify mutually authenticated device pairing v2
+
+- Documented why the current v1 shared pairing secret authenticates a paired group but cannot prove the unique device identity named by a Relay receipt.
+- Specified a non-breaking v2 direction: per-installation Android Keystore signing identity, public-key fingerprint, mutual invitation/response/confirmation, explicit peer approval, signed receipts, and recipient-specific delivery state.
+- Documented v1 compatibility, downgrade protection, web/desktop interoperability requirements, key lifecycle, and required protocol/device tests.
+- Design only: no pairing code format, key storage, UI, or wire protocol has been changed. Existing v1 pairing remains active; per-device receipt authentication is not yet available.
+
 ## 2026-12-13 — Receipt queue integrity and clock-skew handling
 - Keep the receipt publisher retrying with capped exponential backoff until queued receipts are accepted or the transport lifecycle stops.
 - Do not silently trim or skip malformed, duplicate, or over-limit entries in the pending receipt journal; fail closed and preserve the stored journal for recovery.
