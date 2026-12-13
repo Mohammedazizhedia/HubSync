@@ -1083,7 +1083,7 @@ object SyncManager {
                         throw e
                     } catch (e: Exception) {
                         if (started && generation == lifecycleGeneration) {
-                            DiagLog.d("sync", "lan attempt \${attempt + 1} failed: \${e.javaClass.simpleName}")
+                            DiagLog.d("sync", "lan attempt ${attempt + 1} failed: ${e.javaClass.simpleName}")
                         }
                     } finally {
                         socket?.let {
