@@ -99,7 +99,7 @@ class PairingHandshakeSessionRegistryTest {
 
     @Test
     fun cancellationConsumesSessionAndPreventsReuse() {
-        val (invitation, _, _) = exchange()
+        val invitation = exchange().invitation
         val registry = PairingHandshakeSessionRegistry({ 30_000L })
         assertTrue(registry.registerInitiatorInvitation(invitation))
         assertTrue(registry.cancel(invitation.sessionId))
