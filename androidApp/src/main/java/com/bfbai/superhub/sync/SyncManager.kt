@@ -472,9 +472,15 @@ object SyncManager {
                     if (HistoryRepository.isRemote(item)) continue
                     if (!active() || PrivacyPolicy.isPrivateMode()) continue
 
+                    val generation = lifecycleGeneration
+                    if (!started || !active()) continue
                     val path = item.imagePath
                     if (path != null) {
-                        if (SyncPrefs.images) scope.launch { sendImage(path, item.source, item.timestamp) }
+                        if (SyncPrefs.images) {
+                            val imageJob = scope.launch { sendImage(path, item.source, item.timestamp, generation) }
+                            transportJobs.add(imageJob)
+                            imageJob.invokeOnCompletion { transportJobs.remove(imageJob) }
+                        }
                         continue
                     }
                     if (item.text.length > MAX_TEXT) continue
@@ -482,13 +488,14 @@ object SyncManager {
                     if (item.text.length <= 1000 && SmartDetector.detect(item.text).kind == ItemKind.OTP) continue
                     val rt = synchronized(remoteTexts) { remoteTexts[item.text] }
                     if (rt != null && now - rt < 60_000L) continue
-                    dispatch("txt", item.source, item.timestamp, item.text.toByteArray(), null)
+                    dispatch("txt", item.source, item.timestamp, item.text.toByteArray(), null, generation)
                 }
             }
     }
 
-    private fun sendImage(path: String, source: String, ts: Long) {
+    private fun sendImage(path: String, source: String, ts: Long, generation: Long) {
         try {
+            if (!started || generation != lifecycleGeneration || !active()) return
             val f = File(path)
             if (!f.exists()) return
             if (f.length() > MAX_IMAGE) {
@@ -496,7 +503,12 @@ object SyncManager {
                 return
             }
             val ext = f.extension.lowercase().let { if (it in setOf("jpg", "png", "webp", "gif")) it else "jpg" }
-            dispatch("img", source, ts, f.readBytes(), ext)
+            val body = f.readBytes()
+            // Recheck after file I/O: stop/unpair may have happened while reading.
+            if (!started || generation != lifecycleGeneration || !active()) return
+            dispatch("img", source, ts, body, ext, generation)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             DiagLog.d("sync", "image send failed: ${e.javaClass.simpleName}")
         }
@@ -511,7 +523,12 @@ object SyncManager {
         return SyncCrypto.enc(buf.array())
     }
 
-    private fun dispatch(kind: String, source: String, ts: Long, body: ByteArray, ext: String?) {
+    private fun dispatch(
+        kind: String, source: String, ts: Long, body: ByteArray, ext: String?,
+        generation: Long = lifecycleGeneration
+    ) {
+        // Never start a new send from a stale watcher/image task or after unpair.
+        if (!started || generation != lifecycleGeneration || !active()) return
         val id = SyncPrefs.deviceId + ":" + ts
         val h = JSONObject()
         h.put("i", id)
@@ -530,7 +547,7 @@ object SyncManager {
 
     fun sendTest() {
         val t = "HubSync test " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
-        dispatch("txt", "test", System.currentTimeMillis(), t.toByteArray(), null)
+        dispatch("txt", "test", System.currentTimeMillis(), t.toByteArray(), null, lifecycleGeneration)
     }
 
     // ---------- الاستقبال ----------
