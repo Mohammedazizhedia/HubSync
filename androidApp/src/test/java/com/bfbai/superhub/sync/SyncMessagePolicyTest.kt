@@ -4,8 +4,30 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.StringReader
 
 class SyncMessagePolicyTest {
+    @Test
+    fun boundedRelayLineAcceptsLimitAndStripsCrLf() {
+        val reader = StringReader("1234\\r\\nnext")
+        assertEquals(BoundedLineResult.Line("1234"), readBoundedLine(reader, 4))
+        assertEquals(BoundedLineResult.Line("next"), readBoundedLine(reader, 4))
+        assertEquals(BoundedLineResult.EndOfInput, readBoundedLine(reader, 4))
+    }
+
+    @Test
+    fun oversizedRelayLineIsDrainedWithoutBlockingFollowingEvents() {
+        val reader = StringReader("12345\\nvalid-event\\n")
+        assertEquals(BoundedLineResult.Oversized, readBoundedLine(reader, 4))
+        assertEquals(BoundedLineResult.Line("valid-event"), readBoundedLine(reader, 16))
+        assertEquals(BoundedLineResult.EndOfInput, readBoundedLine(reader, 16))
+    }
+
+    @Test
+    fun boundedRelayLineReturnsFinalUnterminatedLineAtEof() {
+        assertEquals(BoundedLineResult.Line("last"), readBoundedLine(StringReader("last"), 4))
+    }
+
     @Test
     fun messageIdsRemainDistinctWhenEventsShareTheSameTimestamp() {
         val first = SyncMessagePolicy.messageId("device-a", 123456L, "nonce-1")
