@@ -330,15 +330,20 @@ object SyncPrefs {
             val array = JSONArray(raw)
             val byId = LinkedHashMap<String, PendingRelayReceipt>()
             for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
+                val item = array.optJSONObject(index)
+                    ?: throw IllegalStateException("Invalid pending receipt entry")
                 val messageId = item.optString("messageId", "")
                 val payload = item.optString("payload", "")
                 val createdAt = item.optLong("createdAt", 0L)
                 if (!SyncMessagePolicy.isValidLanMessageId(messageId) ||
                     payload.isEmpty() || payload.length > 2048 || createdAt <= 0L
-                ) continue
-                byId[messageId] = PendingRelayReceipt(messageId, payload, createdAt)
-                while (byId.size > MAX_PENDING_RELAY_RECEIPTS) byId.remove(byId.keys.first())
+                ) throw IllegalStateException("Invalid pending receipt fields")
+                if (byId.put(messageId, PendingRelayReceipt(messageId, payload, createdAt)) != null) {
+                    throw IllegalStateException("Duplicate pending receipt ID")
+                }
+                if (byId.size > MAX_PENDING_RELAY_RECEIPTS) {
+                    throw IllegalStateException("Pending receipt journal exceeds configured limit")
+                }
             }
             byId.values.toList()
         } catch (e: Exception) {
