@@ -925,126 +925,126 @@ object SyncManager {
         val receiptIdentityValid = senderDeviceId.matches(Regex("[0-9a-f]{8}")) &&
             id.startsWith("$senderDeviceId:")
         if (senderDeviceId == SyncPrefs.deviceId) return consumeMessageId(id)
-
-        // A receipt may have been lost after durable history persistence. The separate
-        // content marker lets a duplicate safely regenerate that receipt without
-        // acknowledging messages that were merely rejected/consumed.
-        val contentWasPersisted = synchronized(receivedContentIds) { id in receivedContentIds }
-        if (contentWasPersisted) {
-            val outcome = consumeMessageId(id)
-            if (outcome == SyncReceiveOutcome.CONSUMED && receiptIdentityValid) {
-                onPersistedMessage(id, senderDeviceId)
-            }
-            return outcome
-        }
-
-        val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
-        if (!SyncMessagePolicy.isFresh(h.optLong("t", 0L), System.currentTimeMillis(), maxAge)) {
-            return consumeMessageId(id)
-        }
-        synchronized(seenIds) {
-            if (id in seenIds) return SyncReceiveOutcome.CONSUMED
-        }
-        synchronized(consumedIds) {
-            if (id in consumedIds) return SyncReceiveOutcome.CONSUMED
-        }
         if (!inFlightIds.add(id)) return SyncReceiveOutcome.RETRY
 
-        var result = SyncReceiveOutcome.CONSUMED
-        var contentPersisted = false
         try {
-            val src = "↔ " + h.optString("n", "?")
-            when (h.optString("k")) {
-                "txt" -> {
-                    val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
-                        ?: return consumeMessageId(id)
-                    when (HistoryRepository.addRemoteTextAndAwait(text, src)) {
-                        HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
-                        HistoryRepository.TextInsertResult.RETRY -> {
-                            result = SyncReceiveOutcome.RETRY
-                            return result
-                        }
-                        HistoryRepository.TextInsertResult.PERSISTED -> {
-                            contentPersisted = true
-                            synchronized(remoteTexts) {
-                                remoteTexts[text] = System.currentTimeMillis()
-                                if (remoteTexts.size > 200) remoteTexts.clear()
-                            }
-                            DiagLog.d("sync", "received text ${text.length} chars")
-                            if (SyncPrefs.setClipboard && active()) {
-                                main.post { if (active()) setClip(text) }
-                            }
-                        }
-                    }
+            // A receipt may have been lost after durable history persistence. The separate
+            // content marker lets a duplicate safely regenerate that receipt without
+            // acknowledging messages that were merely rejected/consumed.
+            val contentWasPersisted = synchronized(receivedContentIds) { id in receivedContentIds }
+            if (contentWasPersisted) {
+                val outcome = consumeMessageId(id)
+                if (outcome == SyncReceiveOutcome.CONSUMED && receiptIdentityValid) {
+                    onPersistedMessage(id, senderDeviceId)
                 }
-                "img" -> {
-                    if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
-                        return consumeMessageId(id)
-                    }
-                    when (val saved = saveRemoteImage(body, h.optString("e", "jpg"))) {
-                        is RemoteImageSaveResult.Invalid -> return consumeMessageId(id)
-                        RemoteImageSaveResult.Retry -> {
-                            result = SyncReceiveOutcome.RETRY
-                            return result
-                        }
-                        is RemoteImageSaveResult.Saved -> {
-                            val insertResult = try {
-                                HistoryRepository.addImageAndAwait(saved.path, src, null, true)
-                            } catch (e: CancellationException) {
-                                result = SyncReceiveOutcome.RETRY
-                                throw e
-                            } catch (e: Exception) {
-                                DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
-                                HistoryRepository.ImageInsertResult.RetryRetained
-                            }
-                            when (insertResult) {
-                                HistoryRepository.ImageInsertResult.Persisted -> {
-                                    contentPersisted = true
-                                    DiagLog.d("sync", "received and persisted image ${body.size}B")
-                                }
-                                HistoryRepository.ImageInsertResult.RetryRetained -> {
-                                    result = SyncReceiveOutcome.RETRY
-                                    return result
-                                }
-                                HistoryRepository.ImageInsertResult.Rejected -> {
-                                    File(saved.path).delete()
-                                    result = SyncReceiveOutcome.RETRY
-                                    return result
-                                }
-                            }
-                        }
-                    }
-                }
-                else -> return consumeMessageId(id)
+                return outcome
             }
-        } catch (e: CancellationException) {
-            result = SyncReceiveOutcome.RETRY
-            throw e
-        } catch (e: Exception) {
-            DiagLog.d("sync", "message handling failed: ${e.javaClass.simpleName}")
-            result = SyncReceiveOutcome.RETRY
+
+            val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
+            if (!SyncMessagePolicy.isFresh(h.optLong("t", 0L), System.currentTimeMillis(), maxAge)) {
+                return consumeMessageId(id)
+            }
+            synchronized(seenIds) {
+                if (id in seenIds) return SyncReceiveOutcome.CONSUMED
+            }
+            synchronized(consumedIds) {
+                if (id in consumedIds) return SyncReceiveOutcome.CONSUMED
+            }
+
+            var result = SyncReceiveOutcome.CONSUMED
+            var contentPersisted = false
+            try {
+                val src = "↔ " + h.optString("n", "?")
+                when (h.optString("k")) {
+                    "txt" -> {
+                        val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
+                            ?: return consumeMessageId(id)
+                        when (HistoryRepository.addRemoteTextAndAwait(text, src)) {
+                            HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
+                            HistoryRepository.TextInsertResult.RETRY -> {
+                                result = SyncReceiveOutcome.RETRY
+                                return result
+                            }
+                            HistoryRepository.TextInsertResult.PERSISTED -> {
+                                contentPersisted = true
+                                synchronized(remoteTexts) {
+                                    remoteTexts[text] = System.currentTimeMillis()
+                                    if (remoteTexts.size > 200) remoteTexts.clear()
+                                }
+                                DiagLog.d("sync", "received text ${text.length} chars")
+                                if (SyncPrefs.setClipboard && active()) {
+                                    main.post { if (active()) setClip(text) }
+                                }
+                            }
+                        }
+                    }
+                    "img" -> {
+                        if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
+                            return consumeMessageId(id)
+                        }
+                        when (val saved = saveRemoteImage(body, h.optString("e", "jpg"))) {
+                            is RemoteImageSaveResult.Invalid -> return consumeMessageId(id)
+                            RemoteImageSaveResult.Retry -> {
+                                result = SyncReceiveOutcome.RETRY
+                                return result
+                            }
+                            is RemoteImageSaveResult.Saved -> {
+                                val insertResult = try {
+                                    HistoryRepository.addImageAndAwait(saved.path, src, null, true)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
+                                    HistoryRepository.ImageInsertResult.RetryRetained
+                                }
+                                when (insertResult) {
+                                    HistoryRepository.ImageInsertResult.Persisted -> {
+                                        contentPersisted = true
+                                        DiagLog.d("sync", "received and persisted image ${body.size}B")
+                                    }
+                                    HistoryRepository.ImageInsertResult.RetryRetained -> {
+                                        result = SyncReceiveOutcome.RETRY
+                                        return result
+                                    }
+                                    HistoryRepository.ImageInsertResult.Rejected -> {
+                                        File(saved.path).delete()
+                                        result = SyncReceiveOutcome.RETRY
+                                        return result
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> return consumeMessageId(id)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagLog.d("sync", "message handling failed: ${e.javaClass.simpleName}")
+                result = SyncReceiveOutcome.RETRY
+            }
+
+            if (result != SyncReceiveOutcome.CONSUMED) return result
+            if (contentPersisted) {
+                // Persist this marker before the general consumed-ID journal. If the latter
+                // fails, a later duplicate can complete consumption and re-emit the receipt.
+                if (!SyncPrefs.persistReceivedContentMessageId(id)) {
+                    DiagLog.d("sync", "could not persist received-content receipt marker")
+                    return SyncReceiveOutcome.RETRY
+                }
+                synchronized(receivedContentIds) {
+                    receivedContentIds.add(id)
+                    while (receivedContentIds.size > 500) receivedContentIds.remove(receivedContentIds.first())
+                }
+            }
+            val consumed = consumeMessageId(id)
+            if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted && receiptIdentityValid) {
+                onPersistedMessage(id, senderDeviceId)
+            }
+            return consumed
         } finally {
             inFlightIds.remove(id)
         }
-
-        if (result != SyncReceiveOutcome.CONSUMED) return result
-        if (contentPersisted) {
-            // Persist this marker before the general consumed-ID journal. If the latter
-            // fails, a later duplicate can complete consumption and re-emit the receipt.
-            if (!SyncPrefs.persistReceivedContentMessageId(id)) {
-                DiagLog.d("sync", "could not persist received-content receipt marker")
-                return SyncReceiveOutcome.RETRY
-            }
-            synchronized(receivedContentIds) {
-                receivedContentIds.add(id)
-                while (receivedContentIds.size > 500) receivedContentIds.remove(receivedContentIds.first())
-            }
-        }
-        val consumed = consumeMessageId(id)
-        if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted && receiptIdentityValid) {
-            onPersistedMessage(id, senderDeviceId)
-        }
-        return consumed
     }
 
     // Valid image data is distinguished from transient storage failures.
