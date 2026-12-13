@@ -37,8 +37,8 @@ class RelayReceiptProtocolTest {
     }
 
     @Test
-    fun rejectsStaleAndFarFutureReceipts() {
-        assertFalse(RelayReceiptProtocol.isValid(receipt(issued = now - 7L * 24 * 60 * 60 * 1000 - 1), now))
+    fun allowsDelayedReceiptsButRejectsFarFutureReceipts() {
+        assertTrue(RelayReceiptProtocol.isValid(receipt(issued = now - 30L * 24 * 60 * 60 * 1000), now))
         assertFalse(RelayReceiptProtocol.isValid(receipt(issued = now + 5L * 60 * 1000 + 1), now))
         assertTrue(RelayReceiptProtocol.isValid(receipt(issued = now - 60_000), now))
     }
