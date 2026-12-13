@@ -1,3 +1,9 @@
+## 2026-12-13 — Improve Floating Shelf category filter usability
+- Increased the category strip height slightly and gave each filter chip a 40dp minimum touch target with a 56dp minimum width.
+- Added localized accessibility descriptions that announce the category, item count, and selected state; chips are keyboard/screen-reader focusable.
+- Kept the existing six filters, persisted filter selection, filtering logic, and scroll-to-top behavior unchanged.
+- Validation: source-level review only; no successful Gradle build, automated test, or physical-device interaction test is claimed.
+
 ## 2026-12-13 — Make Floating Shelf actions easier to use
 - Increased item and group pin/unpin and delete controls to 40dp minimum touch targets and centered their icons.
 - Added Arabic/English accessibility descriptions and focusability without changing the underlying action handlers.
