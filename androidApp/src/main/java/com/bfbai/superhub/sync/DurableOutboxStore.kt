@@ -138,6 +138,7 @@ internal class DurableOutboxStore(context: Context) {
             throw IOException("Unable to create outbox directory")
         }
 
+        val recovered = mutableListOf<OutboxRecord>()
         val backup = File(journalBase.path + ".bak")
         if (journalBase.exists() || backup.exists()) {
             val json = try {
@@ -185,28 +186,28 @@ internal class DurableOutboxStore(context: Context) {
             ) {
                 throw IOException("Outbox journal exceeds configured limits")
             }
-            records.addAll(parsed)
+            recovered.addAll(parsed)
         }
 
         // A journal reference without a recoverable payload is retained as BLOCKED for
         // diagnosis; it is never silently dropped or falsely reported as delivered.
         var repaired = false
-        for (index in records.indices) {
-            val record = records[index]
+        for (index in recovered.indices) {
+            val record = recovered[index]
             val payload = File(directory, record.payloadFile)
             val backup = File(payload.path + ".bak")
             if (!payload.exists() && !backup.exists() &&
                 record.state != OutboxState.DELIVERED && record.state != OutboxState.DISCARDED
             ) {
-                records[index] = record.copy(state = OutboxState.BLOCKED)
+                recovered[index] = record.copy(state = OutboxState.BLOCKED)
                 repaired = true
             }
         }
-        if (repaired && !writeJournal(records)) {
+        if (repaired && !writeJournal(recovered)) {
             throw IOException("Unable to persist outbox recovery state")
         }
 
-        val referenced = records.map { it.payloadFile }.toSet()
+        val referenced = recovered.map { it.payloadFile }.toSet()
         directory.listFiles()?.forEach { file ->
             val name = file.name
             val payloadName = if (name.endsWith(".payload.bak")) name.removeSuffix(".bak") else name
@@ -214,6 +215,8 @@ internal class DurableOutboxStore(context: Context) {
                 file.delete()
             }
         }
+        records.clear()
+        records.addAll(recovered)
         loaded = true
     }
 
