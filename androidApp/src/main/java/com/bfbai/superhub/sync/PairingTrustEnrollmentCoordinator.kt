@@ -76,7 +76,7 @@ internal class PairingTrustEnrollmentCoordinator(
             remote.deviceId, remote.fingerprint,
             remote.publicKeyEncoded.copyOf(), approvedAt
         )
-        if (!sessions.completeInitiator(sessionId) { approvePeer(record) }) return null
+        if (!sessions.completeInitiator(confirmation) { approvePeer(record) }) return null
         return confirmation
     }
 
@@ -115,6 +115,6 @@ internal class PairingTrustEnrollmentCoordinator(
             remote.deviceId, remote.fingerprint,
             remote.publicKeyEncoded.copyOf(), approvedAt
         )
-        return sessions.completeResponder(sessionId) { approvePeer(record) }
+        return sessions.completeResponder(confirmation) { approvePeer(record) }
     }
 }
