@@ -65,6 +65,9 @@ internal object SyncMessagePolicy {
         }
     }
 
+    fun matchesLanResponse(frame: LanResponseFrame?, expectedMessageId: String): Boolean =
+        frame != null && frame.messageId == expectedMessageId
+
     private fun isSafeResponseId(id: String, bytes: ByteArray): Boolean =
         id.isNotEmpty() && bytes.isNotEmpty() && bytes.size <= MAX_LAN_RESPONSE_ID_BYTES &&
             id.none { it <= '\u001f' || it == '\u007f' }
