@@ -1,5 +1,13 @@
 
 
+## Recovery retry and journal-size safety — 2026-12-13
+
+- Recovery stages parsed/repaired records in a local snapshot. If persisting a missing-payload `BLOCKED` repair fails, the store throws without mutating its in-memory record list; a later call on the same instance can retry without duplicating entries.
+- The journal is limited to 512 KiB at read time, before JSON parsing. Oversized metadata fails closed and payload cleanup is not reached.
+- A JVM test covers the bounded journal reader. The store-level write-failure retry path has source-level review only; fault-injection/runtime verification remains pending.
+
+
+
 ## Payload length mismatch recovery — 2026-12-13
 
 - Payload reads remain bounded by the journal-declared byte length and global payload cap.
