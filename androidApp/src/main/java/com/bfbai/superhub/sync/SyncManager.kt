@@ -320,9 +320,7 @@ object SyncPrefs {
         return p?.edit()?.putString("received_content_message_ids", array.toString())?.commit() ?: false
     }
 
-    private companion object {
-        const val MAX_PENDING_RELAY_RECEIPTS = 100
-    }
+    private const val MAX_PENDING_RELAY_RECEIPTS = 100
 
     /** Small encrypted receipts are journaled before publication so transient outages survive process death. */
     @Synchronized
