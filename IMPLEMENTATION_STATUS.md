@@ -295,3 +295,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - CI run `49160205328` on commit `731cc6dc30cbf437506d847a729b37d07822bc3e` passed Debug build, persistent-signed Release build, and all 58 JVM unit tests.
 - Debug artifact `16696185225` and persistent-signed Release artifact `16695716715` were uploaded and retrieved. Version `1.0.4`, build `331`; APK SHA-256 values are recorded in `ROADMAP.md`.
 - No two-device sync behavior is verified yet. Next gate: install on two devices and verify pairing, LAN/Relay send/receive, reconnect, and offline recovery. Then continue encrypted History/image storage migration. History JSON and image files remain plaintext at rest; no encryption implementation is claimed.
+
+
+## 2026-12-14 — New user feedback recorded (implementation not started)
+
+- Added `docs/USER_FEEDBACK_2026-12-14.md` with explicit acceptance criteria for consecutive code-block capture, legacy-history sync backfill, device names/colors, Shared group, menu ordering/reordering, diagnostics relocation, persistent Note, pairing theme/QR layout, import warning aggregation, and collapsed-shelf/drop-target redesign.
+- Work is split into five bounded batches (A–E), beginning with clipboard FIFO and legacy-sync diagnosis.
+- This is a requirements/documentation checkpoint only. No source implementation, build, automated test, CI pass, or device verification for these requests is claimed.
+- Existing sync/clipboard/privacy behavior must be preserved; especially do not backfill deleted/private entries or duplicate records.
