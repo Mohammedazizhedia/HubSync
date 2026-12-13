@@ -555,6 +555,13 @@ object SyncManager {
     @Synchronized
     fun restart() {
         if (!started) return
+        // Pairing may have changed while the process stayed alive. Refresh the
+        // pairing-scoped journal and discard stale in-memory IDs before transports restart.
+        synchronized(consumedIds) {
+            consumedIds.clear()
+            consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
+        }
+        synchronized(seenIds) { seenIds.clear() }
         val generation = lifecycleGeneration
         scope.launch { rebuild(generation) }
     }
