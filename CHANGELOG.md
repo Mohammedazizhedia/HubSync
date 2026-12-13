@@ -1,3 +1,7 @@
+## 2026-12-13 — Block outbox payload length mismatches
+- A completed bounded payload read that detects truncation or excess bytes now durably marks the record `BLOCKED` while retaining the original payload file for diagnosis. Transient I/O exceptions remain retryable.
+- Added a regression test for the BLOCKED transition and preservation of payload metadata. Runtime test execution remains pending.
+
 ## 2026-12-13 — Reject duplicate outbox payload ownership
 - Reject a recovered outbox journal if multiple message records reference the same payload filename, preventing terminal cleanup for one message from deleting another message's data.
 - Added a regression test for the unique-payload ownership invariant. The parser fails closed and skips orphan cleanup when the journal violates it.
