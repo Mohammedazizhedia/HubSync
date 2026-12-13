@@ -1,3 +1,12 @@
+## 2026-12-13 — Add mutual fingerprint-gated trust enrollment orchestration
+
+- Add a coordinator around the HUBSYNC2 invitation/response/confirmation flow; each side must explicitly confirm the exact full peer fingerprint before its local trust record can be written.
+- Verify signed messages and local identity binding before enrollment; reject mismatches, wrong local initiator keys, malformed/expired sessions, and failed trust persistence.
+- Execute the trust-store write as part of the synchronized session-completion transition; consume the one-time session only if persistence succeeds.
+- Add JVM regression coverage for both-side approval, wrong fingerprints, persistence failure and retry, wrong local identity, and modified confirmation.
+- This remains a non-UI orchestration primitive: no UI, production store adapter, v2 transport activation, or HUBSYNC1 change is included.
+- Validation: source-level review only; Gradle and JVM tests have not been run.
+
 ## 2026-12-13 — Isolate mutable inputs retained by pairing sessions
 
 - Snapshot the invitation challenge and initiator public-key bytes when a session is registered; snapshot the expected responder public key as well.
