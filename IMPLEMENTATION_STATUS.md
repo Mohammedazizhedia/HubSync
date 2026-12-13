@@ -1,3 +1,11 @@
+## Bounded clipboard image import and thumbnail decoding (2026-12-13)
+
+- ImageStore now caps imported clipboard image streams at 50 MiB, validates decoded raster dimensions even when the content provider claims an `image/*` MIME type, and rejects invalid or greater-than-100-megapixel images before retaining them.
+- Temporary image filenames now use `File.createTempFile` to avoid timestamp/random-name collisions.
+- Thumbnail sampling now considers the longest image dimension, preventing very wide or tall images from being decoded at full resolution when a small preview is requested.
+- Added local JVM regression tests for byte-limit enforcement, image pixel bounds, and longest-edge thumbnail sampling.
+- Validation: source/test review only; Gradle build and test execution remain pending due to the previously documented GitHub-hosted runner allocation failure.
+
 ## Clipboard image durability hand-off (2026-12-13)
 
 - Fixed a queue-ordering gap in image capture: the service previously released the clipboard queue after calling the fire-and-forget `HistoryRepository.addImage()`, before the repository confirmed its history snapshot was durable.
