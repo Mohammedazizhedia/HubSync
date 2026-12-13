@@ -1,3 +1,9 @@
+## 2026-12-13 — Retry transient Relay publish failures
+- Retry a failed Relay HTTP publish up to three total attempts, with 1 s then 2 s delays, while preserving the same encrypted payload and message ID.
+- Cancel further attempts immediately when sync stops, pairing becomes inactive, or the lifecycle generation changes.
+- Clarify that HTTP publish success means the Relay accepted the request, not that a recipient device acknowledged or persisted it; a durable outbound queue/end-to-end Relay ACK is still not implemented.
+- Validation remains source-level only; Gradle build, unit tests, CI, and two-device delivery tests are pending.
+
 ## 2026-12-13 — Validate inbound LAN message IDs
 - Apply the ACK frame's 512-byte UTF-8 and control-character constraints to inbound encrypted message IDs before invoking the ACK callback or processing the payload.
 - Add pure JVM tests for ordinary and Arabic IDs, empty/control-character IDs, and character-count versus UTF-8-byte-count boundaries.
