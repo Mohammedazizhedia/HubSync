@@ -180,10 +180,13 @@ object SyncPrefs {
             if (enc != null) {
                 // An encrypted value that cannot be decrypted is not silently replaced
                 // with a legacy/plaintext value.
-                val decrypted = SecureStore.decrypt(enc) ?: ""
+                // A null result can mean Android Keystore is temporarily unavailable.
+                // Do not cache that transient failure as an unpaired state: allow a later
+                // read in this process to retry decryption when Keystore recovers.
+                val decrypted = SecureStore.decrypt(enc) ?: return ""
                 val valid = if (isValidPairingSecret(decrypted)) decrypted else ""
                 secretCache = valid
-                if (decrypted.isNotEmpty() && valid.isEmpty()) {
+                if (valid.isEmpty()) {
                     DiagLog.d("sync", "stored encrypted pairing secret is invalid")
                 }
                 return valid
@@ -322,7 +325,8 @@ object SyncPrefs {
             val o = JSONObject(String(Base64.decode(c.removePrefix("HUBSYNC1:"), Base64.NO_WRAP or Base64.URL_SAFE)))
             if (o.optInt("v", -1) != 1) return false
             val sec = o.getString("s")
-            if (Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE).size != 32) return false
+            // Reuse the validating decoder that also zeroes its temporary byte array.
+            if (!isValidPairingSecret(sec)) return false
             // Do not mutate relay/cursor or report success until the secret is durable.
             if (!setSecret(sec)) return false
             val r = o.optString("r", "")
