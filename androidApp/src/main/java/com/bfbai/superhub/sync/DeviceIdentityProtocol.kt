@@ -6,6 +6,7 @@ import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.Signature
+import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.X509EncodedKeySpec
 
@@ -46,7 +47,9 @@ internal object DeviceIdentityProtocol {
 
     fun sign(proof: DeviceIdentityProof, privateKey: PrivateKey): ByteArray? {
         val message = canonicalBytes(proof) ?: return null
-        if (!privateKey.algorithm.equals("EC", ignoreCase = true)) {
+        if (!privateKey.algorithm.equals("EC", ignoreCase = true) ||
+            (privateKey as? ECPrivateKey)?.params?.curve?.field?.fieldSize != 256
+        ) {
             message.fill(0)
             return null
         }
