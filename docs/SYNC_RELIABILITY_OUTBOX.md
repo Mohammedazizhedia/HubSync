@@ -1,5 +1,12 @@
 
 
+## Sync manager repeated-start guard — 2026-12-13
+
+- `start()` now checks `started` before creating a new `DurableOutboxStore`. This preserves one in-memory journal snapshot for the active lifecycle; otherwise a repeated start could replace the manager's store property while earlier transport jobs still retain access to the previous instance.
+- This is a source-level lifecycle safeguard. It has not been exercised with concurrent runtime tests.
+
+
+
 ## Recovery retry and journal-size safety — 2026-12-13
 
 - Recovery stages parsed/repaired records in a local snapshot. If persisting a missing-payload `BLOCKED` repair fails, the store throws without mutating its in-memory record list; a later call on the same instance can retry without duplicating entries.
