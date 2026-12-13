@@ -140,8 +140,26 @@ object SyncPrefs {
         }
     }
 
+    private fun isValidPairingSecret(value: String): Boolean {
+        if (value.isEmpty()) return true
+        return try {
+            val bytes = Base64.decode(value, Base64.NO_WRAP or Base64.URL_SAFE)
+            try {
+                bytes.size == 32
+            } finally {
+                bytes.fill(0)
+            }
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
     @Synchronized
     fun setSecret(v: String): Boolean {
+        if (!isValidPairingSecret(v)) {
+            DiagLog.d("sync", "refusing invalid pairing secret")
+            return false
+        }
         if (!writeSecret(v)) {
             // Preserve the previous in-memory value on failure. In particular, a
             // failed unpair must not look successful and then resurrect after restart.
@@ -163,8 +181,12 @@ object SyncPrefs {
                 // An encrypted value that cannot be decrypted is not silently replaced
                 // with a legacy/plaintext value.
                 val decrypted = SecureStore.decrypt(enc) ?: ""
-                secretCache = decrypted
-                return decrypted
+                val valid = if (isValidPairingSecret(decrypted)) decrypted else ""
+                secretCache = valid
+                if (decrypted.isNotEmpty() && valid.isEmpty()) {
+                    DiagLog.d("sync", "stored encrypted pairing secret is invalid")
+                }
+                return valid
             }
 
             val legacy = sp.getString("secret", "") ?: ""
@@ -173,8 +195,16 @@ object SyncPrefs {
                 return ""
             }
 
-            // Fail closed: keep the legacy value on disk for a later retry, but do not
-            // use it for pairing or transport until Keystore migration is durable.
+            // Fail closed: malformed legacy data remains on disk for diagnosis/recovery,
+            // but is never migrated or used as an active pairing secret.
+            if (!isValidPairingSecret(legacy)) {
+                DiagLog.d("sync", "legacy pairing secret is invalid; sync remains unpaired")
+                secretCache = ""
+                return ""
+            }
+
+            // Keep valid legacy data on disk for a later retry, but do not use it
+            // until Keystore migration has been durably committed.
             if (!writeSecret(legacy)) {
                 DiagLog.d("sync", "legacy pairing secret migration pending; sync remains unpaired")
                 return ""
@@ -218,11 +248,26 @@ object SyncPrefs {
         kKey = ByteArray(0)
         kRoom = ""
         kFor = ""
-        val ikm = Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE)
+        val ikm = try {
+            Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE)
+        } catch (_: IllegalArgumentException) {
+            clearDerivedKey()
+            DiagLog.d("sync", "invalid pairing secret; key derivation skipped")
+            return
+        }
         try {
+            if (ikm.size != 32) {
+                clearDerivedKey()
+                DiagLog.d("sync", "invalid pairing secret length; key derivation skipped")
+                return
+            }
             val nextKey = SyncCrypto.hkdf(ikm, "key")
-            val nextRoom = SyncCrypto.hkdf(ikm, "room").copyOf(16)
-                .joinToString("") { "%02x".format(it) }
+            val roomBytes = SyncCrypto.hkdf(ikm, "room")
+            val nextRoom = try {
+                roomBytes.copyOf(16).joinToString("") { "%02x".format(it) }
+            } finally {
+                roomBytes.fill(0)
+            }
             kKey = nextKey
             kRoom = nextRoom
             kFor = sec
