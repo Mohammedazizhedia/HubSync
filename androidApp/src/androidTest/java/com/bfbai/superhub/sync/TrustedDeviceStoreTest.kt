@@ -46,6 +46,14 @@ class TrustedDeviceStoreTest {
             assertTrue(reloaded.revokePeer(deviceId))
             assertFalse(reloaded.isTrusted(deviceId, fingerprint))
             assertTrue(reloaded.listTrusted()?.isEmpty() == true)
+
+            java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry(alias)
+            }
+            // A missing integrity key must not cause the persisted roster to be trusted or recreated.
+            assertTrue(reloaded.listTrusted() == null)
+            assertFalse(reloaded.approvePeer(record))
         } finally {
             file.delete()
             java.io.File(file.path + ".bak").delete()
