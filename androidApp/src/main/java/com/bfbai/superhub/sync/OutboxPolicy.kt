@@ -73,8 +73,11 @@ internal object OutboxPolicy {
             // A delayed authenticated Relay receipt can arrive after restart recovery
             // has reset an interrupted publication back to PENDING.
             OutboxState.PENDING -> setOf(
-                OutboxState.IN_FLIGHT, OutboxState.DELIVERED,
-                OutboxState.BLOCKED, OutboxState.DISCARDED
+                // A Relay HTTP request may be accepted just as a concurrent LAN
+                // failure resets IN_FLIGHT to PENDING. Preserve that confirmed
+                // publication instead of leaving a broker-accepted envelope pending.
+                OutboxState.IN_FLIGHT, OutboxState.PUBLISHED_TO_RELAY,
+                OutboxState.DELIVERED, OutboxState.BLOCKED, OutboxState.DISCARDED
             )
             OutboxState.IN_FLIGHT -> setOf(
                 OutboxState.PENDING, OutboxState.PUBLISHED_TO_RELAY,
