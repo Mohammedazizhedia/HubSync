@@ -50,4 +50,27 @@ class RelayReceiptProtocolTest {
         assertNull(RelayReceiptProtocol.decodePayload(encoded + byteArrayOf(0), now))
         assertNull(RelayReceiptProtocol.decodePayload(byteArrayOf(1, 2, 3), now))
     }
+
+    @Test
+    fun matchesOnlyTheExactQueuedMessageAndReceiptMustPostDateEnqueue() {
+        val value = receipt(issued = now)
+        val record = OutboxRecord(
+            messageId = value.messageId,
+            payloadFile = "queued.payload",
+            payloadBytes = 32L,
+            createdAtMillis = now - 1_000L,
+            state = OutboxState.PUBLISHED_TO_RELAY
+        )
+        assertTrue(RelayReceiptProtocol.matchesOutboxRecord(value, record, "a1b2c3d4", now))
+        assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value, record.copy(messageId = "a1b2c3d4:other"), "a1b2c3d4", now))
+        assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value, record, "deadbeef", now))
+        assertFalse(
+            RelayReceiptProtocol.matchesOutboxRecord(
+                value.copy(issuedAtMillis = record.createdAtMillis - 1L),
+                record,
+                "a1b2c3d4",
+                now
+            )
+        )
+    }
 }
