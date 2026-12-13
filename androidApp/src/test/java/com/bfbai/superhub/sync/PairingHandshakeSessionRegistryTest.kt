@@ -8,6 +8,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PairingHandshakeSessionRegistryTest {
+    private class FakeReplayJournal : PairingSessionReplayJournal {
+        val ids = LinkedHashSet<String>()
+        var loadFails = false
+        var writeFails = false
+        override fun loadSeenSessionIds(): Set<String>? = if (loadFails) null else ids.toSet()
+        override fun recordSeenSessionId(sessionId: String): Boolean {
+            if (writeFails || !ids.add(sessionId)) return false
+            while (ids.size > 256) ids.remove(ids.first())
+            return true
+        }
+    }
+
     private fun identity(): PairingLocalIdentity {
         val pair = KeyPairGenerator.getInstance("EC").run {
             initialize(ECGenParameterSpec("secp256r1"))
