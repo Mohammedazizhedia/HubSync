@@ -1,3 +1,10 @@
+## Android replay journal instrumentation coverage (2026-12-13)
+
+- Added AndroidJUnit4 instrumentation coverage for the real `AndroidPairingSessionReplayJournal` implementation, not only the in-memory registry fake.
+- Covered persistence across journal instances, duplicate rejection, malformed IDs, corrupted authenticated envelope fail-closed behavior, missing Android Keystore integrity key fail-closed behavior, and retention of exactly the newest 256 IDs.
+- Test source is at `androidApp/src/androidTest/java/com/bfbai/superhub/sync/AndroidPairingSessionReplayJournalTest.kt`.
+- Validation: tests are authored but have not been executed on an emulator or physical Android device. No compile/test pass is claimed.
+
 ## HUBSYNC2 persistent replay protection (2026-12-13)
 
 - Added an Android-Keystore HMAC-SHA-256 authenticated replay journal stored through `AtomicFile` under `noBackupFilesDir`; it stores a bounded rolling window of 256 session IDs.
