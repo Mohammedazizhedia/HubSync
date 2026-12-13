@@ -85,8 +85,8 @@ internal object PairingHandshakeProtocol {
         random: SecureRandom = SecureRandom()
     ): PairingInvitation? {
         if (!isValidIdentity(initiator.asPeer())) return null
-        val sessionBytes = ByteArray(16).also(random::nextBytes)
-        val challenge = ByteArray(CHALLENGE_BYTES).also(random::nextBytes)
+        val sessionBytes = ByteArray(16).also { random.nextBytes(it) }
+        val challenge = ByteArray(CHALLENGE_BYTES).also { random.nextBytes(it) }
         val sessionId = sessionBytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
         sessionBytes.fill(0)
         return PairingInvitation(sessionId, challenge, initiator.asPeer())
@@ -280,7 +280,8 @@ internal object PairingHandshakeProtocol {
                 buffer.toByteArray()
             }
             if (bytes.size > MAX_CODE_CHARS) null
-            else PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+            else (PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes))
+                .takeIf { it.length <= MAX_CODE_CHARS }
         } catch (_: Exception) {
             null
         }
@@ -344,6 +345,6 @@ internal object PairingHandshakeProtocol {
     private fun readBytes(input: DataInputStream, maxBytes: Int): ByteArray {
         val size = input.readInt()
         if (size !in 1..maxBytes) throw IllegalArgumentException("Invalid field length")
-        return ByteArray(size).also(input::readFully)
+        return ByteArray(size).also { input.readFully(it) }
     }
 }
