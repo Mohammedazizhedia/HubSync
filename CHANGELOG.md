@@ -472,3 +472,11 @@
 - Wrapped main-thread image-history handling so exceptions are reported as a failed capture while the completion callback still runs; if the main Handler refuses the callback, the request is released as failed instead of remaining stuck indefinitely.
 - Preserved FIFO sequencing: the next capture starts only after image persistence/history handling has completed or failed.
 - Validation: source patch and exact callback paths reviewed. Gradle compilation, automated tests, and device verification remain pending; GitHub Actions runner allocation is still unresolved.
+
+
+## 2026-12-13 — HubSync build and sync-protocol test recovery
+- Fixed Kotlin compilation blockers in the draft sync branch: EC private-key typing, duplicate replay-journal interface declaration, nullable replay-journal access, and pending Relay receipt loader visibility.
+- Corrected identity-proof purpose validation to accept the underscore in `DEVICE_IDENTITY_PROOF`.
+- CI run `49160205328` on commit `731cc6dc30cbf437506d847a729b37d07822bc3e` passed Debug and persistent-signed Release builds plus all 58 JVM unit tests.
+- Uploaded and retrieved Debug artifact `16696185225` and persistent-signed Release artifact `16695716715` (version `1.0.4`, build `331`). APK hashes are recorded in `ROADMAP.md`.
+- Two-device sync and local History/image encryption remain unverified/open.
