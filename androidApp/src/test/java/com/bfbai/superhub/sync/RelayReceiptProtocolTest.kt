@@ -52,29 +52,23 @@ class RelayReceiptProtocolTest {
     }
 
     @Test
-    fun matchesOnlyTheExactQueuedMessageAndReceiptMustPostDateEnqueue() {
-        val value = receipt(issued = now)
+    fun matchesExactQueuedMessageWithoutComparingCrossDeviceClocks() {
+        val value = receipt(issued = now - 30L * 24 * 60 * 60 * 1000)
         val record = OutboxRecord(
             messageId = value.messageId,
             payloadFile = "queued.payload",
             payloadBytes = 32L,
-            createdAtMillis = now - 1_000L,
+            createdAtMillis = now,
             state = OutboxState.PUBLISHED_TO_RELAY
         )
+        // A receiver may have a clock far behind the sender; exact ID binding is authoritative.
         assertTrue(RelayReceiptProtocol.matchesOutboxRecord(value, record, "a1b2c3d4", now))
         assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value, record.copy(messageId = "a1b2c3d4:other"), "a1b2c3d4", now))
         assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value, record, "deadbeef", now))
+        assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value.copy(issuedAtMillis = 0L), record, "a1b2c3d4", now))
         assertFalse(
             RelayReceiptProtocol.matchesOutboxRecord(
-                value.copy(issuedAtMillis = record.createdAtMillis - 5L * 60 * 1000 - 1L),
-                record,
-                "a1b2c3d4",
-                now
-            )
-        )
-        assertTrue(
-            RelayReceiptProtocol.matchesOutboxRecord(
-                value.copy(issuedAtMillis = record.createdAtMillis - 60_000L),
+                value.copy(issuedAtMillis = now + 5L * 60 * 1000 + 1L),
                 record,
                 "a1b2c3d4",
                 now
