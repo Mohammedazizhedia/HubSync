@@ -7,6 +7,14 @@ import org.junit.Test
 
 class SyncMessagePolicyTest {
     @Test
+    fun messageIdsRemainDistinctWhenEventsShareTheSameTimestamp() {
+        val first = SyncMessagePolicy.messageId("device-a", 123456L, "nonce-1")
+        val second = SyncMessagePolicy.messageId("device-a", 123456L, "nonce-2")
+        assertFalse(first == second)
+        assertEquals("device-a:123456:nonce-1", first)
+    }
+
+    @Test
     fun freshnessAcceptsBoundaryAndRejectsExpiredOrFarFutureMessages() {
         val now = 1_800_000_000_000L
         val window = 60_000L
