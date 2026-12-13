@@ -133,3 +133,10 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Clipboard image snapshots now return a waiting state from the capture processor. The serialized queue advances only after asynchronous image persistence completes, preserving capture order when an image is followed quickly by another clipboard item.
 - Validation performed: fetched the updated branch files and checked that the compact-layout changes, waiting state, and owner-token completion are present.
 - Validation not performed: Gradle build, JVM/instrumentation execution, emulator/device interaction, or APK generation. The latest pull_request run (49136564049, attempts 1 and 2) failed before runner assignment: the job has no runner ID/name, no steps, and no downloadable logs. A targeted retry reproduced the same pre-step failure. This is not evidence of a Kotlin/Gradle failure; workflow source changes cannot repair a runner that GitHub never assigns. Next diagnostic if it persists: inspect the repository owner's Actions minutes/billing limits and GitHub-hosted runner availability, then contact GitHub Support with run 49136564049 and job 151152715253. Do not keep rerunning until runner assignment recovers.
+
+## Clipboard image persistence timeout ownership — 2026-12-13
+
+- Follow-up review found an edge case in the previous FIFO correction: the 8-second overlay safety timeout could still release the queue after an image result had arrived but before a slow image save completed.
+- The timeout is now tracked by capture token and cancelled when the overlay returns an image and asynchronous persistence takes ownership. Normal request completion also removes the tracked timeout. The image callback remains responsible for advancing the queue.
+- This keeps the timeout as protection against a missing overlay response without allowing it to overtake slow image I/O.
+- Source-level checks passed for timeout tracking, cancellation on the asynchronous image path, cleanup on normal completion, and image-owned queue completion. Gradle compilation and runtime tests remain unverified because GitHub-hosted runner assignment is failing before steps start.
