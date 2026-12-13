@@ -1,3 +1,9 @@
+## 2026-12-13 — Add LAN ACK/RETRY response-frame primitives
+- Added pure Kotlin response-frame models and strict Base64URL encode/decode helpers for HSACK1 and HSRETRY1; IDs are bounded, UTF-8 validated, and control characters are rejected.
+- Added unit tests for ACK/RETRY round trips, malformed and unexpected frames, newline/control injection, empty IDs, and mismatched message IDs.
+- Updated the LAN ACK protocol document to mark only the frame-helper stage complete; socket integration, bounded retries, and two-device validation remain pending.
+- Validation: source-level review only; Gradle build and unit tests have not been run.
+
 ## 2026-12-13 — Bound the seen-message ID cache
 - Centralize message-ID retention for both outgoing and incoming sync events.
 - Enforce the existing 500-ID cap on every insertion, preventing send-only sessions from growing the in-memory deduplication set without bound.
