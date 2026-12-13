@@ -1,3 +1,7 @@
+## 2026-12-13 — Preserve the active outbox store across repeated starts
+- Make `SyncManager.start()` idempotent before initializing/replacing the outbox store, avoiding a second in-memory journal instance while transport jobs from the first lifecycle may still be active.
+- Runtime/concurrency verification pending.
+
 ## 2026-12-13 — Harden outbox recovery retries and journal reads
 - Stage recovered records separately and publish them to in-memory state only after repair persistence succeeds, avoiding duplicate records if recovery is retried after a write failure.
 - Bound journal input to 512 KiB before JSON parsing and add a JVM test for oversized journal rejection.
