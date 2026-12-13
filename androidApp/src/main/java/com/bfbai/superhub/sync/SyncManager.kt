@@ -1673,6 +1673,12 @@ object SyncManager {
             SyncPrefs.receiptCursor = eventId
             return false
         }
+        if (!RelayReceiptProtocol.matchesOutboxRecord(receipt, record, SyncPrefs.deviceId)) {
+            // A receipt must post-date the durable enqueue of this exact message.
+            SyncPrefs.receiptCursor = eventId
+            DiagLog.d("sync", "receipt did not match the queued message identity/time")
+            return false
+        }
         if (!store.transition(receipt.messageId, OutboxState.DELIVERED)) {
             DiagLog.d("sync", "could not persist authenticated Relay delivery receipt")
             return true
