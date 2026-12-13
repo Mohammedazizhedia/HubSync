@@ -1,3 +1,9 @@
+## 2026-12-13 — Keep LAN outbox delivery retryable
+
+- Replaced the fixed three-attempt LAN send with capped exponential retry (500ms–60s) while the peer remains discovered and the current sync lifecycle is active.
+- Reuse the exact durable envelope and message ID; only a matching ACK marks LAN delivery complete.
+- Restore LAN-only records to PENDING when the peer disappears or sync becomes inactive, without downgrading a concurrent Relay publication. Runtime/build validation remains pending.
+
 ## 2026-12-13 — Keep failed Relay outbox publications retryable
 
 - Replaced the three-attempt Relay publish limit with capped exponential retry (1s–60s) while the current Relay lifecycle is active, reusing the exact durable encrypted envelope and message ID.
