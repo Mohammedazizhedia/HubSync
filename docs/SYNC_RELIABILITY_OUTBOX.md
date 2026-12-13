@@ -66,3 +66,28 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 - Do not silently drop queue entries when limits are reached.
 - Do not change the existing wire format for old peers without a versioned compatibility path.
 - Do not claim implementation or validation from this design document alone.
+
+## Relay recipient receipt protocol — foundation added (integration pending)
+
+The source now contains a versioned receipt payload and cryptographic foundation in
+`RelayReceiptProtocol.kt`:
+
+- Receipt topic derivation uses a dedicated HKDF info label
+  (`hubsync-relay-receipt-topic-v1`), separate from the ordinary message-room label.
+- Receipt encryption uses a different HKDF key label and AES-256-GCM with
+  receipt-specific authenticated additional data; the existing message envelope and
+  its wire format are unchanged.
+- The bounded binary receipt binds protocol version, original message ID, sender
+  device ID, recipient device ID, and issue time. Validation checks sender/message-ID
+  binding, distinct valid device IDs, strict UTF-8, size limits, and a bounded age/skew.
+- JVM tests cover codec round trips, malformed/truncated payloads, wrong version,
+  sender mismatch, self-receipts, invalid IDs, and stale/future timestamps.
+
+**Not yet integrated:** the Relay poller does not yet subscribe to the receipt topic,
+receivers do not yet publish receipts after durable content persistence, and the
+outbox is not yet advanced to DELIVERED from Relay receipts. The current pairing
+format does not register a specific remote device identity; therefore a future
+integration can authenticate a receipt as coming from a holder of the shared pairing
+secret and bind it to the original sender, but cannot claim a preselected recipient
+among multiple paired devices. Current LAN/Relay completion remains subject to the
+existing single-peer/first-ack limitation. No Gradle build or tests have been run.
