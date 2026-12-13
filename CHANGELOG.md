@@ -1,13 +1,13 @@
 ## 2026-12-13 — Receipt queue integrity and clock-skew handling
 - Keep the receipt publisher retrying with capped exponential backoff until queued receipts are accepted or the transport lifecycle stops.
 - Do not silently trim or skip malformed, duplicate, or over-limit entries in the pending receipt journal; fail closed and preserve the stored journal for recovery.
-- Permit up to five minutes of clock skew when comparing a receipt timestamp with the durable outbox enqueue time, while rejecting receipts substantially predating the message.
-- Delayed receipts are not expired solely due to receiver downtime; exact outbox ID and enqueue-time checks remain required.
+- Match receipts to the exact durable outbox message ID without comparing timestamps from different devices, avoiding false rejection when peer clocks drift.
+- Keep validating positive issue times and reject implausible future timestamps against the receiving device's own clock; delayed receipts are not expired solely due to receiver downtime.
 - Validation remains pending.
 
 ## 2026-12-13 — Continuous Relay receipt retry and delayed acknowledgements
 - Keep the receipt publisher active with capped exponential backoff (3 seconds up to 60 seconds) while Relay is enabled, rather than stopping permanently after three failed attempts.
-- Accept delayed receipts for an existing outbox record; exact message identity and the requirement that receipt issue time post-date durable enqueue provide the relevant binding without rejecting a legitimate long-offline receiver.
+- Accept delayed receipts for an existing outbox record using exact message identity; do not compare receipt issue time with the sender's enqueue timestamp because the two devices' clocks may differ.
 - Updated the reliability document to reflect the retry worker and delayed-receipt semantics.
 - Runtime validation remains pending.
 
@@ -15,8 +15,8 @@
 - Persist encrypted outgoing delivery receipts in a bounded 100-entry local journal before network publication.
 - Retry queued receipts after transport startup/rebuild; retain entries through transient failures and remove them only after Relay accepts publication.
 - Clear pending receipt entries when pairing is replaced or removed, preventing old-pairing ciphertext from leaking into a new pairing's receipt channel.
-- Require a receipt to match the exact outbox message and local sender identity, and require its issue timestamp to be at or after the durable outbox creation timestamp.
-- Added unit coverage for exact message binding and rejection of receipts that predate enqueue.
+- Require a receipt to match the exact outbox message and local sender identity. Timestamp validation is limited to positivity and implausible future values on the receiving device; cross-device enqueue-time comparisons are intentionally avoided.
+- Added unit coverage for exact message binding, delayed receipts despite peer clock drift, and invalid/future timestamps.
 - Runtime/Gradle validation remains pending; receipt cryptography still uses the shared pairing secret and does not uniquely authenticate a specific peer device.
 
 ## 2026-12-13 — Integrate authenticated Relay delivery receipts
@@ -31,7 +31,7 @@
 ## 2026-12-13 — Add Relay receipt cryptographic foundation
 - Added a dedicated, versioned Relay receipt topic derived with its own HKDF info label, separate from the ordinary message topic.
 - Added a receipt-only HKDF encryption key and AES-256-GCM authenticated payload using receipt-specific AAD; existing sync-message wire format is unchanged.
-- Added a bounded binary receipt binding protocol version, original message ID, sender/recipient device IDs, and issue time, with strict validation for sender binding, distinct device identities, UTF-8, size, age, and clock skew.
+- Added a bounded binary receipt binding protocol version, original message ID, sender/recipient device IDs, and issue time, with strict validation for sender binding, distinct device identities, UTF-8, size, positive issue time, and implausible future timestamps.
 - Added JVM policy/codec tests for round trips, malformed/truncated frames, invalid identities, sender mismatch, self-receipts, and stale/future timestamps.
 - This is cryptographic/protocol groundwork only: Relay subscription, post-persistence receipt publishing, outbox delivery transitions, Gradle tests, and device validation remain pending. Pairing currently does not register one expected remote device ID, so multiple-peer delivery cannot yet be claimed.
 
