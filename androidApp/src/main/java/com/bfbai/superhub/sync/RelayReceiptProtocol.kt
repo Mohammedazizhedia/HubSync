@@ -27,7 +27,6 @@ internal object RelayReceiptProtocol {
     private const val VERSION = 1
     private const val MAX_ID_BYTES = 512
     private const val FUTURE_SKEW_MILLIS = 5L * 60 * 1000
-    private const val ENQUEUE_CLOCK_SKEW_MILLIS = 5L * 60 * 1000
     private val aad = "hubsync-relay-receipt-v1".toByteArray(Charsets.UTF_8)
     private val random = SecureRandom()
 
@@ -64,8 +63,8 @@ internal object RelayReceiptProtocol {
         if (!isDeviceId(receipt.senderDeviceId) || !isDeviceId(receipt.recipientDeviceId)) return false
         if (receipt.senderDeviceId == receipt.recipientDeviceId) return false
         if (receipt.messageId.substringBefore(':') != receipt.senderDeviceId) return false
-        // Do not expire a legitimately delayed receipt: the sender additionally binds
-        // it to an extant outbox record and requires issue time >= durable enqueue time.
+        // Do not expire a legitimately delayed receipt. The sender binds it to the
+        // exact durable outbox message ID; cross-device clocks are not comparable.
         if (receipt.issuedAtMillis > nowMillis + FUTURE_SKEW_MILLIS) return false
         return true
     }
@@ -73,7 +72,7 @@ internal object RelayReceiptProtocol {
     private fun isDeviceId(value: String): Boolean =
         value.length == 8 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
-    /** Match a receipt to the exact locally queued message and reject receipts predating enqueue. */
+    /** Match a receipt to the exact locally queued message without comparing device clocks. */
     fun matchesOutboxRecord(
         receipt: RelayReceipt,
         record: OutboxRecord,
@@ -83,8 +82,7 @@ internal object RelayReceiptProtocol {
         isValid(receipt, nowMillis) &&
             receipt.messageId == record.messageId &&
             receipt.senderDeviceId == localDeviceId &&
-            receipt.recipientDeviceId != localDeviceId &&
-            receipt.issuedAtMillis >= record.createdAtMillis - ENQUEUE_CLOCK_SKEW_MILLIS
+            receipt.recipientDeviceId != localDeviceId
 
     /** Stable bounded binary representation; all strings are strict UTF-8. */
     fun encodePayload(receipt: RelayReceipt, nowMillis: Long = System.currentTimeMillis()): ByteArray? {
