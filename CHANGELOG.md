@@ -1,5 +1,10 @@
 # HubSync Changelog
 
+## 2026-12-13 — Cancel accepted LAN receive sessions on shutdown
+- Registered accepted LAN socket handlers as transport jobs before starting them, allowing stop/restart to cancel receive coroutines as well as close their sockets.
+- Captured the lifecycle generation for each accepted connection and rechecked started/enabled/paired state before processing incoming lines, preventing stale LAN sessions from continuing after stop or unpair.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed because GitHub Actions runner allocation is unresolved.
+
 ## 2026-12-13 — Prevent stale image sends after sync stop/unpair
 - Tracked asynchronous image-send jobs with the other transport jobs so lifecycle shutdown can cancel them.
 - Captured the sync lifecycle generation for image sends and rechecked started/enabled/paired state both before and after image file I/O.
