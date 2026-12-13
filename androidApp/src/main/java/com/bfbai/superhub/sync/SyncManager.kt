@@ -920,9 +920,10 @@ object SyncManager {
         if (!SyncMessagePolicy.isValidLanMessageId(id)) return SyncReceiveOutcome.CONSUMED
         onMessageId(id)
         val senderDeviceId = h.optString("d")
-        if (!senderDeviceId.matches(Regex("[0-9a-f]{8}")) || !id.startsWith("$senderDeviceId:")) {
-            return consumeMessageId(id)
-        }
+        // Old peers remain able to sync content. Only receipt generation requires the
+        // current device-ID format and the message-ID/sender binding.
+        val receiptIdentityValid = senderDeviceId.matches(Regex("[0-9a-f]{8}")) &&
+            id.startsWith("$senderDeviceId:")
         if (senderDeviceId == SyncPrefs.deviceId) return consumeMessageId(id)
 
         // A receipt may have been lost after durable history persistence. The separate
@@ -931,7 +932,9 @@ object SyncManager {
         val contentWasPersisted = synchronized(receivedContentIds) { id in receivedContentIds }
         if (contentWasPersisted) {
             val outcome = consumeMessageId(id)
-            if (outcome == SyncReceiveOutcome.CONSUMED) onPersistedMessage(id, senderDeviceId)
+            if (outcome == SyncReceiveOutcome.CONSUMED && receiptIdentityValid) {
+                onPersistedMessage(id, senderDeviceId)
+            }
             return outcome
         }
 
@@ -1038,7 +1041,7 @@ object SyncManager {
             }
         }
         val consumed = consumeMessageId(id)
-        if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted) {
+        if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted && receiptIdentityValid) {
             onPersistedMessage(id, senderDeviceId)
         }
         return consumed
