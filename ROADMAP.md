@@ -29,11 +29,13 @@ HubSync is complete for its declared Android scope when:
 - [x] Restore hosted-runner execution: run `49158447740` successfully reached Gradle, compiled Kotlin, and built both Debug and signed Release APKs.
 - [x] Confirm Gradle wrapper, Android SDK setup, Debug APK build, and unit-test task execute on GitHub Actions.
 - [x] Confirm unit tests are discovered: 58 tests executed (not `NO-SOURCE`).
-- [ ] Re-run validation on the latest branch head after correcting the three failing `DeviceIdentityProtocolTest` cases.
-- [ ] Obtain a successful current-head CI run with all unit tests passing and artifact upload completed.
-- [x] Preserve the exact failing log: three failures were traced to purpose-token validation rejecting `_` in the default `DEVICE_IDENTITY_PROOF`; source fix committed, but not yet re-tested.
+- [x] Correct the identity-proof purpose validator to accept `_` in `DEVICE_IDENTITY_PROOF`.
+- [x] Re-run CI on corrected source commit `731cc6dc30cbf437506d847a729b37d07822bc3e`: Debug build, signed Release build, and all 58 JVM unit tests passed.
+- [x] Upload and retrieve both Debug and persistent-signed Release APK artifacts from run `49160205328`.
+- [ ] Complete two-physical-device LAN/Relay pairing, send/receive, reconnect, and offline recovery tests.
+- [x] Preserve the original failing log and correction; the three test failures are resolved by the accepted-purpose-character fix.
 
-**Exit gate:** a successful current-head runner-backed CI run with Debug build, discovered/passing unit tests, and uploaded Debug artifact. The previous run proves compilation and APK packaging, not test success or two-device sync.
+**Exit gate:** runner-backed Debug/Release builds, discovered/passing unit tests, and uploaded Debug artifact are proven on the corrected source commit. The documentation-only latest head has its own queued CI run; physical two-device behavior remains P3.
 
 ### P1 — Stabilize core clipboard and History behavior
 **Goal:** reliable capture and no silent data loss.
@@ -102,14 +104,16 @@ HubSync is complete for its declared Android scope when:
 ## Current verified position — 2026-12-13
 
 - Current working branch: `fix/privacy-disclosure-sync-v1`; PR #1 remains Draft and unmerged.
-- Latest source fix before this status update: `731cc6dc30cbf437506d847a729b37d07822bc3e`; a fresh CI run for this exact head has not yet been observed.
-- Run `49158447740` on parent commit `1c1e6892fabfb5945ad172517945fc06bbfad197` reached the hosted runner. Android SDK setup, resource XML validation, Debug APK build, and signed Release APK build all succeeded.
-- The same run executed 58 JVM unit tests; 3 failed in `DeviceIdentityProtocolTest`. Root cause: the canonical default purpose `DEVICE_IDENTITY_PROOF` was rejected because the validator did not allow underscore. The validator now accepts underscore; this fix still requires a new CI run.
-- No artifact was uploaded from run `49158447740` because the workflow uploads APKs after the failing test step. No APK from the fixed head is currently available for download.
-- No physical-device, LAN/Relay, or two-device delivery verification is established.
-- Local History JSON and image files remain plaintext at rest; P2 encryption/migration has not started. Preserve all existing user data and do not replace files until encrypted migration is verified.
+- Corrected source commit: `731cc6dc30cbf437506d847a729b37d07822bc3e`. Documentation checkpoint is later on the same branch; its CI run is queued/in progress separately.
+- Successful CI run `49160205328` on the corrected source commit: Debug build succeeded, persistent-signed Release build succeeded, and all 58 JVM unit tests passed.
+- The three identity-proof test failures from the previous run were fixed by allowing underscore in canonical purpose token `DEVICE_IDENTITY_PROOF`.
+- Debug artifact: `HubSync-v1.0.4-build331-debug`, artifact ID `16696185225`; retrieved APK SHA-256: `96ebdd6da38850aa4202e749c8fbcf761b4dccf23bdeea7162a8ded3f1823cbc`.
+- Persistent-signed Release artifact: `HubSync-v1.0.4-build331-release`, artifact ID `16695716715`; retrieved APK SHA-256: `7f219dcd6c6de67794cd6e507bd5ab77336bda26cfc9616edc7ff88e4e5f5ffe`.
+- App identity/version: `com.bfbai.superhub`, version `1.0.4`, build `331`.
+- No physical-device, LAN/Relay, or two-device delivery verification is established yet. The APK is ready for that test, not proof that it has passed.
+- Local History JSON and image files remain plaintext at rest; P2 encryption/migration has not started. Preserve existing user data and do not replace files until encrypted migration is verified.
 - HUBSYNC2 remains disconnected from UI and transport; do not treat it as enabled.
-- The previous runner-allocation blocker is no longer the active blocker; the immediate gate is re-running CI on the latest head and passing all tests.
+- The previous runner-allocation blocker is no longer active. Build and JVM test gates pass on the corrected source commit; two-device validation remains open.
 
 
 ## Execution discipline
