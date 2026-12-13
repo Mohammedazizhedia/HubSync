@@ -126,7 +126,7 @@ object SyncPrefs {
 
     // ---------- سر الربط (مشفّر بـ Keystore) ----------
 
-    private fun writeSecret(v: String): Boolean {
+    private fun writeSecret(v: String, clearConsumedIds: Boolean = true): Boolean {
         val sp = p ?: return false
         if (v.isEmpty()) {
             // Pairing-scoped deduplication state is cleared atomically with unpair.
@@ -136,8 +136,10 @@ object SyncPrefs {
         val enc = SecureStore.encrypt(v)
         return if (enc != null) {
             // A new pairing must not inherit message IDs from the previous peer.
-            sp.edit().putString("secret_enc", enc).remove("secret")
-                .remove("consumed_message_ids").commit()
+            // Legacy-secret migration preserves the existing pairing's deduplication window.
+            val editor = sp.edit().putString("secret_enc", enc).remove("secret")
+            if (clearConsumedIds) editor.remove("consumed_message_ids")
+            editor.commit()
         } else {
             DiagLog.d("sync", "keystore unavailable; refusing plaintext secret storage")
             false
@@ -212,7 +214,7 @@ object SyncPrefs {
 
             // Keep valid legacy data on disk for a later retry, but do not use it
             // until Keystore migration has been durably committed.
-            if (!writeSecret(legacy)) {
+            if (!writeSecret(legacy, clearConsumedIds = false)) {
                 DiagLog.d("sync", "legacy pairing secret migration pending; sync remains unpaired")
                 return ""
             }
