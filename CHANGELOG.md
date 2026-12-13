@@ -360,3 +360,8 @@
 - Add BFB.AI brand signatures to the splash, shelf footer, and documentation.
 - Use descriptive APK filenames containing app name, version, build number, and build type.
 
+## 2026-12-13 — Floating Shelf density and clipboard ordering
+
+- Tightened grouped-card spacing and compact nested-item padding to expose more useful content within the same shelf viewport; group actions and expand/collapse behavior remain unchanged.
+- Kept the clipboard capture queue occupied while an image is being persisted asynchronously. This prevents a later clipboard item from being committed to history ahead of an earlier image capture.
+- Source-level checks confirm both changes are present. Gradle compilation, automated tests, and device verification remain pending; no successful build is claimed.
