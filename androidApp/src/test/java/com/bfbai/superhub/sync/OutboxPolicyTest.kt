@@ -78,10 +78,14 @@ class OutboxPolicyTest {
         val pending = record()
         val inFlight = OutboxPolicy.transition(pending, OutboxState.IN_FLIGHT)!!
         val published = OutboxPolicy.transition(inFlight, OutboxState.PUBLISHED_TO_RELAY)!!
+        // LAN may reset the shared record to PENDING while an already accepted
+        // Relay response is completing. The Relay publication remains authoritative.
+        val publishedAfterLanReset = OutboxPolicy.transition(pending, OutboxState.PUBLISHED_TO_RELAY)!!
         val delivered = OutboxPolicy.transition(published, OutboxState.DELIVERED)!!
 
         assertEquals(OutboxState.IN_FLIGHT, inFlight.state)
         assertEquals(OutboxState.PUBLISHED_TO_RELAY, published.state)
+        assertEquals(OutboxState.PUBLISHED_TO_RELAY, publishedAfterLanReset.state)
         assertEquals(OutboxState.DELIVERED, delivered.state)
         assertNull(OutboxPolicy.transition(delivered, OutboxState.PENDING))
         // A valid receipt may arrive after restart recovery has reset the record to PENDING.
