@@ -72,6 +72,19 @@ internal object RelayReceiptProtocol {
     private fun isDeviceId(value: String): Boolean =
         value.length == 8 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
+    /** Match a receipt to the exact locally queued message and reject receipts predating enqueue. */
+    fun matchesOutboxRecord(
+        receipt: RelayReceipt,
+        record: OutboxRecord,
+        localDeviceId: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean =
+        isValid(receipt, nowMillis) &&
+            receipt.messageId == record.messageId &&
+            receipt.senderDeviceId == localDeviceId &&
+            receipt.recipientDeviceId != localDeviceId &&
+            receipt.issuedAtMillis >= record.createdAtMillis
+
     /** Stable bounded binary representation; all strings are strict UTF-8. */
     fun encodePayload(receipt: RelayReceipt, nowMillis: Long = System.currentTimeMillis()): ByteArray? {
         if (!isValid(receipt, nowMillis)) return null
