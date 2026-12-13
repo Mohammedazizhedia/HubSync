@@ -1,3 +1,9 @@
+## 2026-12-13
+
+- Added `ROADMAP.md` with closed product-completion phases P0–P5 and evidence-based exit gates.
+- Added `docs/PRIVACY_DATA_INVENTORY.md` documenting current local persistence, protection boundaries, and non-destructive encryption migration requirements. Audit only; no encryption migration implemented.
+- CI remains blocked before runner allocation; see `IMPLEMENTATION_STATUS.md`.
+
 ## 2026-12-13 — Preserve accepted Relay state during concurrent LAN fallback
 - Allow PENDING → PUBLISHED_TO_RELAY when an accepted Relay response completes after a concurrent LAN failure reset the record to PENDING.
 - This records broker acceptance only; recipient delivery still requires a matching LAN ACK or authenticated Relay receipt.
