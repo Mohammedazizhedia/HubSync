@@ -39,8 +39,12 @@ The message ID is base64url-encoded without padding in the response so delimiter
    - `PERSISTED` -> ACK.
    - permanent invalid/rejected payload -> ACK (it has been intentionally consumed).
    - transient storage failure -> RETRY.
-7. Do not add an ID to the consumed cache before the durable/intentional-consume decision.
-8. If writing the response fails because a legacy sender already closed, keep the completed receive result; response I/O failure must not roll back a persisted item.
+7. Before ACK or Relay cursor advancement, synchronously persist the consumed message ID in the pairing-scoped local deduplication journal. If that commit fails, return RETRY and do not acknowledge/advance.
+8. Restore the journal on service start so replayed Relay/LAN messages remain duplicates after process restart. Keep it bounded to the most recent 500 consumed IDs; clear it atomically when pairing changes or is removed. Legacy-secret migration preserves the current journal.
+9. Do not add an ID to the consumed cache before the durable/intentional-consume decision.
+10. If writing the response fails because a legacy sender already closed, keep the completed receive result; response I/O failure must not roll back a persisted item.
+
+The persistent journal narrows duplicate delivery across process restarts, but its 500-ID bound means it is not an exactly-once guarantee for arbitrarily old replays. A future protocol version may need durable per-message receipts or server-side acknowledgement semantics.
 
 ### Sender rules
 
@@ -64,6 +68,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 - [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed/non-canonical Base64URL, unexpected prefixes, newline/control characters, UTF-8 IDs, and the 512-byte bound.
 - [x] New LAN receivers return an ACK/RETRY response after processing each identified payload; response-write failure does not roll back the receive result.
 - [x] Add a bounded ACK read to the sender, validate the exact message ID, retry at most three attempts, and tie sockets/delays to lifecycle cancellation.
+- [x] Persist a bounded 500-ID consumed-message journal before LAN ACK or Relay cursor advancement; restore it on start and clear it on pairing changes/unpair.
 - Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
 - Add integration tests for new/new, new/old, and old/new behavior where feasible.
 - Verify that legacy receivers do not create visible history entries for a response line (the response travels receiver-to-sender, never as a payload).
