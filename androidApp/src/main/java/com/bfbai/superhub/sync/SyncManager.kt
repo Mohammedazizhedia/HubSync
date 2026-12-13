@@ -215,10 +215,20 @@ object SyncPrefs {
         }
         if (sec == kFor) return
         kKey.fill(0)
+        kKey = ByteArray(0)
+        kRoom = ""
+        kFor = ""
         val ikm = Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE)
-        kKey = SyncCrypto.hkdf(ikm, "key")
-        kRoom = SyncCrypto.hkdf(ikm, "room").copyOf(16).joinToString("") { "%02x".format(it) }
-        kFor = sec
+        try {
+            val nextKey = SyncCrypto.hkdf(ikm, "key")
+            val nextRoom = SyncCrypto.hkdf(ikm, "room").copyOf(16)
+                .joinToString("") { "%02x".format(it) }
+            kKey = nextKey
+            kRoom = nextRoom
+            kFor = sec
+        } finally {
+            ikm.fill(0)
+        }
     }
 
     @Synchronized
@@ -228,6 +238,7 @@ object SyncPrefs {
         return kKey.copyOf()
     }
 
+    @Synchronized
     fun roomId(): String {
         derive()
         return kRoom
@@ -300,7 +311,11 @@ object SyncCrypto {
     // HKDF (extract + expand لبلوك واحد = 32 بايت)
     fun hkdf(ikm: ByteArray, info: String): ByteArray {
         val prk = hmac(SALT, ikm)
-        return hmac(prk, info.toByteArray() + byteArrayOf(1))
+        return try {
+            hmac(prk, info.toByteArray() + byteArrayOf(1))
+        } finally {
+            prk.fill(0)
+        }
     }
 
     fun enc(plain: ByteArray): String {
