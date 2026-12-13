@@ -183,3 +183,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Wrapped main-thread image-history handling so exceptions are reported as a failed capture while the completion callback still runs; if the main Handler refuses the callback, the request is released as failed instead of remaining stuck indefinitely.
 - Preserved FIFO sequencing: the next capture starts only after image persistence/history handling has completed or failed.
 - Validation: source patch and exact callback paths reviewed. Gradle compilation, automated tests, and device verification remain pending; GitHub Actions runner allocation is still unresolved.
+
+
+## Relay outbox retry recovery — 2026-12-13
+
+- Fixed a durable-delivery stall: after three failed Relay publish attempts, a queued message could remain `IN_FLIGHT` indefinitely until a manual/other lifecycle rebuild.
+- Relay publication now retries the same persisted encrypted envelope and message ID with capped exponential backoff (1s to 60s) while the current Relay lifecycle remains active.
+- If Relay is disabled or the retry loop exits without confirmed publication in the current generation, the record is returned to durable `PENDING`; generation cancellation remains recoverable by the existing rebuild path after transport writers are joined.
+- A missing/invalid HTTPS Relay base also returns the record to `PENDING` rather than stranding it.
+- Validation performed: source-level control-flow review and exact state-transition inspection. Gradle build, JVM/instrumentation execution, CI, and real-device/network interruption tests remain pending.
