@@ -1,3 +1,10 @@
+## Outbox payload length corruption handling (2026-12-13)
+
+- `readPayload` now distinguishes a completed bounded read whose byte count disagrees with the journal from transient file I/O exceptions. A length mismatch durably transitions the record to `BLOCKED`, preserving the payload file and journal reference for diagnosis instead of leaving it retryable forever or treating it as delivered.
+- Transient open/read exceptions remain retryable and do not force a permanent BLOCKED state.
+- Added a JVM policy regression test asserting that the mismatch transition preserves payload identity/length and never marks the message delivered.
+- Validation: source-level only; test authored but not executed. Gradle/CI/device verification pending.
+
 ## Outbox journal payload ownership validation (2026-12-13)
 
 - Recovery now rejects a journal containing two distinct message records that claim the same payload filename. Without this invariant, completing or discarding one record could delete the payload still referenced by another record.
