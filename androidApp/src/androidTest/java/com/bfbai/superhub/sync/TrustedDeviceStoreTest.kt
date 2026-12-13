@@ -1,6 +1,5 @@
 package com.bfbai.superhub.sync
 
-import android.security.keystore.KeyStoreException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.security.KeyPairGenerator
@@ -37,7 +36,7 @@ class TrustedDeviceStoreTest {
             assertTrue(store.isTrusted(deviceId, fingerprint))
             assertTrue(store.listTrusted()?.size == 1)
 
-            val reloaded = TrustedDeviceStore(context, alias)
+            val reloaded = TrustedDeviceStore(context, alias, fileName)
             assertTrue(reloaded.isTrusted(deviceId, fingerprint))
             assertFalse(
                 reloaded.approvePeer(
