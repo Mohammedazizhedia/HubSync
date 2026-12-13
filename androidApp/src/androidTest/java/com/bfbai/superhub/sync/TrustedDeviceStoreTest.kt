@@ -78,6 +78,42 @@ class TrustedDeviceStoreTest {
         }
     }
     @Test
+    fun approvalPersistsValidatedSnapshotNotCallerMutableKeyArray() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val suffix = System.nanoTime().toString()
+        val fileName = "hubsync_test_roster_snapshot_$suffix.bin"
+        val file = java.io.File(context.noBackupFilesDir, fileName)
+        val alias = "hubsync.test.roster.snapshot.$suffix"
+        try {
+            val store = TrustedDeviceStore(context, alias, fileName)
+            val pair = KeyPairGenerator.getInstance("EC").run {
+                initialize(ECGenParameterSpec("secp256r1"))
+                generateKeyPair()
+            }
+            val encoded = pair.public.encoded
+            val fingerprint = DeviceIdentityProtocol.fingerprint(encoded)!!
+            val deviceId = DeviceIdentityProtocol.deviceIdForFingerprint(fingerprint)!!
+            val record = TrustedDeviceRecord(deviceId, fingerprint, encoded, 1_800_000_000_000L)
+
+            assertTrue(store.approvePeer(record))
+            encoded.fill(0)
+
+            val stored = store.listTrusted()?.singleOrNull()
+            assertNotNull(stored)
+            assertTrue(stored!!.publicKeyEncoded.contentEquals(pair.public.encoded))
+            assertTrue(store.isTrusted(deviceId, fingerprint))
+        } finally {
+            file.delete()
+            java.io.File(file.path + ".bak").delete()
+            java.io.File(file.path + ".new").delete()
+            java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                if (containsAlias(alias)) deleteEntry(alias)
+            }
+        }
+    }
+
+    @Test
     fun concurrentStoreInstancesDoNotLoseApprovedPeers() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val suffix = System.nanoTime().toString()
