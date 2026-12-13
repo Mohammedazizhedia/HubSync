@@ -26,3 +26,27 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Added category navigation to Settings and reduced the preview footprint.
 - Changed clipboard listener and polling paths to enqueue edge snapshots through the serialized capture queue; added duplicate-queue filtering and safe diagnostics.
 - Build remains unverified because Gradle 8.9 download failed with DNS resolution error. Device tests remain pending. No APK is included.
+
+## HUBSYNC2 identity and pairing track (2026-12-13)
+
+### Implemented as source-level primitives
+- P-256 device identity proof/fingerprint helpers with a role/purpose field included in the signed canonical transcript.
+- Android Keystore-backed, non-exportable installation identity.
+- HMAC-authenticated local trusted-device roster (64-peer bound).
+- HUBSYNC2 invitation, responder response, and initiator confirmation primitives with distinct role-bound signature purposes.
+- Bounded `HUBSYNC2:` wire codec: explicit message type/version, length-prefixed fields, strict UTF-8, canonical unpadded Base64URL, and bounded key/signature/message sizes.
+- Process-local one-time session registry: ordered state transitions, responder binding to the exact local identity, five-minute default expiry, 32 pending-session cap, and 256 consumed-session IDs.
+- JVM tests added for proof/handshake codecs, tampering, reflection, replay/order, expiry, capacity, cancellation, and responder substitution.
+
+### Still pending — do not claim v2 pairing is enabled
+- Human-visible fingerprint comparison and explicit peer approval UI.
+- Calling `TrustedDeviceStore.approvePeer` only after both signature verification and out-of-band fingerprint comparison.
+- Persistent replay/session journal and recovery policy; current pending-session registry is process-local and sessions are discarded on process death.
+- Trust-roster management/revocation UI.
+- Signed per-recipient delivery receipts, recipient-specific outbox state, v2 transport negotiation, and v2 activation.
+- Web/desktop protocol parity and two-device Android validation.
+
+### Validation
+- Source-level review only. No successful Gradle build or JVM/instrumentation test execution is confirmed.
+- The latest observed Actions attempt for an earlier head failed before job steps were exposed; no compiler/test result can be inferred. The current head has no associated pull_request or push workflow run.
+- HUBSYNC1 pairing remains unchanged. Do not merge or distribute based on this source-only stage.
