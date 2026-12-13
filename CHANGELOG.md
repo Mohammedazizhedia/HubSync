@@ -1,3 +1,10 @@
+## 2026-12-13 — Bind responder sessions to the local installation identity
+
+- Require responder-side session registration to capture the local installation's device ID, fingerprint, and public key.
+- Reject a signed response whose advertised responder identity differs from that exact local key, preventing the session registry from accepting a valid signature belonging to an unrelated installation.
+- Extend JVM coverage with a substituted-responder attempt before accepting the expected local response.
+- Validation remains source-level only; Gradle build and JVM tests have not run.
+
 ## 2026-12-13 — Add bounded HUBSYNC2 handshake session registry
 
 - Added a synchronized process-local state registry for initiator and responder roles; only correctly ordered, cryptographically verified responses and confirmations advance a session.
