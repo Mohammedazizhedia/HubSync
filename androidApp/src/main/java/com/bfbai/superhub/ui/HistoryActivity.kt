@@ -178,7 +178,7 @@ private fun HCard(
             .clickable { onCopy() }
     ) {
         Box(Modifier.width(5.dp).fillMaxHeight().background(kc))
-        Column(Modifier.weight(1f).padding(14.dp)) {
+        Column(Modifier.weight(1f).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(kc.copy(alpha = 0.16f))
@@ -307,7 +307,7 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         }
 
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(
                 t("كل ما نسخته — مرتب وقابل للبحث", "Everything you copied — organized and searchable"),
                 color = p.sub, fontSize = 12.sp,
@@ -328,7 +328,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(p.card2)
                             .border(1.dp, p.stroke, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.Search, null, tint = p.sub)
@@ -354,6 +354,18 @@ fun HistoryScreen(onBack: () -> Unit) {
                 Chip(t("صور", "Images"), filter == "images") { filter = "images" }
                 Chip(t("المثبت", "Pinned"), filter == "pinned") { filter = "pinned" }
             }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    t("عرض ${shown.size} من ${all.size} عنصر", "Showing ${shown.size} of ${all.size} items"),
+                    color = p.sub,
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End
+                )
+            }
         }
 
         if (!loaded) {
@@ -368,8 +380,8 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(
                     rows,
