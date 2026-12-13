@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 
 class OutboxPolicyTest {
     private fun record(
@@ -78,6 +79,16 @@ class OutboxPolicyTest {
             OutboxPolicy.transition(blocked, OutboxState.DELIVERED)!!.state
         )
         assertEquals(OutboxState.DISCARDED, OutboxPolicy.transition(blocked, OutboxState.DISCARDED)!!.state)
+    }
+
+    @Test
+    fun boundedPayloadReadAcceptsOnlyExactJournalLength() {
+        val payload = byteArrayOf(1, 2, 3, 4)
+        assertTrue(readBoundedOutboxPayload(ByteArrayInputStream(payload), 4L)!!.contentEquals(payload))
+        assertNull(readBoundedOutboxPayload(ByteArrayInputStream(payload), 3L))
+        assertNull(readBoundedOutboxPayload(ByteArrayInputStream(payload.copyOf(3)), 4L))
+        assertNull(readBoundedOutboxPayload(ByteArrayInputStream(payload), 0L))
+        assertNull(readBoundedOutboxPayload(ByteArrayInputStream(payload), OutboxPolicy.MAX_PAYLOAD_BYTES + 1L))
     }
 
     @Test
