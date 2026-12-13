@@ -21,6 +21,7 @@ import com.bfbai.superhub.utils.PrivacyPolicy
 import com.bfbai.superhub.utils.SecureStore
 import com.bfbai.superhub.utils.SmartDetector
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -762,7 +763,15 @@ object SyncManager {
                             try { socket.close() } catch (_: Exception) { }
                             break
                         }
-                        scope.launch { serve(socket) }
+                        val serveGeneration = lifecycleGeneration
+                        val serveJob = scope.launch(start = CoroutineStart.LAZY) {
+                            serve(socket, serveGeneration)
+                        }
+                        // Register before starting so stopTransports() can always cancel
+                        // an accepted connection, including while receive handling suspends.
+                        transportJobs.add(serveJob)
+                        serveJob.invokeOnCompletion { transportJobs.remove(serveJob) }
+                        serveJob.start()
                     } catch (e: Exception) {
                         if (!isActive || ss.isClosed) break
                         DiagLog.d("sync", "lan accept failed: ${e.javaClass.simpleName}")
@@ -876,12 +885,14 @@ object SyncManager {
         }
     }
 
-    private suspend fun serve(s: Socket) {
+    private suspend fun serve(s: Socket, generation: Long) {
         try {
+            if (!started || generation != lifecycleGeneration || !active()) return
             s.soTimeout = 20_000
             BufferedReader(InputStreamReader(s.getInputStream())).use { r ->
-                while (true) {
+                while (started && generation == lifecycleGeneration && active()) {
                     val l = r.readLine() ?: break
+                    if (!started || generation != lifecycleGeneration || !active()) break
                     if (l.length < 8_000_000) handleLine(l, true)
                 }
             }
