@@ -123,7 +123,7 @@ internal object DeviceIdentityProtocol {
     }
 
     private fun isValid(proof: DeviceIdentityProof): Boolean =
-        proof.purpose.length in 1..48 && proof.purpose.all { it in 'A'..'Z' || it in '0'..'9' || it == '-' } &&
+        proof.purpose.length in 1..48 && proof.purpose.all { it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' } &&
             proof.sessionId.length in 16..64 &&
             proof.sessionId.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' } &&
             proof.challenge.size == CHALLENGE_BYTES &&
