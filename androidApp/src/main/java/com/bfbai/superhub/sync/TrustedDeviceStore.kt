@@ -55,7 +55,9 @@ internal class TrustedDeviceStore(
      * Replacing an existing device key is deliberately not implicit.
      */
     fun approvePeer(record: TrustedDeviceRecord): Boolean = synchronized(PROCESS_LOCK) {
-        if (!isValidRecord(record)) return@synchronized false
+        // Snapshot caller-owned mutable key bytes once; validate and persist this exact copy.
+        val candidate = record.copy(publicKeyEncoded = record.publicKeyEncoded.copyOf())
+        if (!isValidRecord(candidate)) return@synchronized false
         val key = loadMacKey(createIfMissing = true) ?: return@synchronized false
         val current = if (hasStoredRoster()) {
             val bytes = try {
@@ -68,13 +70,13 @@ internal class TrustedDeviceStore(
             emptyList()
         }
 
-        val existing = current.firstOrNull { it.deviceId == record.deviceId }
+        val existing = current.firstOrNull { it.deviceId == candidate.deviceId }
         if (existing != null) {
-            return@synchronized existing.fingerprint == record.fingerprint &&
-                MessageDigest.isEqual(existing.publicKeyEncoded, record.publicKeyEncoded)
+            return@synchronized existing.fingerprint == candidate.fingerprint &&
+                MessageDigest.isEqual(existing.publicKeyEncoded, candidate.publicKeyEncoded)
         }
         if (current.size >= MAX_PEERS) return@synchronized false
-        persist(current + record.copy(publicKeyEncoded = record.publicKeyEncoded.copyOf()), key)
+        persist(current + candidate, key)
     }
 
     fun revokePeer(deviceId: String): Boolean = synchronized(PROCESS_LOCK) {
