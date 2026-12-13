@@ -90,6 +90,10 @@ internal object OutboxPolicy {
         return if (next in allowed) record.copy(state = next) else null
     }
 
+    /** A completed bounded read returning null means the file length/content is not recoverable. */
+    fun stateAfterPayloadLengthMismatch(record: OutboxRecord): OutboxRecord? =
+        transition(record, OutboxState.BLOCKED)
+
     /** Stable FIFO order; ties are resolved by the opaque message ID. */
     fun ordered(records: Collection<OutboxRecord>): List<OutboxRecord> =
         records.sortedWith(compareBy<OutboxRecord> { it.createdAtMillis }.thenBy { it.messageId })
