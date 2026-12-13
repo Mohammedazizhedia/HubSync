@@ -901,7 +901,12 @@ object SyncManager {
         object Retry : AttachmentDownloadResult()
     }
 
-    private suspend fun handleLine(line: String, viaLan: Boolean, onMessageId: (String) -> Unit = {}): SyncReceiveOutcome {
+    private suspend fun handleLine(
+        line: String,
+        viaLan: Boolean,
+        onMessageId: (String) -> Unit = {},
+        onPersistedMessage: (String, String) -> Unit = { _, _ -> }
+    ): SyncReceiveOutcome {
         val raw = SyncCrypto.dec(line) ?: return SyncReceiveOutcome.CONSUMED
         if (raw.size < 6) return SyncReceiveOutcome.CONSUMED
         val hl = ByteBuffer.wrap(raw).getInt(0)
@@ -914,7 +919,22 @@ object SyncManager {
         val id = h.optString("i")
         if (!SyncMessagePolicy.isValidLanMessageId(id)) return SyncReceiveOutcome.CONSUMED
         onMessageId(id)
-        if (h.optString("d") == SyncPrefs.deviceId) return consumeMessageId(id)
+        val senderDeviceId = h.optString("d")
+        if (!senderDeviceId.matches(Regex("[0-9a-f]{8}")) || !id.startsWith("$senderDeviceId:")) {
+            return consumeMessageId(id)
+        }
+        if (senderDeviceId == SyncPrefs.deviceId) return consumeMessageId(id)
+
+        // A receipt may have been lost after durable history persistence. The separate
+        // content marker lets a duplicate safely regenerate that receipt without
+        // acknowledging messages that were merely rejected/consumed.
+        val contentWasPersisted = synchronized(receivedContentIds) { id in receivedContentIds }
+        if (contentWasPersisted) {
+            val outcome = consumeMessageId(id)
+            if (outcome == SyncReceiveOutcome.CONSUMED) onPersistedMessage(id, senderDeviceId)
+            return outcome
+        }
+
         val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
         if (!SyncMessagePolicy.isFresh(h.optLong("t", 0L), System.currentTimeMillis(), maxAge)) {
             return consumeMessageId(id)
@@ -928,6 +948,7 @@ object SyncManager {
         if (!inFlightIds.add(id)) return SyncReceiveOutcome.RETRY
 
         var result = SyncReceiveOutcome.CONSUMED
+        var contentPersisted = false
         try {
             val src = "↔ " + h.optString("n", "?")
             when (h.optString("k")) {
@@ -941,6 +962,7 @@ object SyncManager {
                             return result
                         }
                         HistoryRepository.TextInsertResult.PERSISTED -> {
+                            contentPersisted = true
                             synchronized(remoteTexts) {
                                 remoteTexts[text] = System.currentTimeMillis()
                                 if (remoteTexts.size > 200) remoteTexts.clear()
@@ -966,17 +988,15 @@ object SyncManager {
                             val insertResult = try {
                                 HistoryRepository.addImageAndAwait(saved.path, src, null, true)
                             } catch (e: CancellationException) {
-                                // The repository may already own the file; keep it for the retry.
                                 result = SyncReceiveOutcome.RETRY
                                 throw e
                             } catch (e: Exception) {
                                 DiagLog.d("sync", "image repository insert failed: ${e.javaClass.simpleName}")
-                                // Ownership is uncertain after an unexpected repository failure.
-                                // Keep the file rather than risk deleting a referenced image.
                                 HistoryRepository.ImageInsertResult.RetryRetained
                             }
                             when (insertResult) {
                                 HistoryRepository.ImageInsertResult.Persisted -> {
+                                    contentPersisted = true
                                     DiagLog.d("sync", "received and persisted image ${body.size}B")
                                 }
                                 HistoryRepository.ImageInsertResult.RetryRetained -> {
@@ -995,7 +1015,6 @@ object SyncManager {
                 else -> return consumeMessageId(id)
             }
         } catch (e: CancellationException) {
-            // A cancelled receive must remain retryable and must never enter seenIds.
             result = SyncReceiveOutcome.RETRY
             throw e
         } catch (e: Exception) {
@@ -1004,7 +1023,25 @@ object SyncManager {
         } finally {
             inFlightIds.remove(id)
         }
-        return if (result == SyncReceiveOutcome.CONSUMED) consumeMessageId(id) else result
+
+        if (result != SyncReceiveOutcome.CONSUMED) return result
+        if (contentPersisted) {
+            // Persist this marker before the general consumed-ID journal. If the latter
+            // fails, a later duplicate can complete consumption and re-emit the receipt.
+            if (!SyncPrefs.persistReceivedContentMessageId(id)) {
+                DiagLog.d("sync", "could not persist received-content receipt marker")
+                return SyncReceiveOutcome.RETRY
+            }
+            synchronized(receivedContentIds) {
+                receivedContentIds.add(id)
+                while (receivedContentIds.size > 500) receivedContentIds.remove(receivedContentIds.first())
+            }
+        }
+        val consumed = consumeMessageId(id)
+        if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted) {
+            onPersistedMessage(id, senderDeviceId)
+        }
+        return consumed
     }
 
     // Valid image data is distinguished from transient storage failures.
