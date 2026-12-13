@@ -66,7 +66,15 @@ class RelayReceiptProtocolTest {
         assertFalse(RelayReceiptProtocol.matchesOutboxRecord(value, record, "deadbeef", now))
         assertFalse(
             RelayReceiptProtocol.matchesOutboxRecord(
-                value.copy(issuedAtMillis = record.createdAtMillis - 1L),
+                value.copy(issuedAtMillis = record.createdAtMillis - 5L * 60 * 1000 - 1L),
+                record,
+                "a1b2c3d4",
+                now
+            )
+        )
+        assertTrue(
+            RelayReceiptProtocol.matchesOutboxRecord(
+                value.copy(issuedAtMillis = record.createdAtMillis - 60_000L),
                 record,
                 "a1b2c3d4",
                 now
