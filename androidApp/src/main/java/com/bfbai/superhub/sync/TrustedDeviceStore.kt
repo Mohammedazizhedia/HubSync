@@ -138,9 +138,10 @@ internal class TrustedDeviceStore(
         }
         var stream: FileOutputStream? = null
         return try {
-            stream = atomicFile.startWrite()
-            stream.write(envelope)
-            atomicFile.finishWrite(stream)
+            val output = atomicFile.startWrite()
+            stream = output
+            output.write(envelope)
+            atomicFile.finishWrite(output)
             stream = null
             true
         } catch (_: Exception) {
