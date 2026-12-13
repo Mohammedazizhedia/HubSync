@@ -1,0 +1,80 @@
+package com.bfbai.superhub.sync
+
+/** Durable outbound queue policy. Kept Android-free so its rules can be unit tested on the JVM. */
+internal enum class OutboxState {
+    PENDING,
+    IN_FLIGHT,
+    PUBLISHED_TO_RELAY,
+    DELIVERED,
+    BLOCKED,
+    DISCARDED
+}
+
+internal data class OutboxRecord(
+    val messageId: String,
+    val payloadFile: String,
+    val payloadBytes: Long,
+    val createdAtMillis: Long,
+    val state: OutboxState = OutboxState.PENDING
+)
+
+internal data class OutboxUsage(
+    val activeRecords: Int,
+    val activePayloadBytes: Long
+)
+
+internal object OutboxPolicy {
+    const val MAX_RECORDS = 100
+    const val MAX_PAYLOAD_BYTES = 32L * 1024L * 1024L
+    private const val MAX_MESSAGE_ID_BYTES = 512
+    private const val MAX_FILE_NAME_LENGTH = 96
+
+    fun isValidRecord(record: OutboxRecord): Boolean {
+        val idBytes = record.messageId.toByteArray(Charsets.UTF_8)
+        return record.messageId.isNotBlank() &&
+            idBytes.size in 1..MAX_MESSAGE_ID_BYTES &&
+            record.messageId.none { it <= '\u001f' || it == '\u007f' } &&
+            record.payloadFile.length in 1..MAX_FILE_NAME_LENGTH &&
+            record.payloadFile.matches(Regex("[A-Za-z0-9._-]+")) &&
+            record.payloadFile != "." && record.payloadFile != ".." &&
+            record.payloadBytes in 1..MAX_PAYLOAD_BYTES &&
+            record.createdAtMillis >= 0L
+    }
+
+    fun usage(records: Collection<OutboxRecord>): OutboxUsage {
+        val active = records.filterNot { it.state == OutboxState.DELIVERED || it.state == OutboxState.DISCARDED }
+        return OutboxUsage(
+            activeRecords = active.size,
+            activePayloadBytes = active.sumOf { it.payloadBytes }
+        )
+    }
+
+    /** Never evict an unconfirmed record to make room for a new one. */
+    fun canEnqueue(records: Collection<OutboxRecord>, candidate: OutboxRecord): Boolean {
+        if (!isValidRecord(candidate) || records.any { it.messageId == candidate.messageId }) return false
+        val current = usage(records)
+        return current.activeRecords < MAX_RECORDS &&
+            candidate.payloadBytes <= MAX_PAYLOAD_BYTES - current.activePayloadBytes
+    }
+
+    fun transition(record: OutboxRecord, next: OutboxState): OutboxRecord? {
+        if (record.state == next) return record
+        val allowed = when (record.state) {
+            OutboxState.PENDING -> setOf(OutboxState.IN_FLIGHT, OutboxState.BLOCKED, OutboxState.DISCARDED)
+            OutboxState.IN_FLIGHT -> setOf(
+                OutboxState.PENDING, OutboxState.PUBLISHED_TO_RELAY,
+                OutboxState.DELIVERED, OutboxState.BLOCKED
+            )
+            OutboxState.PUBLISHED_TO_RELAY -> setOf(
+                OutboxState.PENDING, OutboxState.DELIVERED, OutboxState.BLOCKED
+            )
+            OutboxState.BLOCKED -> setOf(OutboxState.PENDING, OutboxState.DISCARDED)
+            OutboxState.DELIVERED, OutboxState.DISCARDED -> emptySet()
+        }
+        return if (next in allowed) record.copy(state = next) else null
+    }
+
+    /** Stable FIFO order; ties are resolved by the opaque message ID. */
+    fun ordered(records: Collection<OutboxRecord>): List<OutboxRecord> =
+        records.sortedWith(compareBy<OutboxRecord> { it.createdAtMillis }.thenBy { it.messageId })
+}
