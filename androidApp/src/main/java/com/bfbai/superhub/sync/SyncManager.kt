@@ -39,10 +39,12 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -672,7 +674,7 @@ object SyncManager {
         object Retry : AttachmentDownloadResult()
     }
 
-    private suspend fun handleLine(line: String, viaLan: Boolean): SyncReceiveOutcome {
+    private suspend fun handleLine(line: String, viaLan: Boolean, onMessageId: (String) -> Unit = {}): SyncReceiveOutcome {
         val raw = SyncCrypto.dec(line) ?: return SyncReceiveOutcome.CONSUMED
         if (raw.size < 6) return SyncReceiveOutcome.CONSUMED
         val hl = ByteBuffer.wrap(raw).getInt(0)
@@ -684,6 +686,7 @@ object SyncManager {
 
         val id = h.optString("i")
         if (id.isEmpty()) return SyncReceiveOutcome.CONSUMED
+        onMessageId(id)
         if (h.optString("d") == SyncPrefs.deviceId) return SyncReceiveOutcome.CONSUMED
         val maxAge = if (viaLan) 10 * 60_000L else 24 * 3_600_000L
         if (!SyncMessagePolicy.isFresh(h.optLong("t", 0L), System.currentTimeMillis(), maxAge)) {
@@ -995,11 +998,35 @@ object SyncManager {
         try {
             if (!started || generation != lifecycleGeneration || !active()) return
             s.soTimeout = 20_000
-            BufferedReader(InputStreamReader(s.getInputStream())).use { r ->
+            val writer = BufferedWriter(OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8))
+            BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8)).use { r ->
                 while (started && generation == lifecycleGeneration && active()) {
                     val l = r.readLine() ?: break
                     if (!started || generation != lifecycleGeneration || !active()) break
-                    if (l.length < 8_000_000) handleLine(l, true)
+                    if (l.length < 8_000_000) {
+                        var receivedId: String? = null
+                        val outcome = handleLine(l, true) { receivedId = it }
+                        val id = receivedId
+                        if (id != null && started && generation == lifecycleGeneration && active()) {
+                            val responseType = if (outcome == SyncReceiveOutcome.CONSUMED) {
+                                LanResponseType.ACK
+                            } else {
+                                LanResponseType.RETRY
+                            }
+                            val response = SyncMessagePolicy.encodeLanResponse(responseType, id)
+                            if (response != null) {
+                                // The receive result is already committed; response I/O failure
+                                // must not undo it (legacy senders may close immediately).
+                                try {
+                                    writer.write(response)
+                                    writer.newLine()
+                                    writer.flush()
+                                } catch (_: Exception) {
+                                    break
+                                }
+                            }
+                        }
+                    }
                 }
             }
         } catch (e: CancellationException) {
