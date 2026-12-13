@@ -373,6 +373,13 @@
 
 # HubSync Changelog
 
+## 2026-12-13 — Restore Android build and correct identity-purpose validation
+- Fixed four Kotlin compilation blockers in the draft sync branch: EC private-key typing, duplicate replay-journal interface declaration, nullable replay-journal smart casts, and visibility of the pending Relay receipt loader.
+- GitHub Actions run `49158447740` compiled the Android app and successfully assembled Debug and persistent-signed Release APKs (version `1.0.4`, build `331`).
+- The same run discovered and executed 58 JVM tests; three identity-proof tests failed because the default purpose token `DEVICE_IDENTITY_PROOF` contained an underscore rejected by the validator. The validator now accepts `_`; the fix is committed but awaits a fresh test run. No APK artifact was uploaded because upload currently follows the test gate.
+- No two-device sync test or local History/image encryption is claimed.
+
+
 ## 2026-12-13 — Cancel accepted LAN receive sessions on shutdown
 - Registered accepted LAN socket handlers as transport jobs before starting them, allowing stop/restart to cancel receive coroutines as well as close their sockets.
 - Captured the lifecycle generation for each accepted connection and rechecked started/enabled/paired state before processing incoming lines, preventing stale LAN sessions from continuing after stop or unpair.
