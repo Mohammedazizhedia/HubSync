@@ -89,3 +89,5 @@ The source now wires the receipt foundation into the Relay lifecycle:
 
  
 **Receipt queue semantics:** local receipt publication is at-least-once until the Relay accepts the encrypted event. A successful HTTP publish is still broker acceptance, not proof that the sender has read the receipt. The sender's separate cursor and exact outbox-message-ID binding (without comparing sender and receiver clocks) govern subsequent processing; valid delayed receipts are not rejected solely because the receiver was offline. The current design does not yet implement a receipt-of-receipt or per-recipient acknowledgement ledger.
+
+- Payload reads are streamed and capped at the journal-declared length (bounded by the 32 MiB outbox maximum); truncated or oversized files are rejected before transport use.
