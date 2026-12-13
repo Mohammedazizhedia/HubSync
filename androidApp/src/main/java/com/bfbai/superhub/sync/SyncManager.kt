@@ -992,7 +992,7 @@ object SyncManager {
         line: String,
         viaLan: Boolean,
         onMessageId: (String) -> Unit = {},
-        onPersistedMessage: (String, String) -> Unit = { _, _ -> }
+        onPersistedMessage: (String, String) -> Boolean = { _, _ -> true }
     ): SyncReceiveOutcome {
         val raw = SyncCrypto.dec(line) ?: return SyncReceiveOutcome.CONSUMED
         if (raw.size < 6) return SyncReceiveOutcome.CONSUMED
@@ -1021,9 +1021,9 @@ object SyncManager {
             val contentWasPersisted = synchronized(receivedContentIds) { id in receivedContentIds }
             if (contentWasPersisted) {
                 val outcome = consumeMessageId(id)
-                if (outcome == SyncReceiveOutcome.CONSUMED && receiptIdentityValid) {
-                    onPersistedMessage(id, senderDeviceId)
-                }
+                if (outcome == SyncReceiveOutcome.CONSUMED && receiptIdentityValid &&
+                    !onPersistedMessage(id, senderDeviceId)
+                ) return SyncReceiveOutcome.RETRY
                 return outcome
             }
 
@@ -1125,9 +1125,9 @@ object SyncManager {
                 }
             }
             val consumed = consumeMessageId(id)
-            if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted && receiptIdentityValid) {
-                onPersistedMessage(id, senderDeviceId)
-            }
+            if (consumed == SyncReceiveOutcome.CONSUMED && contentPersisted && receiptIdentityValid &&
+                !onPersistedMessage(id, senderDeviceId)
+            ) return SyncReceiveOutcome.RETRY
             return consumed
         } finally {
             inFlightIds.remove(id)
@@ -1689,8 +1689,8 @@ object SyncManager {
     }
 
     /** Persist the encrypted receipt before attempting Relay publication. */
-    private fun publishRelayReceipt(messageId: String, senderDeviceId: String, generation: Long) {
-        if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) return
+    private fun publishRelayReceipt(messageId: String, senderDeviceId: String, generation: Long): Boolean {
+        if (!started || generation != lifecycleGeneration || !active()) return false
         val payload = RelayReceiptProtocol.encrypt(
             RelayReceipt(
                 version = 1,
@@ -1699,12 +1699,13 @@ object SyncManager {
                 recipientDeviceId = SyncPrefs.deviceId,
                 issuedAtMillis = System.currentTimeMillis()
             )
-        ) ?: return
+        ) ?: return false
         if (!SyncPrefs.enqueuePendingRelayReceipt(messageId, payload, System.currentTimeMillis())) {
             DiagLog.d("sync", "could not durably queue Relay receipt for $messageId")
-            return
+            return false
         }
-        drainPendingRelayReceipts(generation)
+        if (SyncPrefs.relay) drainPendingRelayReceipts(generation)
+        return true
     }
 
     /** At-least-once receipt publication; keep the journal entry until Relay accepts it. */
