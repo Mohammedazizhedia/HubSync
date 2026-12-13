@@ -111,3 +111,8 @@ The source now includes `PairingTrustEnrollmentCoordinator` as a separate human-
 The coordinator does not perform the human comparison itself and must not be called with a fingerprint merely copied from the same untrusted pairing payload. The caller must implement an independent trusted-channel comparison. Trust persistence is injected as a callback (production integration should pass the authenticated `TrustedDeviceStore.approvePeer` operation). Session consumption and the trust write are serialized; failed persistence leaves the pending session available for retry. This code is not wired to UI or transport and does not enable HUBSYNC2.
 
 JVM regression tests have been added for both-side approval, mismatched fingerprints, persistence failure/retry, wrong local identity, and altered confirmation. Runtime validation remains pending.
+
+### Completion and cancellation hardening
+
+Both registry completion paths now require the actual signed confirmation object and verify it against the retained invitation/response transcript before running the trust-persistence callback. The callback runs inside the synchronized one-time session transition; a failed write leaves the session pending, and a successful write consumes it. The coordinator exposes explicit cancellation for user-aborted sessions. The production constructor accepts `TrustedDeviceStore` directly so the authenticated roster is the intended persistence boundary.
+
