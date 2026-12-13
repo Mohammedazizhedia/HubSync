@@ -1,3 +1,9 @@
+## 2026-12-13 — Serialize trusted-device roster access across instances
+
+- Added a shared process-wide lock around authenticated roster reads and read-modify-write operations, preventing concurrent TrustedDeviceStore instances from losing approved peers or racing revocations.
+- Added an Android instrumentation regression test for concurrent approvals through two instances sharing the same AtomicFile and Keystore alias.
+- Source-level review only; instrumentation, Gradle build, and device verification remain pending. Cross-process synchronization is not claimed.
+
 ## 2026-12-13 — Serialize HUBSYNC2 replay journal access across instances
 
 - Added a shared process-wide lock for the replay journal's AtomicFile read-modify-write path, preventing concurrent journal instances from overwriting one another's newly reserved session IDs.
