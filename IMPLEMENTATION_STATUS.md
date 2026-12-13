@@ -1,3 +1,10 @@
+## Trusted-device roster same-process concurrency guard (2026-12-13)
+
+- Applied the same cross-instance review to the authenticated trust roster: per-object synchronization did not serialize multiple TrustedDeviceStore instances sharing the same AtomicFile.
+- Added a shared process-wide lock around roster reads, approvals, revocations, and trust checks so concurrent approvals cannot silently overwrite one another.
+- Added AndroidJUnit4 coverage that approves 16 distinct peer identities concurrently through two store instances and verifies the complete roster after reload.
+- Validation: source/test review only; instrumentation test is authored but not executed. The guard covers this app process, not independent processes. Gradle/CI/device validation remains pending.
+
 ## HUBSYNC2 replay journal same-process concurrency guard (2026-12-13)
 
 - Review found that method-level synchronization was scoped to each journal instance. Two coordinators using separate instances against the same AtomicFile could interleave read-modify-write operations and lose a reserved session ID.
