@@ -22,24 +22,24 @@ class PairingHandshakeSessionRegistryTest {
         )
     }
 
-    private fun exchange(): Triple<PairingInvitation, PairingResponse, PairingConfirmation> {
+    private data class Fixture(val invitation: PairingInvitation, val responder: PairingLocalIdentity, val response: PairingResponse, val confirmation: PairingConfirmation)\n\n    private fun exchange(): Fixture {
         val initiator = identity()
         val responder = identity()
         val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
         val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
         val confirmation = PairingHandshakeProtocol.createConfirmation(invitation, response, initiator)!!
-        return Triple(invitation, response, confirmation)
+        return Fixture(invitation, responder, response, confirmation)
     }
 
     @Test
     fun initiatorAndResponderConsumeSessionOnlyAfterCorrectSequence() {
-        val (invitation, response, confirmation) = exchange()
+        val fixture = exchange()\n        val invitation = fixture.invitation\n        val response = fixture.response\n        val confirmation = fixture.confirmation
         var now = 1_000L
         val initiator = PairingHandshakeSessionRegistry({ now })
         val responder = PairingHandshakeSessionRegistry({ now })
 
         assertTrue(initiator.registerInitiatorInvitation(invitation))
-        assertTrue(responder.registerResponderInvitation(invitation))
+        assertTrue(responder.registerResponderInvitation(invitation, fixture.responder))
         assertFalse(responder.acceptConfirmation(confirmation))
         assertTrue(initiator.acceptResponse(response))
         assertTrue(responder.acceptResponderResponse(response))
@@ -56,11 +56,11 @@ class PairingHandshakeSessionRegistryTest {
 
     @Test
     fun rejectsDuplicateSessionsWrongRolesAndModifiedResponses() {
-        val (invitation, response, _) = exchange()
+        val fixture = exchange()\n        val invitation = fixture.invitation\n        val response = fixture.response
         val registry = PairingHandshakeSessionRegistry({ 2_000L })
         assertTrue(registry.registerInitiatorInvitation(invitation))
         assertFalse(registry.registerInitiatorInvitation(invitation))
-        assertFalse(registry.registerResponderInvitation(invitation))
+        assertFalse(registry.registerResponderInvitation(invitation, fixture.responder))
         assertFalse(registry.acceptResponse(response.copy(sessionId = "0000000000000000")))
         assertTrue(registry.acceptResponse(response))
         assertFalse(registry.acceptResponse(response))
@@ -70,7 +70,7 @@ class PairingHandshakeSessionRegistryTest {
 
     @Test
     fun expiresPendingSessionsAndMarksThemConsumed() {
-        val (invitation, _, _) = exchange()
+        val invitation = exchange().invitation
         var now = 10_000L
         val registry = PairingHandshakeSessionRegistry({ now }, sessionTtlMillis = 5_000L)
         assertTrue(registry.registerInitiatorInvitation(invitation))
