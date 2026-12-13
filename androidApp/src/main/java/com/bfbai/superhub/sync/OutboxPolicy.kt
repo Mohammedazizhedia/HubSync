@@ -73,7 +73,7 @@ internal object OutboxPolicy {
             OutboxState.PUBLISHED_TO_RELAY -> setOf(
                 OutboxState.PENDING, OutboxState.DELIVERED, OutboxState.BLOCKED
             )
-            // A verified recipient receipt remains authoritative even if local payload
+            // A receipt authenticated under the shared pairing key remains authoritative even if local payload
             // recovery marked the sender's copy BLOCKED.
             OutboxState.BLOCKED -> setOf(
                 OutboxState.PENDING, OutboxState.DELIVERED, OutboxState.DISCARDED
