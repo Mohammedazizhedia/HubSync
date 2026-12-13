@@ -1,6 +1,6 @@
 # HubSync — Durable Outbox and Relay Receipt Design
 
-Status: stage 1 implemented in source (pure outbox policy model and JVM tests added); durable payload storage, journal recovery, dispatch integration, Relay receipts, and runtime validation remain pending.
+Status: stages 1–2 implemented in source (pure policy model, file-backed payload store, AtomicFile journal, and startup reconciliation); dispatch integration, restart draining, Relay receipts, and runtime validation remain pending.
 
 ## Problem
 
@@ -51,7 +51,7 @@ A process death, force-stop, device reboot, or network loss can therefore lose a
 ## Implementation order
 
 1. [x] Add a pure, testable outbox record/state model and limits (`OutboxPolicy.kt`, `OutboxPolicyTest.kt`).
-2. Add atomic file-backed payload storage and journal reconciliation.
+2. [x] Add atomic file-backed payload storage and journal reconciliation (`DurableOutboxStore.kt`); enqueue commits payload before journal, terminal removal commits journal before payload cleanup, and startup preserves corrupt journals while blocking missing-payload records.
 3. Integrate enqueue-before-send into dispatch; preserve one envelope/ID across LAN and Relay.
 4. Restore and drain pending records on service start, network recovery, and pairing lifecycle changes.
 5. Add the versioned encrypted Relay receipt topic and receiver receipt publication.
