@@ -341,9 +341,9 @@ object SyncPrefs {
                 while (byId.size > MAX_PENDING_RELAY_RECEIPTS) byId.remove(byId.keys.first())
             }
             byId.values.toList()
-        } catch (_: Exception) {
-            DiagLog.d("sync", "pending Relay receipt journal is invalid")
-            emptyList()
+        } catch (e: Exception) {
+            DiagLog.d("sync", "pending Relay receipt journal is invalid; preserving it")
+            throw IllegalStateException("Pending Relay receipt journal is corrupt", e)
         }
     }
 
@@ -352,9 +352,14 @@ object SyncPrefs {
         if (!SyncMessagePolicy.isValidLanMessageId(messageId) ||
             encryptedPayload.isEmpty() || encryptedPayload.length > 2048 || createdAtMillis <= 0L
         ) return false
-        val current = loadPendingRelayReceipts().toMutableList()
+        val current = try {
+            loadPendingRelayReceipts().toMutableList()
+        } catch (_: Exception) {
+            return false
+        }
         val existing = current.firstOrNull { it.messageId == messageId }
-        if (existing != null) return existing.encryptedPayload == encryptedPayload
+        // Reuse the first durable ciphertext/nonce on duplicate delivery attempts.
+        if (existing != null) return true
         if (current.size >= MAX_PENDING_RELAY_RECEIPTS) {
             DiagLog.d("sync", "pending Relay receipt journal is full")
             return false
@@ -373,7 +378,11 @@ object SyncPrefs {
 
     @Synchronized
     fun removePendingRelayReceipt(messageId: String, encryptedPayload: String): Boolean {
-        val current = loadPendingRelayReceipts()
+        val current = try {
+            loadPendingRelayReceipts()
+        } catch (_: Exception) {
+            return false
+        }
         val existing = current.firstOrNull { it.messageId == messageId } ?: return true
         if (existing.encryptedPayload != encryptedPayload) return false
         val array = JSONArray()
@@ -1718,7 +1727,13 @@ object SyncManager {
             if (receiptPublishJob?.isActive == true) return
             val job = scope.launch(start = CoroutineStart.LAZY) {
                 val delays = longArrayOf(1_000L, 2_000L)
-                for (receipt in SyncPrefs.loadPendingRelayReceipts()) {
+                val queuedReceipts = try {
+                    SyncPrefs.loadPendingRelayReceipts()
+                } catch (e: Exception) {
+                    DiagLog.d("sync", "pending receipt recovery blocked: ${e.javaClass.simpleName}")
+                    return@launch
+                }
+                for (receipt in queuedReceipts) {
                     if (!started || generation != lifecycleGeneration || !active() || !SyncPrefs.relay) break
                     var accepted = false
                     for (attempt in 0 until 3) {
