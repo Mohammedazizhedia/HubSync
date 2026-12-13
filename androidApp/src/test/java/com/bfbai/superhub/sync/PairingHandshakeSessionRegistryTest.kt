@@ -166,6 +166,7 @@ class PairingHandshakeSessionRegistryTest {
         val journal = FakeReplayJournal()
         val firstProcess = PairingHandshakeSessionRegistry({ 50_000L }, replayJournal = journal)
         assertTrue(firstProcess.registerInitiatorInvitation(invitation))
+        assertFalse(firstProcess.isConsumed(invitation.sessionId))
         assertEquals(1, journal.ids.size)
 
         val afterRestart = PairingHandshakeSessionRegistry({ 51_000L }, replayJournal = journal)
