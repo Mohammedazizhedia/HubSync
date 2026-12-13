@@ -1,6 +1,6 @@
 ## 2026-12-13 — Add isolated v2 device-identity proof primitives
 
-- Added a platform-neutral P-256 public-key fingerprint helper and a domain-separated, versioned, length-delimited ECDSA proof transcript for a signer, peer, pairing session, and 32-byte challenge.
+- Added a platform-neutral P-256 public-key fingerprint helper, a 128-bit v2 device ID derived from that fingerprint, and a domain-separated, versioned, length-delimited ECDSA proof transcript for a signer, peer, pairing session, and 32-byte challenge.
 - Verification checks the signer's public-key fingerprint before accepting the SHA256withECDSA signature; malformed identity fields, unsupported keys, and oversized inputs are rejected.
 - Added JVM tests for valid signatures, session/challenge tampering, wrong keys, invalid fields, and fingerprint stability.
 - Scope is intentionally limited: no Android Keystore key generation/storage, trust enrollment, pairing UI or format, signed receipt integration, or v2 activation. Existing HUBSYNC1 behavior is unchanged.
