@@ -15,6 +15,39 @@ class SyncMessagePolicyTest {
     }
 
     @Test
+    fun lanAckAndRetryFramesRoundTripOpaqueMessageIds() {
+        val id = "device-a:123456:nonce-with_underscores"
+        val ack = SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, id)
+        val retry = SyncMessagePolicy.encodeLanResponse(LanResponseType.RETRY, id)
+
+        assertTrue(ack!!.startsWith("HSACK1:"))
+        assertTrue(retry!!.startsWith("HSRETRY1:"))
+        assertEquals(LanResponseFrame(LanResponseType.ACK, id), SyncMessagePolicy.decodeLanResponse(ack))
+        assertEquals(LanResponseFrame(LanResponseType.RETRY, id), SyncMessagePolicy.decodeLanResponse(retry))
+    }
+
+    @Test
+    fun lanResponseFramesRejectMalformedOrUnexpectedInput() {
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse(""))
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSACK1:%%%"))
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSOTHER1:YWJj"))
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSACK1:YWJj\n"))
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSACK1:"))
+        assertEquals(null, SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, "id\nforged"))
+        assertEquals(null, SyncMessagePolicy.encodeLanResponse(LanResponseType.RETRY, ""))
+    }
+
+    @Test
+    fun lanResponseFrameMustMatchTheExpectedMessageId() {
+        val expectedId = "device-a:123456:nonce-1"
+        val response = SyncMessagePolicy.decodeLanResponse(
+            SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, "device-a:123456:nonce-2")!!
+        )
+        assertTrue(response != null)
+        assertFalse(response!!.messageId == expectedId)
+    }
+
+    @Test
     fun freshnessAcceptsBoundaryAndRejectsExpiredOrFarFutureMessages() {
         val now = 1_800_000_000_000L
         val window = 60_000L
