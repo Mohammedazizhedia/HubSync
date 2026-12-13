@@ -303,3 +303,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Work is split into five bounded batches (A–E), beginning with clipboard FIFO and legacy-sync diagnosis.
 - This is a requirements/documentation checkpoint only. No source implementation, build, automated test, CI pass, or device verification for these requests is claimed.
 - Existing sync/clipboard/privacy behavior must be preserved; especially do not backfill deleted/private entries or duplicate records.
+
+
+## 2026-12-14 — Initial source diagnosis for feedback batch A
+
+- **Legacy history sync root cause identified:** `SyncManager.watch()` deliberately baselines every item already present when `HistoryRepository.loaded` first becomes true, adding those keys to `seenKeys` and returning without dispatch. Only later-added items are sent. This explains why new items sync while existing/older history does not. A bounded, consent/privacy-aware backfill policy is required; do not simply remove the baseline because it would replay the entire history on every start.
+- **Consecutive code-block capture:** the clipboard listener already snapshots the primary clip at callback time and queues immutable snapshots; queued deduplication compares payload rather than timestamp, specifically to handle Android timestamp reuse. The exact reported failure still needs a reproduction/log trace, including Accessibility-triggered requests that may arrive without an edge snapshot. Do not replace this queue with a latest-clipboard polling loop.
+- **Received-source metadata:** incoming messages currently retain a display source string (`↔ <device name>`) but `addRemoteTextAndAwait` creates a normal history item without a structured sender device ID. Device-name/color attribution and Shared grouping therefore need an explicit persisted source identity, not parsing the display string.
+- **Implementation remains pending:** these are source-trace findings only. No code, tests, build, or device behavior has changed in this diagnostic batch.
