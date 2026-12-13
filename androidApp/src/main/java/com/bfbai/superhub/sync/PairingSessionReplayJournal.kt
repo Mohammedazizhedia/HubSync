@@ -16,11 +16,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
 
-internal interface PairingSessionReplayJournal {
-    fun loadSeenSessionIds(): Set<String>?
-    fun recordSeenSessionId(sessionId: String): Boolean
-}
-
 /**
  * App-private AtomicFile journal authenticated by an Android-Keystore HMAC key.
  * IDs are persisted when first registered, before a handshake can proceed, so
