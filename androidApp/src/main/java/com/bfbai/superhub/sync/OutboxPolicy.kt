@@ -29,6 +29,7 @@ internal data class OutboxUsage(
 internal object OutboxPolicy {
     const val MAX_RECORDS = 100
     const val MAX_PAYLOAD_BYTES = 32L * 1024L * 1024L
+    const val MAX_JOURNAL_BYTES = 512L * 1024L
     private const val MAX_MESSAGE_ID_BYTES = 512
     private const val MAX_FILE_NAME_LENGTH = 96
 
@@ -97,6 +98,22 @@ internal object OutboxPolicy {
     /** Stable FIFO order; ties are resolved by the opaque message ID. */
     fun ordered(records: Collection<OutboxRecord>): List<OutboxRecord> =
         records.sortedWith(compareBy<OutboxRecord> { it.createdAtMillis }.thenBy { it.messageId })
+}
+
+/** Read a small metadata journal with a hard byte ceiling before JSON parsing. */
+internal fun readBoundedOutboxJournal(input: InputStream): String? {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8_192)
+    var total = 0L
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        total += count.toLong()
+        if (total > OutboxPolicy.MAX_JOURNAL_BYTES) return null
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray().toString(Charsets.UTF_8)
 }
 
 /** Read exactly the journal-declared payload length without ever buffering beyond the queue cap. */
