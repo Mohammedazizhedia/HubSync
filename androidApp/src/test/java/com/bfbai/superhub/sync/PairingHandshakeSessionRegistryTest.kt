@@ -1,0 +1,107 @@
+package com.bfbai.superhub.sync
+
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PairingHandshakeSessionRegistryTest {
+    private fun identity(): PairingLocalIdentity {
+        val pair = KeyPairGenerator.getInstance("EC").run {
+            initialize(ECGenParameterSpec("secp256r1"))
+            generateKeyPair()
+        }
+        val fingerprint = DeviceIdentityProtocol.fingerprint(pair.public.encoded)!!
+        return PairingLocalIdentity(
+            DeviceIdentityProtocol.deviceIdForFingerprint(fingerprint)!!,
+            fingerprint,
+            pair.public.encoded,
+            pair.private
+        )
+    }
+
+    private fun exchange(): Triple<PairingInvitation, PairingResponse, PairingConfirmation> {
+        val initiator = identity()
+        val responder = identity()
+        val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
+        val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
+        val confirmation = PairingHandshakeProtocol.createConfirmation(invitation, response, initiator)!!
+        return Triple(invitation, response, confirmation)
+    }
+
+    @Test
+    fun initiatorAndResponderConsumeSessionOnlyAfterCorrectSequence() {
+        val (invitation, response, confirmation) = exchange()
+        var now = 1_000L
+        val initiator = PairingHandshakeSessionRegistry({ now })
+        val responder = PairingHandshakeSessionRegistry({ now })
+
+        assertTrue(initiator.registerInitiatorInvitation(invitation))
+        assertTrue(responder.registerResponderInvitation(invitation))
+        assertFalse(responder.acceptConfirmation(confirmation))
+        assertTrue(initiator.acceptResponse(response))
+        assertTrue(responder.acceptResponderResponse(response))
+        assertTrue(responder.acceptConfirmation(confirmation))
+        assertTrue(initiator.completeInitiator(invitation.sessionId))
+
+        assertTrue(initiator.isConsumed(invitation.sessionId))
+        assertTrue(responder.isConsumed(invitation.sessionId))
+        assertFalse(initiator.acceptResponse(response))
+        assertFalse(responder.acceptConfirmation(confirmation))
+        assertEquals(0, initiator.pendingCount())
+        assertEquals(0, responder.pendingCount())
+    }
+
+    @Test
+    fun rejectsDuplicateSessionsWrongRolesAndModifiedResponses() {
+        val (invitation, response, _) = exchange()
+        val registry = PairingHandshakeSessionRegistry({ 2_000L })
+        assertTrue(registry.registerInitiatorInvitation(invitation))
+        assertFalse(registry.registerInitiatorInvitation(invitation))
+        assertFalse(registry.registerResponderInvitation(invitation))
+        assertFalse(registry.acceptResponse(response.copy(sessionId = "0000000000000000")))
+        assertTrue(registry.acceptResponse(response))
+        assertFalse(registry.acceptResponse(response))
+        assertTrue(registry.completeInitiator(invitation.sessionId))
+        assertFalse(registry.registerInitiatorInvitation(invitation))
+    }
+
+    @Test
+    fun expiresPendingSessionsAndMarksThemConsumed() {
+        val (invitation, _, _) = exchange()
+        var now = 10_000L
+        val registry = PairingHandshakeSessionRegistry({ now }, sessionTtlMillis = 5_000L)
+        assertTrue(registry.registerInitiatorInvitation(invitation))
+        now += 5_000L
+        assertEquals(0, registry.pendingCount())
+        assertTrue(registry.isConsumed(invitation.sessionId))
+        assertFalse(registry.registerInitiatorInvitation(invitation))
+    }
+
+    @Test
+    fun enforcesPendingSessionCapacity() {
+        var now = 20_000L
+        val registry = PairingHandshakeSessionRegistry({ now })
+        repeat(32) {
+            val invitation = PairingHandshakeProtocol.createInvitation(identity())!!
+            assertTrue(registry.registerInitiatorInvitation(invitation))
+            now++
+        }
+        val overflow = PairingHandshakeProtocol.createInvitation(identity())!!
+        assertFalse(registry.registerInitiatorInvitation(overflow))
+        assertEquals(32, registry.pendingCount())
+    }
+
+    @Test
+    fun cancellationConsumesSessionAndPreventsReuse() {
+        val (invitation, _, _) = exchange()
+        val registry = PairingHandshakeSessionRegistry({ 30_000L })
+        assertTrue(registry.registerInitiatorInvitation(invitation))
+        assertTrue(registry.cancel(invitation.sessionId))
+        assertTrue(registry.isConsumed(invitation.sessionId))
+        assertFalse(registry.cancel(invitation.sessionId))
+        assertFalse(registry.registerInitiatorInvitation(invitation))
+    }
+}
