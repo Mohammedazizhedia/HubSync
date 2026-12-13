@@ -1,6 +1,6 @@
 # HubSync Pairing Identity v2 — Design Proposal
 
-Status: design only; not implemented or enabled.
+Status: partial protocol primitives implemented; pairing, trust, and receipts remain design-only and disabled.
 
 Date: 2026-12-13
 
@@ -41,7 +41,20 @@ The device ID is bound to the public-key fingerprint. Existing random v1 device 
 
 Receipt signatures cover a canonical, length-delimited representation of at least: protocol version, receipt type, exact message ID, sender device ID, recipient device ID, and a random receipt nonce. Timestamps may be included for diagnostics and bounded future-time checks, but must not be compared across different devices as an ordering guarantee.
 
-## 5. Mutual trust establishment
+## 5. Implemented groundwork (not a pairing feature)
+
+The Android source now contains a platform-neutral `DeviceIdentityProtocol` helper that:
+
+- accepts only P-256 EC public keys in X.509 SubjectPublicKeyInfo form and computes a lowercase SHA-256 fingerprint over the canonical provider encoding;
+- constructs a domain-separated, versioned, length-delimited proof transcript containing the session ID, 32-byte challenge, signer device ID/fingerprint, and peer device ID/fingerprint;
+- signs the transcript with SHA256withECDSA and verifies it against the public key whose fingerprint is named by the signer;
+- rejects malformed IDs/fingerprints, identical signer/peer identities, invalid challenge lengths, unsupported public keys, oversized keys, and oversized signatures.
+
+JVM tests have been added for valid signing/verification, transcript tampering, wrong signing keys, invalid fields, unsupported public-key bytes, and fingerprint stability.
+
+This is deliberately only a cryptographic primitive. It does **not** generate or store a key, use Android Keystore, create invitations, establish trust, persist a peer roster, verify a pairing session, sign delivery receipts, change `HUBSYNC1`, or enable v2 in the UI. The JVM tests have not yet been executed; Android Keystore behavior and device compatibility are also unverified.
+
+## 6. Mutual trust establishment
 
 A secure upgrade requires a two-way confirmation, not a one-way shared-secret import:
 
@@ -53,7 +66,7 @@ A secure upgrade requires a two-way confirmation, not a one-way shared-secret im
 
 For the initial implementation, a manually copied response code is compatible with the existing paste-based UI and avoids assuming that QR scanning exists. A later scanner can improve usability without changing the transcript.
 
-## 6. Receipt verification and delivery accounting
+## 7. Receipt verification and delivery accounting
 
 A v2 receipt is accepted only if all of the following hold:
 
@@ -68,7 +81,7 @@ For a two-device installation, one registered recipient may transition that reci
 
 A Relay HTTP publish response remains broker acceptance only. Only a verified recipient signature after durable content persistence counts as delivery to that recipient.
 
-## 7. Storage and lifecycle
+## 8. Storage and lifecycle
 
 - Keep private signing keys in Android Keystore; never place private key bytes in SharedPreferences, pairing codes, logs, QR codes, or backup payloads.
 - Store public trust records in app-private storage with atomic updates and integrity checks.
@@ -76,7 +89,7 @@ A Relay HTTP publish response remains broker acceptance only. Only a verified re
 - A local key loss must require an explicit re-pair/re-approval; do not silently create a replacement identity under the old device ID.
 - Keep v1 pairing and v1 receipts distinguishable from v2. V1 receipts remain group-authenticated only and must not be promoted to per-device proof.
 
-## 8. Compatibility and migration
+## 9. Compatibility and migration
 
 - Continue parsing `HUBSYNC1` codes for existing installations.
 - Introduce a separate `HUBSYNC2` envelope and explicit UI path for mutual confirmation.
@@ -85,7 +98,7 @@ A Relay HTTP publish response remains broker acceptance only. Only a verified re
 - Web/desktop clients must implement the same canonical transcript, signature format, and trust-confirmation flow before they can participate as v2 peers.
 - Version negotiation must be explicit and downgrade-resistant once a peer is marked v2 trusted.
 
-## 9. Required tests before implementation is considered complete
+## 10. Required tests before implementation is considered complete
 
 - Key generation and public-key fingerprint stability across process restart.
 - Private key is non-exportable and never serialized.
@@ -98,6 +111,6 @@ A Relay HTTP publish response remains broker acceptance only. Only a verified re
 - At least two physical Android devices; include one device with a deliberately incorrect system clock.
 - Gradle compilation, JVM tests, and end-to-end LAN and Relay tests.
 
-## 10. Current implementation boundary
+## 11. Current implementation boundary
 
-As of this design note, v1 still uses a shared pairing secret for receipt authentication. The timestamp comparison across peer clocks has been removed, but that correction does not provide unique peer identity. The v2 design above is a proposal only; no pairing format, keystore identity, trust roster, UI flow, or wire protocol has been changed by this document.
+As of this update, v1 still uses a shared pairing secret for receipt authentication. The timestamp comparison across peer clocks has been removed, but that correction does not provide unique peer identity. Only the isolated P-256 proof/fingerprint primitives described above are implemented. No Android Keystore identity generation or persistence, pairing format, trust roster, UI flow, signed receipt wire protocol, or v2 activation has been implemented.
