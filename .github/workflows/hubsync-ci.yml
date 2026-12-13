@@ -38,6 +38,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action defaults to the obsolete "tools" package, which
+          # sdkmanager no longer provides. Install only current tools here.
+          packages: platform-tools
 
       - name: Install required Android SDK packages
         shell: bash
