@@ -1,3 +1,8 @@
+## 2026-12-13 — Harden outbox recovery retries and journal reads
+- Stage recovered records separately and publish them to in-memory state only after repair persistence succeeds, avoiding duplicate records if recovery is retried after a write failure.
+- Bound journal input to 512 KiB before JSON parsing and add a JVM test for oversized journal rejection.
+- Tests are authored but not executed; runtime validation remains pending.
+
 ## 2026-12-13 — Block outbox payload length mismatches
 - A completed bounded payload read that detects truncation or excess bytes now durably marks the record `BLOCKED` while retaining the original payload file for diagnosis. Transient I/O exceptions remain retryable.
 - Added a regression test for the BLOCKED transition and preservation of payload metadata. Runtime test execution remains pending.
