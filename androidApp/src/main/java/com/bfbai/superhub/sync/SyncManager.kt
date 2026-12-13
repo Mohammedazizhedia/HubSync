@@ -558,6 +558,9 @@ object SyncManager {
     @Synchronized
     fun restart() {
         if (!started) return
+        // Invalidate callbacks and transport jobs from the previous configuration
+        // before rebuilding transports under a fresh lifecycle generation.
+        lifecycleGeneration++
         // Pairing may have changed while the process stayed alive. Refresh the
         // pairing-scoped journal and discard stale in-memory IDs before transports restart.
         synchronized(consumedIds) {
