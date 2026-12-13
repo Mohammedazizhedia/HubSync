@@ -1140,9 +1140,9 @@ object SyncManager {
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
                             DiagLog.d("sync", "peer found ${s.serviceName}")
-                            // Send queued envelopes to the newly discovered peer without
-                            // disturbing any concurrent Relay publication attempt.
-                            drainOutboxLan()
+                            // The first discovered peer drains messages queued while LAN had
+                            // no destination. sendLan fans out to the currently known peer set.
+                            if (peers.size == 1) drainOutboxLan()
                             refresh()
                         }
                     }
