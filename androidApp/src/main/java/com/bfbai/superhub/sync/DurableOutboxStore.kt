@@ -68,8 +68,9 @@ internal class DurableOutboxStore(context: Context) {
         ensureLoaded()
         val record = records.firstOrNull { it.messageId == messageId } ?: return null
         try {
-            val bytes = AtomicFile(File(directory, record.payloadFile)).openRead().use { it.readBytes() }
-            if (bytes.size.toLong() != record.payloadBytes || bytes.isEmpty()) null else bytes
+            AtomicFile(File(directory, record.payloadFile)).openRead().use {
+                readBoundedOutboxPayload(it, record.payloadBytes)
+            }
         } catch (_: Exception) {
             null
         }
