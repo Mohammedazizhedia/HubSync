@@ -1,3 +1,7 @@
+## 2026-12-13 — Allow durable LAN persistence before ACK timeout
+- Increased the bounded sender response wait to 20 seconds so slower durable history writes have a chance to complete before the sender starts a duplicate retry; EOF from legacy peers still returns immediately.
+- Validation: source-level review only; Gradle build, unit tests, and two-device testing remain pending.
+
 ## 2026-12-13 — LAN ACK-aware sender/receiver integration review
 - Corrected retry diagnostic interpolation and synchronized the protocol document with the implemented three-attempt policy (500 ms and 1 s inter-attempt delays).
 - Validation remains source-level only; Gradle tests, CI, and two-device behavior are not yet confirmed.
