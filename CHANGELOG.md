@@ -1,3 +1,12 @@
+## 2026-12-13 — Add bounded HUBSYNC2 handshake session registry
+
+- Added a synchronized process-local state registry for initiator and responder roles; only correctly ordered, cryptographically verified responses and confirmations advance a session.
+- Rejects duplicate/out-of-order messages, consumes sessions on completion/cancellation, expires pending sessions after five minutes by default (maximum configurable TTL 15 minutes), caps pending sessions at 32, and retains the latest 256 consumed session IDs.
+- Added JVM tests for both role flows, replay/out-of-order rejection, duplicate registration, expiry, capacity, and cancellation.
+- Pending sessions intentionally do not survive process death; a new invitation is required after restart. This is not a durable replay journal.
+- Fingerprint comparison UI, explicit trust enrollment, persistent replay protection, v2 transport/receipts, and activation remain pending.
+- Validation: source-level review only; no Gradle build or tests have run. The latest GitHub Actions job failed before exposing any job steps, so it does not establish a Kotlin compile/test failure.
+
 ## 2026-12-13 — Implement bounded HUBSYNC2 handshake primitives
 
 - Added a pure Kotlin invitation → responder acceptance → initiator confirmation flow using the existing P-256 identity primitives and Android Keystore identity handle.
