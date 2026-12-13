@@ -46,7 +46,7 @@ jobs:
       - name: Install required Android SDK packages
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --licenses </dev/null >/dev/null
           sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           sdkmanager --list_installed
 
