@@ -2,6 +2,8 @@ package com.bfbai.superhub.sync
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 
 /** Durable outbound queue policy. Kept Android-free so its rules can be unit tested on the JVM. */
 internal enum class OutboxState {
@@ -113,7 +115,15 @@ internal fun readBoundedOutboxJournal(input: InputStream): String? {
         if (total > OutboxPolicy.MAX_JOURNAL_BYTES) return null
         output.write(buffer, 0, count)
     }
-    return output.toByteArray().toString(Charsets.UTF_8)
+    return try {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(output.toByteArray()))
+            .toString()
+    } catch (_: java.nio.charset.CharacterCodingException) {
+        null
+    }
 }
 
 /** Read exactly the journal-declared payload length without ever buffering beyond the queue cap. */
