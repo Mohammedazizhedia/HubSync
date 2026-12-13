@@ -1,3 +1,7 @@
+## 2026-12-13 — LAN ACK-aware sender/receiver integration review
+- Corrected retry diagnostic interpolation and synchronized the protocol document with the implemented three-attempt policy (500 ms and 1 s inter-attempt delays).
+- Validation remains source-level only; Gradle tests, CI, and two-device behavior are not yet confirmed.
+
 ## 2026-12-13 — Add bounded LAN ACK-aware sending
 - LAN senders now wait for a bounded response line after writing the unchanged encrypted payload and accept only a response carrying the exact message ID.
 - Matching ACK ends delivery attempts; RETRY, timeout, EOF, malformed/mismatched responses, and socket errors trigger at most three attempts with bounded delays.
