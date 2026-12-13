@@ -1,3 +1,9 @@
+## 2026-12-13 — Bound durable outbox payload reads
+
+- Replaced unbounded payload `readBytes()` with a bounded streaming read capped by the validated journal length (maximum 32 MiB).
+- Reject payload files whose actual length differs from journal metadata, preventing oversized/corrupt files from causing unbounded allocation.
+- Added JVM regression coverage for exact, truncated, oversized, and invalid-length inputs. Execution remains pending.
+
 ## 2026-12-13 — Keep LAN outbox delivery retryable
 
 - Replaced the fixed three-attempt LAN send with capped exponential retry (500ms–60s) while the peer remains discovered and the current sync lifecycle is active.
