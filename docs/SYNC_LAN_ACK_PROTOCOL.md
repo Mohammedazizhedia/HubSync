@@ -14,7 +14,7 @@ Date: 2026-12-13
 
 ## Existing v1 behavior and limitation
 
-Each LAN connection carries an encrypted message line. New receivers now write a response frame after `handleLine` returns; legacy senders may already have closed and do not read it. Until the sender retry/read stage is implemented, transient LAN failures are signaled on the wire but are not yet acted on by new senders. Relay has its own cursor/reconnect mechanism.
+Each LAN connection carries an encrypted message line. New receivers now write a response frame after `handleLine` returns; legacy senders may already have closed and do not read it. New senders now wait for a bounded response, validate the exact message ID, and retry at most three times on RETRY, timeout, EOF, or mismatched response. Legacy receivers simply close without a response, so delivery remains unconfirmed after bounded retries. Relay has its own cursor/reconnect mechanism.
 
 Message IDs are opaque to receivers. The sender now generates IDs as `deviceId:timestamp:UUID`, retaining the timestamp separately for freshness checks and avoiding same-millisecond collisions. Older receivers treat the ID as an opaque string, so this remains payload-compatible.
 
@@ -61,7 +61,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 
 - [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed Base64, unexpected prefixes, and newline/control characters.
 - [x] New LAN receivers return an ACK/RETRY response after processing each identified payload; response-write failure does not roll back the receive result.
-- Add a bounded ACK read to the sender and verify lifecycle cancellation closes sockets and cancels retry delays.
+- [x] Add a bounded ACK read to the sender, validate the exact message ID, retry at most three attempts, and tie sockets/delays to lifecycle cancellation.
 - Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
 - Add integration tests for new/new, new/old, and old/new behavior where feasible.
 - Verify that legacy receivers do not create visible history entries for a response line (the response travels receiver-to-sender, never as a payload).
