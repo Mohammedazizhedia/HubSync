@@ -59,7 +59,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 
 ## Required implementation and tests before enabling
 
-- [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed Base64, unexpected prefixes, and newline/control characters.
+- [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed/non-canonical Base64URL, unexpected prefixes, newline/control characters, UTF-8 IDs, and the 512-byte bound.
 - [x] New LAN receivers return an ACK/RETRY response after processing each identified payload; response-write failure does not roll back the receive result.
 - [x] Add a bounded ACK read to the sender, validate the exact message ID, retry at most three attempts, and tie sockets/delays to lifecycle cancellation.
 - Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
