@@ -45,7 +45,7 @@ private class CaptureReq(
     val sourcePkg: String? = null
 )
 
-private enum class Res { DONE, RETRY }
+private enum class Res { DONE, RETRY, WAITING }
 
 class ClipboardAccessibilityService : AccessibilityService() {
 
@@ -466,13 +466,17 @@ class ClipboardAccessibilityService : AccessibilityService() {
         if (uri != null) {
             val prev = lastClipTs
             if (ts > 0L) lastClipTs = ts
+            // Keep the serialized capture queue occupied until the image has actually been
+            // persisted. Otherwise a following text clip can overtake this image in History.
+            val ownerToken = captureToken
             acceptImage(uri, pkg, req) { failed ->
                 if (failed) {
                     lastClipTs = prev
                     if (direct) requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
                 }
+                finishCapture(ownerToken)
             }
-            return Res.DONE
+            return Res.WAITING
         }
 
         val t = text ?: return Res.DONE
@@ -596,10 +600,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val snap = req.snapshot
         if (snap != null) {
             val result = processSnap(snap, req, lastClipTs, lastCaptured, 0, true)
-            if (result == Res.RETRY && req.maxAttempts > 0) {
-                startCapture(CaptureReq(req.manual, req.passive, req.expectChange, req.maxAttempts, null, req.sourcePkg))
-            } else {
-                finishCapture()
+            when {
+                result == Res.RETRY && req.maxAttempts > 0 ->
+                    startCapture(CaptureReq(req.manual, req.passive, req.expectChange, req.maxAttempts, null, req.sourcePkg))
+                result == Res.WAITING -> Unit // async image persistence owns queue completion
+                else -> finishCapture()
             }
             return
         }
@@ -653,6 +658,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     }
                 }, 250)
                 Res.DONE -> finishCapture(token)
+                Res.WAITING -> Unit // async image persistence finishes this token
             }
         }
     }
