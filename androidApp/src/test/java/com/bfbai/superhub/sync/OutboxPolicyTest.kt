@@ -12,7 +12,7 @@ class OutboxPolicyTest {
         bytes: Long = 1024L,
         created: Long = 10L,
         state: OutboxState = OutboxState.PENDING
-    ) = OutboxRecord(id, "payload-$id.bin", bytes, created, state)
+    ) = OutboxRecord(id, "payload.bin", bytes, created, state)
 
     @Test
     fun validatesOpaqueIdsSafeFileNamesAndPayloadBounds() {
