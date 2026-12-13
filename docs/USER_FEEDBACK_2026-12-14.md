@@ -58,9 +58,10 @@ This document records the user's latest hands-on feedback. These are requested c
 
 ## Additional shelf navigation and personalization requirements — 2026-12-14
 
-### Search and menu visibility controls
-- Add an optional search entry in the shelf menu. The user can independently show or hide the search control.
-- Add a dedicated menu-configuration screen in Settings that controls visibility of every menu action, including search, and persists those choices.
+### Search inside the open shelf and menu visibility controls
+- Add an optional search field inside the **open shelf workspace**, not inside the overflow/menu list. It searches shelf content (saved text, notes, groups, and supported item metadata/content) and filters the visible shelf results without changing or moving the menu actions.
+- The search field can be independently shown or hidden from the shelf/settings customization controls.
+- Add a dedicated menu-configuration screen in Settings that controls visibility of every menu action and persists those choices. Search is not a menu action and is not controlled by the menu's per-action visibility list.
 - Allow the entire overflow menu to be shown or hidden from Settings. Hiding the menu must not remove access to essential actions; provide a clear alternate Settings entry point and preserve accessibility/back navigation.
 - Keep the default action order from the section above for first run and Reset. Hidden actions retain their saved relative order when shown again.
 - Drag-and-drop reorder remains available for visible actions, and the selected order persists across restarts.
