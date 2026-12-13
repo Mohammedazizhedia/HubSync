@@ -27,6 +27,13 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Changed clipboard listener and polling paths to enqueue edge snapshots through the serialized capture queue; added duplicate-queue filtering and safe diagnostics.
 - Build remains unverified because Gradle 8.9 download failed with DNS resolution error. Device tests remain pending. No APK is included.
 
+## Pairing session input isolation (2026-12-13)
+
+- The session registry now snapshots the invitation challenge, initiator public-key bytes, and expected responder public-key bytes at registration.
+- This prevents callers from mutating their original `ByteArray` instances after registration and silently changing the cryptographic inputs retained by a live session.
+- Added JVM regression cases for initiator invitation mutation and responder identity mutation.
+- Validation remains source-level only; tests and Gradle build have not been executed.
+
 ## HUBSYNC2 identity and pairing track (2026-12-13)
 
 ### Implemented as source-level primitives
