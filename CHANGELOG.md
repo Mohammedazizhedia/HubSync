@@ -1,3 +1,9 @@
+## 2026-12-13 — Wait for durable clipboard image history writes
+
+- Replaced the fire-and-forget image-history insert in clipboard capture with `addImageAndAwait`, so the serialized capture queue is released only after the repository confirms durable history persistence or bounded retries are exhausted.
+- Retry transient retained-but-not-durable outcomes up to three attempts; preserve repository-owned image files when persistence remains unconfirmed and report the capture as failed.
+- Validation: source-level review only; Gradle build, automated tests, CI, and device verification remain pending.
+
 ## 2026-12-13 — Snapshot trusted peer key bytes before validation
 
 - TrustedDeviceStore now snapshots the caller-provided public-key byte array before validation, then uses only that snapshot for identity checks, duplicate comparisons, and persistence.
