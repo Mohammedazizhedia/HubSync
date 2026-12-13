@@ -1,3 +1,9 @@
+## 2026-12-13 — Make History browsing denser and clearer
+- Reduced History screen side gutters and card/list spacing so more clipboard entries fit in the available viewport.
+- Added a live count showing filtered results against the total saved items, updating with the existing search and filter state.
+- Preserved the existing search, all six filters, pinned section, and copy/share/pin/delete/clear actions; no repository or data behavior changed.
+- Validation: source-level review only; no successful Gradle build or device test is claimed.
+
 ## 2026-12-13 — Add HUBSYNC2 coordinator Android integration tests
 
 - Added AndroidJUnit4 coverage for a complete two-identity HUBSYNC2 enrollment exchange using independent Android Keystore identities, replay journals, and authenticated trust rosters.
