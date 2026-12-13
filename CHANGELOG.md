@@ -1,3 +1,8 @@
+## 2026-12-13 — Preserve accepted Relay state during concurrent LAN fallback
+- Allow PENDING → PUBLISHED_TO_RELAY when an accepted Relay response completes after a concurrent LAN failure reset the record to PENDING.
+- This records broker acceptance only; recipient delivery still requires a matching LAN ACK or authenticated Relay receipt.
+- Added a state-policy regression assertion. Not executed.
+
 ## 2026-12-13 — Bound Relay event stream parsing
 - Replaced unbounded Relay message and receipt `readLine()` calls with bounded streaming reads (8,000,000 chars for message events; 64 KiB for receipts).
 - Oversized lines are drained without buffering and discarded without advancing their cursor; later events remain processable.
