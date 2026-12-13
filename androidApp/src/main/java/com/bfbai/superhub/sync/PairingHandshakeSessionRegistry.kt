@@ -123,10 +123,14 @@ internal class PairingHandshakeSessionRegistry(
     }
 
     @Synchronized
-    fun completeResponder(sessionId: String): Boolean {
+    fun completeResponder(
+        sessionId: String,
+        persistTrustBeforeConsume: () -> Boolean = { true }
+    ): Boolean {
         purgeExpired()
         val entry = pending[sessionId] ?: return false
         if (entry.role != Role.RESPONDER || entry.response == null) return false
+        if (!persistTrustBeforeConsume()) return false
         pending.remove(sessionId)
         rememberConsumed(sessionId)
         return true
@@ -151,12 +155,16 @@ internal class PairingHandshakeSessionRegistry(
 
     /** Call after the initiator has created and safely handed off its confirmation. */
     @Synchronized
-    fun completeInitiator(sessionId: String): Boolean {
+    fun completeInitiator(
+        sessionId: String,
+        persistTrustBeforeConsume: () -> Boolean = { true }
+    ): Boolean {
         purgeExpired()
         val entry = pending[sessionId] ?: return false
         if (entry.role != Role.INITIATOR || entry.phase != Phase.WAITING_FOR_CONFIRMATION ||
             entry.response == null
         ) return false
+        if (!persistTrustBeforeConsume()) return false
         pending.remove(sessionId)
         rememberConsumed(sessionId)
         return true
