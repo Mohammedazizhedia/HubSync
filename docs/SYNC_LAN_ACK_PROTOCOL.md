@@ -1,6 +1,6 @@
 # HubSync LAN delivery acknowledgement protocol
 
-Status: partially implemented — pure response-frame helpers and unit tests added; LAN socket handling/retries are not yet wired
+Status: implemented in source — response frames, receiver ACK/RETRY, and bounded sender retries are wired; validation remains pending
 
 Date: 2026-12-13
 
@@ -46,7 +46,7 @@ The message ID is base64url-encoded without padding in the response so delimiter
 2. Open one connection, write exactly one message line, flush, then wait for one bounded response.
 3. Matching ACK -> delivered to that peer.
 4. Matching RETRY, timeout, EOF, or socket error -> delivery unknown/retryable.
-5. Retry a small bounded number of times (initial proposal: 3 attempts with 500 ms, 1 s, and 2 s delays); cap each connect/read wait and stop immediately on cancellation or stale lifecycle generation.
+5. Retry a small bounded number of times (3 total attempts with 500 ms then 1 s between attempts); cap each connect/read wait and stop immediately on cancellation or stale lifecycle generation.
 6. Never claim delivery from a successful socket write alone.
 7. Do not retry indefinitely while a peer is unavailable. A later durable outbox can be considered separately if product requirements call for delivery across app restarts.
 
