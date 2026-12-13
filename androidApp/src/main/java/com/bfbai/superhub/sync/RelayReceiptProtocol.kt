@@ -34,9 +34,11 @@ internal object RelayReceiptProtocol {
     /** A dedicated topic, unlinkable to the ordinary message topic without the pairing secret. */
     fun topic(): String {
         val material = derive("hubsync-relay-receipt-topic-v1") ?: return ""
+        val topicBytes = material.copyOfRange(0, 16)
         return try {
-            "hsr-" + material.copyOfRange(0, 16).joinToString("") { "%02x".format(it) }
+            "hsr-" + topicBytes.joinToString("") { "%02x".format(it) }
         } finally {
+            topicBytes.fill(0)
             material.fill(0)
         }
     }
@@ -153,7 +155,12 @@ internal object RelayReceiptProtocol {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, all.copyOfRange(0, 12)))
             cipher.updateAAD(aad)
-            decodePayload(cipher.doFinal(all.copyOfRange(12, all.size)), nowMillis)
+            val plain = cipher.doFinal(all.copyOfRange(12, all.size))
+            try {
+                decodePayload(plain, nowMillis)
+            } finally {
+                plain.fill(0)
+            }
         } catch (_: Exception) {
             null
         } finally {
