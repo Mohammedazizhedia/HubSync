@@ -213,15 +213,15 @@ internal class PairingHandshakeSessionRegistry(
             invitation.sessionId in consumed || invitation.sessionId in pending ||
             pending.size >= MAX_PENDING_SESSIONS
         ) return false
-        // Persist before accepting the invitation. A failed or unavailable
-        // journal permanently fails closed for this registry instance.
+        val now = nowMillis()
+        if (now <= 0L) return false
+        // Persist before accepting the invitation. The journal tracks IDs that
+        // have ever entered a handshake; the in-memory consumed set remains
+        // reserved for completed, cancelled, or expired sessions.
         if (replayJournal != null && !runCatching { replayJournal.recordSeenSessionId(invitation.sessionId) }.getOrDefault(false)) {
             replayReady = false
             return false
         }
-        rememberConsumed(invitation.sessionId)
-        val now = nowMillis()
-        if (now <= 0L) return false
 
         // The protocol models contain mutable ByteArrays. Snapshot every byte
         // array at the registry boundary so callers cannot rewrite a live
