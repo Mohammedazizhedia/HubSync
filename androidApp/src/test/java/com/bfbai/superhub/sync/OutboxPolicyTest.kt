@@ -73,6 +73,10 @@ class OutboxPolicyTest {
 
         val blocked = OutboxPolicy.transition(pending, OutboxState.BLOCKED)!!
         assertEquals(OutboxState.PENDING, OutboxPolicy.transition(blocked, OutboxState.PENDING)!!.state)
+        assertEquals(
+            OutboxState.DELIVERED,
+            OutboxPolicy.transition(blocked, OutboxState.DELIVERED)!!.state
+        )
         assertEquals(OutboxState.DISCARDED, OutboxPolicy.transition(blocked, OutboxState.DISCARDED)!!.state)
     }
 
