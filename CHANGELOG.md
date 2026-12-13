@@ -1,3 +1,8 @@
+## 2026-12-13 — Retry pairing-secret decryption after transient Keystore failure
+- Do not cache a failed Android Keystore decryption as an empty/unpaired secret; subsequent reads can retry if Keystore becomes available again during the same process.
+- Reuse the pairing-secret validator during pairing-code import so its temporary decoded key bytes are zeroed instead of leaving an extra un-cleared copy.
+- Validation: source-level review only; Gradle build, unit tests, and device tests remain unconfirmed.
+
 ## Unreleased
 
 - Reject malformed or incorrectly sized pairing secrets before persistence or legacy migration; invalid encrypted/legacy values fail closed, and key derivation now handles malformed stored data without crashing. Zero the temporary room-key derivation bytes after use.
