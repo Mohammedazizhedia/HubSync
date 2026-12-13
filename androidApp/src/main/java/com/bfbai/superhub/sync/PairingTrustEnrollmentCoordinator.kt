@@ -15,6 +15,13 @@ internal class PairingTrustEnrollmentCoordinator(
     private val approvePeer: (TrustedDeviceRecord) -> Boolean,
     private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
+    /** Production adapter: persist approvals through the authenticated roster. */
+    internal constructor(
+        sessions: PairingHandshakeSessionRegistry,
+        trustedDevices: TrustedDeviceStore,
+        nowMillis: () -> Long = System::currentTimeMillis
+    ) : this(sessions, trustedDevices::approvePeer, nowMillis)
+
     @Synchronized
     fun createInvitation(localInitiator: PairingLocalIdentity): PairingInvitation? {
         val invitation = PairingHandshakeProtocol.createInvitation(localInitiator) ?: return null
