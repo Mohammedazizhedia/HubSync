@@ -144,7 +144,7 @@ internal class DurableOutboxStore(context: Context) {
             val json = try {
                 journal.openRead().use { input ->
                     readBoundedOutboxJournal(input)
-                        ?: throw IOException("Outbox journal exceeds maximum size")
+                        ?: throw IOException("Outbox journal exceeds maximum size or contains invalid UTF-8")
                 }
             } catch (e: FileNotFoundException) {
                 throw IOException("Outbox journal disappeared during recovery", e)
