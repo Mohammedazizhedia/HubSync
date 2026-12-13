@@ -36,7 +36,7 @@ internal object RelayReceiptProtocol {
         val material = derive("hubsync-relay-receipt-topic-v1") ?: return ""
         val topicBytes = material.copyOfRange(0, 16)
         return try {
-            "hsr-" + topicBytes.joinToString("") { "%02x".format(it) }
+            "hsr-" + topicBytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
         } finally {
             topicBytes.fill(0)
             material.fill(0)
