@@ -138,7 +138,22 @@ internal class PairingHandshakeSessionRegistry(
         ) return false
         val now = nowMillis()
         if (now <= 0L) return false
-        pending[invitation.sessionId] = Pending(invitation, role, now, phase, expectedResponder)
+
+        // The protocol models contain mutable ByteArrays. Snapshot every byte
+        // array at the registry boundary so callers cannot rewrite a live
+        // session's challenge or public-key identity after registration.
+        val invitationSnapshot = invitation.copy(
+            challenge = invitation.challenge.copyOf(),
+            initiator = invitation.initiator.copy(
+                publicKeyEncoded = invitation.initiator.publicKeyEncoded.copyOf()
+            )
+        )
+        val responderSnapshot = expectedResponder?.copy(
+            publicKeyEncoded = expectedResponder.publicKeyEncoded.copyOf()
+        )
+        pending[invitation.sessionId] = Pending(
+            invitationSnapshot, role, now, phase, responderSnapshot
+        )
         return true
     }
 
