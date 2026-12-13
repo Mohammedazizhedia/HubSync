@@ -61,7 +61,6 @@ The message ID is base64url-encoded without padding in the response so delimiter
 
 - [x] Add pure response-frame encode/decode helpers and unit tests for matching/mismatched IDs, malformed Base64, unexpected prefixes, and newline/control characters.
 - [ ] Refactor receive handling to return a response decision without changing Relay cursor semantics.
-- Refactor receive handling to return a response decision without changing Relay cursor semantics.
 - Add a bounded ACK read to the sender and verify lifecycle cancellation closes sockets and cancels retry delays.
 - Add tests for ACK only after durable text/image persistence, RETRY on transient persistence failure, and ACK for already-consumed IDs.
 - Add integration tests for new/new, new/old, and old/new behavior where feasible.
