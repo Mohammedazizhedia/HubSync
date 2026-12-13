@@ -41,6 +41,9 @@ class PairingHandshakeSessionRegistryTest {
         assertTrue(initiator.registerInitiatorInvitation(invitation))
         assertTrue(responder.registerResponderInvitation(invitation, fixture.responder))
         assertFalse(responder.acceptConfirmation(confirmation))
+        val impostor = identity()
+        val impostorResponse = PairingHandshakeProtocol.createResponse(invitation, impostor)!!
+        assertFalse(responder.acceptResponderResponse(impostorResponse))
         assertTrue(initiator.acceptResponse(response))
         assertTrue(responder.acceptResponderResponse(response))
         assertTrue(responder.acceptConfirmation(confirmation))
