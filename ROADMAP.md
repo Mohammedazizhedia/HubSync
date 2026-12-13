@@ -23,17 +23,17 @@ HubSync is complete for its declared Android scope when:
 
 ## Roadmap and exit gates
 
-### P0 — Restore trustworthy validation (BLOCKED)
+### P0 — Restore trustworthy validation (IN PROGRESS)
 **Goal:** make every subsequent change verifiable.
 
-- [ ] Resolve GitHub Actions job allocation failure. Latest observed run: `49153228944`; job `151204680506` ended with `runner_id=0`, empty runner name, zero steps, and no logs.
-- [ ] Repository owner checks Actions usage/billing limits, hosted-runner availability, and repository Actions policy; contact GitHub Support with the run and job IDs if the account settings do not explain it.
-- [ ] Obtain one successful run on the current branch head.
-- [ ] Confirm Gradle wrapper, Android SDK setup, Debug APK build, and unit-test task execute.
-- [ ] Ensure tests are actually discovered (not `NO-SOURCE`); add/repair test source sets and coverage as needed.
-- [ ] Preserve the exact failing logs and distinguish runner/setup failures from source compilation/test failures.
+- [x] Restore hosted-runner execution: run `49158447740` successfully reached Gradle, compiled Kotlin, and built both Debug and signed Release APKs.
+- [x] Confirm Gradle wrapper, Android SDK setup, Debug APK build, and unit-test task execute on GitHub Actions.
+- [x] Confirm unit tests are discovered: 58 tests executed (not `NO-SOURCE`).
+- [ ] Re-run validation on the latest branch head after correcting the three failing `DeviceIdentityProtocolTest` cases.
+- [ ] Obtain a successful current-head CI run with all unit tests passing and artifact upload completed.
+- [x] Preserve the exact failing log: three failures were traced to purpose-token validation rejecting `_` in the default `DEVICE_IDENTITY_PROOF`; source fix committed, but not yet re-tested.
 
-**Exit gate:** a successful runner-backed CI run with a Debug build and discovered/passing unit tests. Until then, all recent code and tests remain source-reviewed only.
+**Exit gate:** a successful current-head runner-backed CI run with Debug build, discovered/passing unit tests, and uploaded Debug artifact. The previous run proves compilation and APK packaging, not test success or two-device sync.
 
 ### P1 — Stabilize core clipboard and History behavior
 **Goal:** reliable capture and no silent data loss.
@@ -102,13 +102,15 @@ HubSync is complete for its declared Android scope when:
 ## Current verified position — 2026-12-13
 
 - Current working branch: `fix/privacy-disclosure-sync-v1`; PR #1 remains Draft and unmerged.
-- Latest inspected head: `91d2f4ebbb5fa08c4411a4aba943014b33e4ae95`.
-- Recent clipboard, History, pairing, and outbox work is present in source, with several regression tests authored.
-- **No successful Gradle build, JVM test run, instrumentation test run, or physical-device verification is established for this branch.**
-- Latest CI failure occurred before any runner step. It is an infrastructure/runner-allocation blocker, not evidence of a source-code failure.
-- Known privacy gaps remain: History JSON and image files are plaintext at rest; app lock is not implemented.
+- Latest source fix before this status update: `731cc6dc30cbf437506d847a729b37d07822bc3e`; a fresh CI run for this exact head has not yet been observed.
+- Run `49158447740` on parent commit `1c1e6892fabfb5945ad172517945fc06bbfad197` reached the hosted runner. Android SDK setup, resource XML validation, Debug APK build, and signed Release APK build all succeeded.
+- The same run executed 58 JVM unit tests; 3 failed in `DeviceIdentityProtocolTest`. Root cause: the canonical default purpose `DEVICE_IDENTITY_PROOF` was rejected because the validator did not allow underscore. The validator now accepts underscore; this fix still requires a new CI run.
+- No artifact was uploaded from run `49158447740` because the workflow uploads APKs after the failing test step. No APK from the fixed head is currently available for download.
+- No physical-device, LAN/Relay, or two-device delivery verification is established.
+- Local History JSON and image files remain plaintext at rest; P2 encryption/migration has not started. Preserve all existing user data and do not replace files until encrypted migration is verified.
 - HUBSYNC2 remains disconnected from UI and transport; do not treat it as enabled.
-- Existing broader UX work remains incomplete as listed in P4.
+- The previous runner-allocation blocker is no longer the active blocker; the immediate gate is re-running CI on the latest head and passing all tests.
+
 
 ## Execution discipline
 
