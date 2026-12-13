@@ -3,6 +3,43 @@ package com.bfbai.superhub.sync
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import java.io.Reader
+
+
+internal sealed class BoundedLineResult {
+    data class Line(val value: String) : BoundedLineResult()
+    object Oversized : BoundedLineResult()
+    object EndOfInput : BoundedLineResult()
+}
+
+/**
+ * Reads one line with bounded memory. Oversized lines are drained without retaining
+ * their contents so the caller can continue with the next event on the same stream.
+ */
+internal fun readBoundedLine(reader: Reader, maxChars: Int): BoundedLineResult {
+    require(maxChars > 0)
+    val line = StringBuilder(minOf(maxChars, 8_192))
+    var oversized = false
+    while (true) {
+        val next = reader.read()
+        if (next < 0) {
+            if (oversized) return BoundedLineResult.Oversized
+            if (line.isEmpty()) return BoundedLineResult.EndOfInput
+            return BoundedLineResult.Line(line.toString().removeSuffix("\\r"))
+        }
+        if (next == '\\n'.code) {
+            if (oversized) return BoundedLineResult.Oversized
+            return BoundedLineResult.Line(line.toString().removeSuffix("\\r"))
+        }
+        if (!oversized) {
+            line.append(next.toChar())
+            if (line.length > maxChars) {
+                oversized = true
+                line.setLength(0)
+            }
+        }
+    }
+}
 
 /** Deterministic protocol decisions kept separate from Android transport and storage. */
 internal enum class SyncReceiveOutcome { CONSUMED, RETRY }
