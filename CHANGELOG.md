@@ -1,3 +1,11 @@
+## 2026-12-13 — Add Android Keystore-backed v2 device identity storage
+
+- Added `AndroidKeystoreDeviceIdentityStore` to create/reload an installation-local P-256 signing key under an app-private Android Keystore alias.
+- The private key is used through a Keystore key handle and is never serialized or exported; the store fails closed instead of falling back to a software key.
+- Added an Android instrumentation test for identity stability across reload, private-key non-exportability, and signing/verification with the Keystore-backed key.
+- This does not yet establish peer trust, alter HUBSYNC1, add v2 pairing or signed receipts, or enable v2 in the UI.
+- Validation: source-level review only; instrumentation tests and Gradle build have not been run on a device.
+
 ## 2026-12-13 — Add isolated v2 device-identity proof primitives
 
 - Added a platform-neutral P-256 public-key fingerprint helper, a 128-bit v2 device ID derived from that fingerprint, and a domain-separated, versioned, length-delimited ECDSA proof transcript for a signer, peer, pairing session, and 32-byte challenge.
