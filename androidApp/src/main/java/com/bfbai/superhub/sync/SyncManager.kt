@@ -101,7 +101,16 @@ object SyncPrefs {
 
     var relayUrl: String
         get() = s("relay_url", DEFAULT_RELAY)
-        set(v) = putS("relay_url", v)
+        set(v) {
+            if (v != relayUrl) {
+                putS("relay_url", v)
+                // ntfy message IDs are scoped to a server/topic stream.
+                cursor = ""
+                receiptCursor = ""
+            } else {
+                putS("relay_url", v)
+            }
+        }
 
     var deviceName: String
         get() = s("device_name", Build.MODEL ?: "Device")
