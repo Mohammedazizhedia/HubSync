@@ -1,0 +1,67 @@
+# HubSync — Durable Outbox and Relay Receipt Design
+
+Status: design specification; implementation not yet started.
+
+## Problem
+
+The current sender creates an encrypted payload in memory, starts LAN and/or Relay jobs, and discards the payload after those jobs finish. LAN has a message-specific ACK/RETRY response. Relay publish only confirms that the HTTP publish request was accepted; it does not prove that the paired device received or persisted the message.
+
+A process death, force-stop, device reboot, or network loss can therefore lose a message that had not completed delivery. Treating a successful Relay HTTP response as recipient delivery would be incorrect.
+
+## Required delivery semantics
+
+1. Create one immutable message envelope with one stable message ID before any transport attempt.
+2. Persist the envelope to an app-private durable outbox before reporting it as queued or starting transports.
+3. LAN ACK for the exact message ID is recipient confirmation. LAN RETRY, EOF, timeout, malformed response, and socket failure leave the item pending.
+4. Relay publish success is only PUBLISHED_TO_RELAY, never DELIVERED.
+5. Relay delivery is confirmed only by a separately authenticated receipt from the paired receiver, carrying the exact message ID and a durable-consumption result.
+6. Duplicate publication is expected and safe: receivers deduplicate by message ID and acknowledge an already-consumed ID.
+7. Retrying after process restart must reuse the exact encrypted envelope and message ID; do not re-encrypt into a new logical message.
+
+## Storage design
+
+- Store payload bytes in app-private files, not SharedPreferences. Large image payloads can exceed several megabytes and should not inflate the preferences XML.
+- Use a small atomic metadata journal (AtomicFile or an equivalent transactional store) containing message ID, payload filename, creation time, payload kind, target transport state, attempt metadata, and last error category.
+- Write payload to a temporary file, flush/close it, atomically rename it into place, then commit metadata. On startup, reconcile orphan payload files and metadata entries.
+- Bound the queue by both item count and total bytes. Proposed initial limits: 100 records and 32 MiB total payload bytes; reject/surface backpressure rather than silently evict unconfirmed messages.
+- Keep a maximum age policy explicit and user-visible. Do not silently expire pending messages; surface expired/blocked records for user action.
+- Delete payload files only after the required recipient confirmation or an explicit user discard. Cleanup must preserve files referenced by pending records.
+
+## Relay receipt protocol
+
+- Derive a dedicated receipt topic from the existing pairing secret and room derivation, with a versioned protocol label; do not publish receipts to the shared message topic.
+- Receipt body must be encrypted/authenticated with existing pairing-derived cryptographic material and bind message ID, sender device ID, receiver device ID, protocol version, and result.
+- Receiver publishes a receipt only after the local history repository confirms durable persistence (or a documented permanent rejection policy).
+- Sender validates topic, cryptographic authentication, device identities, protocol version, and exact message ID before marking the outbox record delivered.
+- Replayed receipts are idempotent. Invalid receipts never delete pending outbox data.
+- Relay is a public transport by default: use unguessable topics and authenticated encrypted payloads; do not rely on topic secrecy as the sole authentication mechanism.
+- Define receipt retry, cursor persistence, replay protection, and rate limits before enabling the protocol.
+
+## State machine
+
+    PENDING
+      -> SENDING_LAN -> DELIVERED (matching ACK)
+                     -> PENDING (RETRY / timeout / failure)
+      -> PUBLISHING_RELAY -> PUBLISHED_TO_RELAY (HTTP accepted; still pending delivery)
+                          -> PENDING (transient failure)
+      -> DELIVERED (authenticated recipient receipt for exact message ID)
+      -> BLOCKED (permanent local configuration/storage error; retain payload)
+      -> DISCARDED (explicit user action only)
+
+## Implementation order
+
+1. Add a pure, testable outbox record/state model and limits.
+2. Add atomic file-backed payload storage and journal reconciliation.
+3. Integrate enqueue-before-send into dispatch; preserve one envelope/ID across LAN and Relay.
+4. Restore and drain pending records on service start, network recovery, and pairing lifecycle changes.
+5. Add the versioned encrypted Relay receipt topic and receiver receipt publication.
+6. Add tests for process restart recovery, interrupted writes, duplicate ACK/receipt, queue bounds, pairing changes, and cancellation.
+7. Validate with Gradle/unit tests, then two real devices on LAN and Relay, including force-stop/reboot and network interruption.
+
+## Non-goals and safety constraints
+
+- Do not claim exactly-once delivery. The practical contract is at-least-once attempts plus idempotent receiver deduplication and durable receipts.
+- Do not delete pending payloads on HTTP publish success.
+- Do not silently drop queue entries when limits are reached.
+- Do not change the existing wire format for old peers without a versioned compatibility path.
+- Do not claim implementation or validation from this design document alone.
