@@ -68,10 +68,24 @@ internal class DurableOutboxStore(context: Context) {
         ensureLoaded()
         val record = records.firstOrNull { it.messageId == messageId } ?: return null
         try {
-            AtomicFile(File(directory, record.payloadFile)).openRead().use {
+            val payload = AtomicFile(File(directory, record.payloadFile)).openRead().use {
                 readBoundedOutboxPayload(it, record.payloadBytes)
             }
+            if (payload == null && record.state != OutboxState.BLOCKED) {
+                // A readable file with a length that disagrees with the durable journal is
+                // corrupt/truncated. Preserve it for diagnosis and durably stop retries.
+                val blocked = OutboxPolicy.transition(record, OutboxState.BLOCKED)
+                if (blocked != null) {
+                    val next = records.map { if (it.messageId == messageId) blocked else it }
+                    if (writeJournal(next)) {
+                        records.clear()
+                        records.addAll(next)
+                    }
+                }
+            }
+            payload
         } catch (_: Exception) {
+            // I/O failures may be transient; do not permanently block the record.
             null
         }
     }
