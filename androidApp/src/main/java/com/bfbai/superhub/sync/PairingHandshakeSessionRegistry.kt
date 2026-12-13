@@ -115,21 +115,20 @@ internal class PairingHandshakeSessionRegistry(
     }
 
     @Synchronized
-    fun acceptConfirmation(confirmation: PairingConfirmation): Boolean {
-        if (!verifyResponderConfirmation(confirmation)) return false
-        pending.remove(confirmation.sessionId)
-        rememberConsumed(confirmation.sessionId)
-        return true
-    }
+    fun acceptConfirmation(confirmation: PairingConfirmation): Boolean =
+        completeResponder(confirmation)
 
     @Synchronized
     fun completeResponder(
-        sessionId: String,
+        confirmation: PairingConfirmation,
         persistTrustBeforeConsume: () -> Boolean = { true }
     ): Boolean {
         purgeExpired()
+        val sessionId = confirmation.sessionId
         val entry = pending[sessionId] ?: return false
-        if (entry.role != Role.RESPONDER || entry.response == null) return false
+        if (entry.role != Role.RESPONDER || entry.response == null ||
+            !PairingHandshakeProtocol.verifyConfirmation(entry.invitation, entry.response!!, confirmation)
+        ) return false
         if (!persistTrustBeforeConsume()) return false
         pending.remove(sessionId)
         rememberConsumed(sessionId)
@@ -156,13 +155,15 @@ internal class PairingHandshakeSessionRegistry(
     /** Call after the initiator has created and safely handed off its confirmation. */
     @Synchronized
     fun completeInitiator(
-        sessionId: String,
+        confirmation: PairingConfirmation,
         persistTrustBeforeConsume: () -> Boolean = { true }
     ): Boolean {
         purgeExpired()
+        val sessionId = confirmation.sessionId
         val entry = pending[sessionId] ?: return false
+        val response = entry.response ?: return false
         if (entry.role != Role.INITIATOR || entry.phase != Phase.WAITING_FOR_CONFIRMATION ||
-            entry.response == null
+            !PairingHandshakeProtocol.verifyConfirmation(entry.invitation, response, confirmation)
         ) return false
         if (!persistTrustBeforeConsume()) return false
         pending.remove(sessionId)
