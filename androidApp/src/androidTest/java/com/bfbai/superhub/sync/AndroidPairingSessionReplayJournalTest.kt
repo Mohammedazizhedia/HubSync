@@ -1,0 +1,111 @@
+package com.bfbai.superhub.sync
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.security.KeyStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AndroidPairingSessionReplayJournalTest {
+    private data class Fixture(
+        val journal: AndroidPairingSessionReplayJournal,
+        val file: File,
+        val alias: String
+    )
+
+    private fun fixture(): Fixture {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val suffix = System.nanoTime().toString()
+        val fileName = "hubsync_test_replay_$suffix.bin"
+        return Fixture(
+            AndroidPairingSessionReplayJournal(
+                context = context,
+                macAlias = "hubsync.test.replay.$suffix",
+                fileName = fileName
+            ),
+            File(context.noBackupFilesDir, fileName),
+            "hubsync.test.replay.$suffix"
+        )
+    }
+
+    private fun cleanup(fixture: Fixture) {
+        fixture.file.delete()
+        File(fixture.file.path + ".bak").delete()
+        File(fixture.file.path + ".new").delete()
+        KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+            if (containsAlias(fixture.alias)) deleteEntry(fixture.alias)
+        }
+    }
+
+    @Test
+    fun sessionIdsPersistAcrossJournalInstancesAndDuplicatesAreRejected() {
+        val fixture = fixture()
+        try {
+            val sessionId = "0123456789abcdef0123456789abcdef"
+            assertEquals(emptySet<String>(), fixture.journal.loadSeenSessionIds())
+            assertTrue(fixture.journal.recordSeenSessionId(sessionId))
+            assertFalse(fixture.journal.recordSeenSessionId(sessionId))
+
+            val reloaded = AndroidPairingSessionReplayJournal(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                fixture.alias,
+                fixture.file.name
+            )
+            assertEquals(setOf(sessionId), reloaded.loadSeenSessionIds())
+            assertFalse(reloaded.recordSeenSessionId(sessionId))
+        } finally {
+            cleanup(fixture)
+        }
+    }
+
+    @Test
+    fun corruptedJournalFailsClosedAndCannotBeOverwritten() {
+        val fixture = fixture()
+        try {
+            assertTrue(fixture.journal.recordSeenSessionId("11111111111111111111111111111111"))
+            val bytes = fixture.file.readBytes()
+            bytes[bytes.lastIndex / 2] = (bytes[bytes.lastIndex / 2].toInt() xor 0x01).toByte()
+            fixture.file.writeBytes(bytes)
+            bytes.fill(0)
+
+            assertNull(fixture.journal.loadSeenSessionIds())
+            assertFalse(fixture.journal.recordSeenSessionId("22222222222222222222222222222222"))
+        } finally {
+            cleanup(fixture)
+        }
+    }
+
+    @Test
+    fun missingKeystoreIntegrityKeyDoesNotRecreateJournalTrust() {
+        val fixture = fixture()
+        try {
+            assertTrue(fixture.journal.recordSeenSessionId("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry(fixture.alias)
+            }
+            assertNull(fixture.journal.loadSeenSessionIds())
+            assertFalse(fixture.journal.recordSeenSessionId("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"))
+        } finally {
+            cleanup(fixture)
+        }
+    }
+
+    @Test
+    fun journalRejectsMalformedSessionIds() {
+        val fixture = fixture()
+        try {
+            assertFalse(fixture.journal.recordSeenSessionId("not-a-session"))
+            assertEquals(emptySet<String>(), fixture.journal.loadSeenSessionIds())
+        } finally {
+            cleanup(fixture)
+        }
+    }
+}
