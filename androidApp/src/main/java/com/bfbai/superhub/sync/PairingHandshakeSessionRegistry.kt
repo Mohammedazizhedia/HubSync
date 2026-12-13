@@ -14,7 +14,8 @@ internal data class PairingSessionTrustReview(
 
 internal class PairingHandshakeSessionRegistry(
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    private val sessionTtlMillis: Long = DEFAULT_SESSION_TTL_MILLIS
+    private val sessionTtlMillis: Long = DEFAULT_SESSION_TTL_MILLIS,
+    private val replayJournal: PairingSessionReplayJournal? = null
 ) {
     private enum class Role { INITIATOR, RESPONDER }
     private enum class Phase { WAITING_FOR_RESPONSE, WAITING_FOR_CONFIRMATION }
@@ -30,9 +31,20 @@ internal class PairingHandshakeSessionRegistry(
 
     private val pending = LinkedHashMap<String, Pending>()
     private val consumed = LinkedHashSet<String>()
+    private var replayReady = true
 
     init {
         require(sessionTtlMillis in 1_000L..MAX_SESSION_TTL_MILLIS)
+        if (replayJournal != null) {
+            val restored = replayJournal.loadSeenSessionIds()
+            if (restored == null || restored.size > MAX_CONSUMED_SESSIONS ||
+                restored.any { !isValidSessionId(it) }
+            ) {
+                replayReady = false
+            } else {
+                consumed.addAll(restored)
+            }
+        }
     }
 
     @Synchronized
@@ -197,10 +209,17 @@ internal class PairingHandshakeSessionRegistry(
         expectedResponder: PairingPeerIdentity? = null
     ): Boolean {
         purgeExpired()
-        if (PairingHandshakeProtocol.encodeInvitation(invitation) == null ||
+        if (!replayReady || PairingHandshakeProtocol.encodeInvitation(invitation) == null ||
             invitation.sessionId in consumed || invitation.sessionId in pending ||
             pending.size >= MAX_PENDING_SESSIONS
         ) return false
+        // Persist before accepting the invitation. A failed or unavailable
+        // journal permanently fails closed for this registry instance.
+        if (replayJournal != null && !replayJournal.recordSeenSessionId(invitation.sessionId)) {
+            replayReady = false
+            return false
+        }
+        rememberConsumed(invitation.sessionId)
         val now = nowMillis()
         if (now <= 0L) return false
 
@@ -232,6 +251,9 @@ internal class PairingHandshakeSessionRegistry(
             rememberConsumed(sessionId)
         }
     }
+
+    private fun isValidSessionId(value: String): Boolean =
+        value.length == 32 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
     private fun rememberConsumed(sessionId: String) {
         consumed.remove(sessionId)
