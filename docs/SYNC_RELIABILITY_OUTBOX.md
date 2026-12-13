@@ -90,7 +90,7 @@ The source now contains a versioned receipt payload and cryptographic foundation
 
 The source now wires the receipt foundation into the Relay lifecycle:
 
-- A separate persisted `receipt_cursor` tracks the receipt topic independently of the normal message cursor. It is cleared on pairing replacement/unpair.
+- A separate persisted `receipt_cursor` tracks the receipt topic independently of the normal message cursor. Both Relay cursors are cleared on pairing replacement/unpair and when the configured Relay server changes.
 - A bounded `received_content_message_ids` journal distinguishes successfully persisted text/image content from messages merely consumed due to rejection. It is committed before a receipt is emitted, and is retained across legacy secret migration but cleared for a new pairing.
 - The receiver emits a receipt only after the HistoryRepository reports durable persistence and both the received-content marker and general consumed-ID marker have committed. A duplicate of a known-persisted message can regenerate a lost receipt; rejected/invalid messages do not receive a delivery receipt.
 - The sender polls the derived receipt topic, decrypts/authenticates each receipt, requires the receipt's original sender to be this device, rejects self-recipient receipts, and requires the exact message ID to still exist in the durable outbox before transitioning it to DELIVERED.
