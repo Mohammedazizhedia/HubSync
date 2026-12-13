@@ -324,7 +324,7 @@ object SyncPrefs {
 
     /** Small encrypted receipts are journaled before publication so transient outages survive process death. */
     @Synchronized
-    fun loadPendingRelayReceipts(): List<PendingRelayReceipt> {
+    internal fun loadPendingRelayReceipts(): List<PendingRelayReceipt> {
         val raw = p?.getString("pending_relay_receipts", null) ?: return emptyList()
         return try {
             val array = JSONArray(raw)
