@@ -651,7 +651,7 @@ object SyncManager {
         val line = pack(h, body)
         rememberSeenId(id)
         DiagLog.d("sync", "send $kind ${body.size}B lan=${SyncPrefs.lan} relay=${SyncPrefs.relay}")
-        if (SyncPrefs.lan) sendLan(line)
+        if (SyncPrefs.lan) sendLan(line, id)
         if (SyncPrefs.relay) sendRelay(line)
     }
 
@@ -1038,42 +1038,84 @@ object SyncManager {
         }
     }
 
-    private fun sendLan(line: String) {
+    private fun sendLan(line: String, messageId: String) {
         val generation = lifecycleGeneration
         for (addr in peers.values) {
-            if (!started) return
+            if (!started || generation != lifecycleGeneration) return
             val job = scope.launch {
-                var socket: Socket? = null
-                try {
-                    if (!started || generation != lifecycleGeneration) return@launch
-                    val i = addr.lastIndexOf(':')
-                    val host = addr.substring(0, i)
-                    val port = addr.substring(i + 1).toInt()
-                    val outgoing = Socket()
-                    socket = outgoing
-                    outgoingSockets.add(outgoing)
-                    if (!started || generation != lifecycleGeneration) return@launch
-                    outgoing.connect(InetSocketAddress(host, port), 2000)
-                    if (!started || generation != lifecycleGeneration) return@launch
-                    outgoing.getOutputStream().apply {
-                        write((line + "\n").toByteArray())
-                        flush()
+                var delivered = false
+                val retryDelays = longArrayOf(500L, 1_000L)
+                for (attempt in 0 until 3) {
+                    if (!started || generation != lifecycleGeneration || !active()) break
+                    var socket: Socket? = null
+                    try {
+                        val i = addr.lastIndexOf(':')
+                        val host = addr.substring(0, i)
+                        val port = addr.substring(i + 1).toInt()
+                        val outgoing = Socket()
+                        socket = outgoing
+                        outgoingSockets.add(outgoing)
+                        if (!started || generation != lifecycleGeneration || !active()) break
+                        outgoing.connect(InetSocketAddress(host, port), 2_000)
+                        if (!started || generation != lifecycleGeneration || !active()) break
+                        outgoing.soTimeout = 3_000
+                        val writer = BufferedWriter(OutputStreamWriter(outgoing.getOutputStream(), Charsets.UTF_8))
+                        writer.write(line)
+                        writer.newLine()
+                        writer.flush()
+
+                        val reader = BufferedReader(InputStreamReader(outgoing.getInputStream(), Charsets.UTF_8))
+                        val responseLine = readLanResponseLine(reader)
+                        val response = responseLine?.let { SyncMessagePolicy.decodeLanResponse(it) }
+                        if (SyncMessagePolicy.matchesLanResponse(response, messageId)) {
+                            if (response?.type == LanResponseType.ACK) {
+                                delivered = true
+                                DiagLog.d("sync", "lan delivery acknowledged")
+                                break
+                            }
+                            if (response?.type == LanResponseType.RETRY) {
+                                DiagLog.d("sync", "lan peer requested retry")
+                            }
+                        } else if (responseLine != null) {
+                            DiagLog.d("sync", "lan response did not match sent message")
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (started && generation == lifecycleGeneration) {
+                            DiagLog.d("sync", "lan attempt \${attempt + 1} failed: \${e.javaClass.simpleName}")
+                        }
+                    } finally {
+                        socket?.let {
+                            outgoingSockets.remove(it)
+                            try { it.close() } catch (_: Exception) { }
+                        }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (started && generation == lifecycleGeneration) DiagLog.d("sync", "lan send failed: ${e.javaClass.simpleName}")
-                } finally {
-                    socket?.let {
-                        outgoingSockets.remove(it)
-                        try { it.close() } catch (_: Exception) { }
+                    if (attempt < retryDelays.size && started && generation == lifecycleGeneration && active()) {
+                        delay(retryDelays[attempt])
                     }
+                }
+                if (!delivered && started && generation == lifecycleGeneration && active()) {
+                    DiagLog.d("sync", "lan delivery unconfirmed after bounded attempts")
                 }
             }
             transportJobs.add(job)
             job.invokeOnCompletion { transportJobs.remove(job) }
         }
     }
+
+    /** Read at most 1024 characters so an untrusted peer cannot stream an unbounded response line. */
+    private fun readLanResponseLine(reader: BufferedReader): String? {
+        val line = StringBuilder()
+        while (line.length <= 1024) {
+            val value = reader.read()
+            if (value < 0) return if (line.isEmpty()) null else line.toString()
+            if (value == '\n'.code) return line.toString().removeSuffix("\r")
+            if (value != '\r'.code) line.append(value.toChar())
+        }
+        return null
+    }
+
 
     // ---------- عبر النت (ntfy: اتصال مفتوح لاستقبال فوري) ----------
 
