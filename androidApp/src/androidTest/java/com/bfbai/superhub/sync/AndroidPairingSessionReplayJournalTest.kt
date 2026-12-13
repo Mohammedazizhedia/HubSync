@@ -123,4 +123,32 @@ class AndroidPairingSessionReplayJournalTest {
         }
     }
 
+    @Test
+    fun concurrentJournalInstancesDoNotLoseReservedSessionIds() {
+        val fixture = fixture()
+        try {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val second = AndroidPairingSessionReplayJournal(
+                context, fixture.alias, fixture.file.name
+            )
+            val ids = (0 until 32).map { index -> "%032x".format(index + 1000) }
+            val gate = java.util.concurrent.CountDownLatch(1)
+            val results = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+            val workers = ids.mapIndexed { index, id ->
+                Thread {
+                    gate.await()
+                    val journal = if (index % 2 == 0) fixture.journal else second
+                    results.add(journal.recordSeenSessionId(id))
+                }.apply { start() }
+            }
+            gate.countDown()
+            workers.forEach { it.join() }
+
+            assertEquals(32, results.count { it })
+            assertEquals(ids.toSet(), fixture.journal.loadSeenSessionIds())
+        } finally {
+            cleanup(fixture)
+        }
+    }
+
 }
