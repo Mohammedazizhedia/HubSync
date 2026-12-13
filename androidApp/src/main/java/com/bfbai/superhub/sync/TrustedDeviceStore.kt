@@ -39,66 +39,61 @@ internal class TrustedDeviceStore(
         File(context.noBackupFilesDir, fileName)
     )
 
-    @Synchronized
-    fun listTrusted(): List<TrustedDeviceRecord>? {
-        val fileExists = hasStoredRoster()
-        if (!fileExists) return emptyList()
-        val key = loadMacKey(createIfMissing = false) ?: return null
+    fun listTrusted(): List<TrustedDeviceRecord>? = synchronized(PROCESS_LOCK) {
+        if (!hasStoredRoster()) return@synchronized emptyList()
+        val key = loadMacKey(createIfMissing = false) ?: return@synchronized null
         val bytes = try {
             atomicFile.openRead().use { it.readBytesBounded(MAX_FILE_BYTES) }
         } catch (_: Exception) {
-            return null
+            return@synchronized null
         }
-        return decodeAndVerify(bytes, key)
+        decodeAndVerify(bytes, key)
     }
 
     /**
      * Call only after the caller has completed the explicit mutual-approval UI.
      * Replacing an existing device key is deliberately not implicit.
      */
-    @Synchronized
-    fun approvePeer(record: TrustedDeviceRecord): Boolean {
-        if (!isValidRecord(record)) return false
-        val key = loadMacKey(createIfMissing = true) ?: return false
+    fun approvePeer(record: TrustedDeviceRecord): Boolean = synchronized(PROCESS_LOCK) {
+        if (!isValidRecord(record)) return@synchronized false
+        val key = loadMacKey(createIfMissing = true) ?: return@synchronized false
         val current = if (hasStoredRoster()) {
             val bytes = try {
                 atomicFile.openRead().use { it.readBytesBounded(MAX_FILE_BYTES) }
             } catch (_: Exception) {
-                return false
+                return@synchronized false
             }
-            decodeAndVerify(bytes, key) ?: return false
+            decodeAndVerify(bytes, key) ?: return@synchronized false
         } else {
             emptyList()
         }
 
         val existing = current.firstOrNull { it.deviceId == record.deviceId }
         if (existing != null) {
-            return existing.fingerprint == record.fingerprint &&
+            return@synchronized existing.fingerprint == record.fingerprint &&
                 MessageDigest.isEqual(existing.publicKeyEncoded, record.publicKeyEncoded)
         }
-        if (current.size >= MAX_PEERS) return false
-        return persist(current + record.copy(publicKeyEncoded = record.publicKeyEncoded.copyOf()), key)
+        if (current.size >= MAX_PEERS) return@synchronized false
+        persist(current + record.copy(publicKeyEncoded = record.publicKeyEncoded.copyOf()), key)
     }
 
-    @Synchronized
-    fun revokePeer(deviceId: String): Boolean {
-        if (!isValidDeviceId(deviceId)) return false
-        if (!hasStoredRoster()) return true
-        val key = loadMacKey(createIfMissing = false) ?: return false
+    fun revokePeer(deviceId: String): Boolean = synchronized(PROCESS_LOCK) {
+        if (!isValidDeviceId(deviceId)) return@synchronized false
+        if (!hasStoredRoster()) return@synchronized true
+        val key = loadMacKey(createIfMissing = false) ?: return@synchronized false
         val bytes = try {
             atomicFile.openRead().use { it.readBytesBounded(MAX_FILE_BYTES) }
         } catch (_: Exception) {
-            return false
+            return@synchronized false
         }
-        val current = decodeAndVerify(bytes, key) ?: return false
-        if (current.none { it.deviceId == deviceId }) return true
-        return persist(current.filterNot { it.deviceId == deviceId }, key)
+        val current = decodeAndVerify(bytes, key) ?: return@synchronized false
+        if (current.none { it.deviceId == deviceId }) return@synchronized true
+        persist(current.filterNot { it.deviceId == deviceId }, key)
     }
 
-    @Synchronized
-    fun isTrusted(deviceId: String, fingerprint: String): Boolean {
-        if (!isValidDeviceId(deviceId) || !isValidFingerprint(fingerprint)) return false
-        return listTrusted()?.any {
+    fun isTrusted(deviceId: String, fingerprint: String): Boolean = synchronized(PROCESS_LOCK) {
+        if (!isValidDeviceId(deviceId) || !isValidFingerprint(fingerprint)) return@synchronized false
+        listTrusted()?.any {
             it.deviceId == deviceId && it.fingerprint == fingerprint
         } == true
     }
@@ -307,6 +302,7 @@ internal class TrustedDeviceStore(
     }
 
     private companion object {
+        val PROCESS_LOCK = Any()
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val HMAC_ALGORITHM = "HmacSHA256"
         const val DEFAULT_MAC_ALIAS = "hubsync.trust.roster.hmac.v2"
