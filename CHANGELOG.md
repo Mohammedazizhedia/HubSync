@@ -1,3 +1,9 @@
+## 2026-12-13 — Snapshot trusted peer key bytes before validation
+
+- TrustedDeviceStore now snapshots the caller-provided public-key byte array before validation, then uses only that snapshot for identity checks, duplicate comparisons, and persistence.
+- Added an Android instrumentation regression test proving mutation of the caller's original array after approval cannot alter the stored trusted key.
+- Source review only; instrumentation, Gradle build, and device verification remain pending.
+
 ## 2026-12-13 — Serialize trusted-device roster access across instances
 
 - Added a shared process-wide lock around authenticated roster reads and read-modify-write operations, preventing concurrent TrustedDeviceStore instances from losing approved peers or racing revocations.
