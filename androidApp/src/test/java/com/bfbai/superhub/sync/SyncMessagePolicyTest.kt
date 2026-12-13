@@ -43,8 +43,9 @@ class SyncMessagePolicyTest {
         val response = SyncMessagePolicy.decodeLanResponse(
             SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, "device-a:123456:nonce-2")!!
         )
-        assertTrue(response != null)
-        assertFalse(response!!.messageId == expectedId)
+        assertTrue(SyncMessagePolicy.matchesLanResponse(response, "device-a:123456:nonce-2"))
+        assertFalse(SyncMessagePolicy.matchesLanResponse(response, expectedId))
+        assertFalse(SyncMessagePolicy.matchesLanResponse(null, expectedId))
     }
 
     @Test
