@@ -6,6 +6,12 @@ package com.bfbai.superhub.sync
  * Pending sessions deliberately do not survive process death: after a restart,
  * both sides must start a fresh invitation. Durable trust is stored separately.
  */
+internal data class PairingSessionTrustReview(
+    val invitation: PairingInvitation,
+    val response: PairingResponse,
+    val remoteIdentity: PairingPeerIdentity
+)
+
 internal class PairingHandshakeSessionRegistry(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val sessionTtlMillis: Long = DEFAULT_SESSION_TTL_MILLIS
@@ -82,16 +88,66 @@ internal class PairingHandshakeSessionRegistry(
     }
 
     @Synchronized
-    fun acceptConfirmation(confirmation: PairingConfirmation): Boolean {
+    fun initiatorTrustReview(sessionId: String): PairingSessionTrustReview? {
+        purgeExpired()
+        val entry = pending[sessionId] ?: return null
+        if (entry.role != Role.INITIATOR || entry.phase != Phase.WAITING_FOR_CONFIRMATION) return null
+        val response = entry.response ?: return null
+        return snapshotReview(entry.invitation, response, response.responder)
+    }
+
+    @Synchronized
+    fun responderTrustReview(sessionId: String): PairingSessionTrustReview? {
+        purgeExpired()
+        val entry = pending[sessionId] ?: return null
+        if (entry.role != Role.RESPONDER || entry.phase != Phase.WAITING_FOR_CONFIRMATION) return null
+        val response = entry.response ?: return null
+        return snapshotReview(entry.invitation, response, entry.invitation.initiator)
+    }
+
+    @Synchronized
+    fun verifyResponderConfirmation(confirmation: PairingConfirmation): Boolean {
         purgeExpired()
         val entry = pending[confirmation.sessionId] ?: return false
         if (entry.role != Role.RESPONDER || entry.phase != Phase.WAITING_FOR_CONFIRMATION) return false
         val response = entry.response ?: return false
-        if (!PairingHandshakeProtocol.verifyConfirmation(entry.invitation, response, confirmation)) return false
+        return PairingHandshakeProtocol.verifyConfirmation(entry.invitation, response, confirmation)
+    }
+
+    @Synchronized
+    fun acceptConfirmation(confirmation: PairingConfirmation): Boolean {
+        if (!verifyResponderConfirmation(confirmation)) return false
         pending.remove(confirmation.sessionId)
         rememberConsumed(confirmation.sessionId)
         return true
     }
+
+    @Synchronized
+    fun completeResponder(sessionId: String): Boolean {
+        purgeExpired()
+        val entry = pending[sessionId] ?: return false
+        if (entry.role != Role.RESPONDER || entry.response == null) return false
+        pending.remove(sessionId)
+        rememberConsumed(sessionId)
+        return true
+    }
+
+    private fun snapshotReview(
+        invitation: PairingInvitation,
+        response: PairingResponse,
+        remote: PairingPeerIdentity
+    ) = PairingSessionTrustReview(
+        invitation.copy(
+            challenge = invitation.challenge.copyOf(),
+            initiator = invitation.initiator.copy(publicKeyEncoded = invitation.initiator.publicKeyEncoded.copyOf())
+        ),
+        response.copy(
+            challenge = response.challenge.copyOf(),
+            responder = response.responder.copy(publicKeyEncoded = response.responder.publicKeyEncoded.copyOf()),
+            signature = response.signature.copyOf()
+        ),
+        remote.copy(publicKeyEncoded = remote.publicKeyEncoded.copyOf())
+    )
 
     /** Call after the initiator has created and safely handed off its confirmation. */
     @Synchronized
