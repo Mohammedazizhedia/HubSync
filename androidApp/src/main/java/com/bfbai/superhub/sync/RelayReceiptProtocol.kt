@@ -90,20 +90,20 @@ internal object RelayReceiptProtocol {
     }
 
     fun decodePayload(bytes: ByteArray, nowMillis: Long = System.currentTimeMillis()): RelayReceipt? {
-        if (bytes.size !in 21..(21 + MAX_ID_BYTES)) return null
+        if (bytes.size !in 30..(29 + MAX_ID_BYTES)) return null
         return try {
             val input = ByteBuffer.wrap(bytes)
             val version = input.get().toInt() and 0xff
             val issuedAt = input.long
             val idLength = input.short.toInt() and 0xffff
             if (idLength !in 1..MAX_ID_BYTES || input.remaining() < idLength + 1) return null
-            val id = decodeUtf8(ByteArray(idLength).also(input::get)) ?: return null
+            val id = decodeUtf8(ByteArray(idLength).also { input.get(it) }) ?: return null
             val senderLength = input.get().toInt() and 0xff
             if (senderLength != 8 || input.remaining() < senderLength + 1) return null
-            val sender = decodeUtf8(ByteArray(senderLength).also(input::get)) ?: return null
+            val sender = decodeUtf8(ByteArray(senderLength).also { input.get(it) }) ?: return null
             val recipientLength = input.get().toInt() and 0xff
             if (recipientLength != 8 || input.remaining() != recipientLength) return null
-            val recipient = decodeUtf8(ByteArray(recipientLength).also(input::get)) ?: return null
+            val recipient = decodeUtf8(ByteArray(recipientLength).also { input.get(it) }) ?: return null
             RelayReceipt(version, id, sender, recipient, issuedAt).takeIf { isValid(it, nowMillis) }
         } catch (_: Exception) {
             null
