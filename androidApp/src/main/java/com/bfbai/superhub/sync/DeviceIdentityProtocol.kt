@@ -22,7 +22,8 @@ internal data class DeviceIdentityProof(
     val signerDeviceId: String,
     val signerFingerprint: String,
     val peerDeviceId: String,
-    val peerFingerprint: String
+    val peerFingerprint: String,
+    val purpose: String = "DEVICE_IDENTITY_PROOF"
 )
 
 internal object DeviceIdentityProtocol {
@@ -101,6 +102,7 @@ internal object DeviceIdentityProtocol {
                     out.writeInt(domain.size)
                     out.write(domain)
                     out.writeInt(VERSION)
+                    writeField(out, proof.purpose.toByteArray(Charsets.US_ASCII))
                     writeField(out, proof.sessionId.toByteArray(Charsets.US_ASCII))
                     writeField(out, proof.challenge)
                     writeField(out, proof.signerDeviceId.toByteArray(Charsets.US_ASCII))
@@ -121,7 +123,8 @@ internal object DeviceIdentityProtocol {
     }
 
     private fun isValid(proof: DeviceIdentityProof): Boolean =
-        proof.sessionId.length in 16..64 &&
+        proof.purpose.length in 1..48 && proof.purpose.all { it in 'A'..'Z' || it in '0'..'9' || it == '-' } &&
+            proof.sessionId.length in 16..64 &&
             proof.sessionId.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' } &&
             proof.challenge.size == CHALLENGE_BYTES &&
             isFingerprint(proof.signerFingerprint) &&
