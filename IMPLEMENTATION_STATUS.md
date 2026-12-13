@@ -1,3 +1,8 @@
+## Strict outbox journal text decoding — 2026-12-13
+
+- Bounded journal reads now decode UTF-8 with malformed/unmappable input set to `REPORT`; invalid byte sequences fail closed rather than being silently replaced with U+FFFD and potentially changing opaque message IDs or metadata.
+- Extended the bounded-reader JVM test with malformed UTF-8 input. Tests are authored, not executed.
+
 ## Sync start idempotence — 2026-12-13
 
 - `SyncManager.start()` now returns before replacing `outboxStore` when the manager is already running. Previously a repeated start call could swap in a fresh store instance while active transport jobs still held/used the previous instance, creating competing in-memory journal snapshots despite the shared process lock.
