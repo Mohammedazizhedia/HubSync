@@ -1,3 +1,10 @@
+## HUBSYNC2 replay journal same-process concurrency guard (2026-12-13)
+
+- Review found that method-level synchronization was scoped to each journal instance. Two coordinators using separate instances against the same AtomicFile could interleave read-modify-write operations and lose a reserved session ID.
+- Replaced instance-only locking with a shared process-wide lock around journal reads and writes, serializing all journal instances in this app process while preserving fail-closed parsing and the 256-ID rolling bound.
+- Added AndroidJUnit4 coverage that concurrently reserves distinct IDs through two journal instances and verifies that every successful reservation remains persisted.
+- Validation: source and test changes reviewed; instrumentation test is authored but not executed. This is an in-process guard, not a cross-process file-locking guarantee. Gradle/CI/device validation remains pending.
+
 ## 2026-12-13 — Floating Shelf category filter usability
 - Increased the category strip from 42dp to 48dp to accommodate more reliable 40dp filter-chip touch targets.
 - Added 56dp minimum chip width, centered labels, localized content descriptions with category counts/selected state, and focusability.
