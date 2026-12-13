@@ -1,3 +1,7 @@
+## Unreleased
+
+- Pairing secret migration now fails closed when Android Keystore persistence is unavailable; legacy data is retained for retry, and derived keys are returned as defensive copies.
+
 # HubSync Changelog
 
 ## 2026-12-13 — Cancel accepted LAN receive sessions on shutdown
