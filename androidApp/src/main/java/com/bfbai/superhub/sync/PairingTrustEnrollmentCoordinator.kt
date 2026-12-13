@@ -23,6 +23,9 @@ internal class PairingTrustEnrollmentCoordinator(
     ) : this(sessions, trustedDevices::approvePeer, nowMillis)
 
     @Synchronized
+    fun cancel(sessionId: String): Boolean = sessions.cancel(sessionId)
+
+    @Synchronized
     fun createInvitation(localInitiator: PairingLocalIdentity): PairingInvitation? {
         val invitation = PairingHandshakeProtocol.createInvitation(localInitiator) ?: return null
         return invitation.takeIf(sessions::registerInitiatorInvitation)
