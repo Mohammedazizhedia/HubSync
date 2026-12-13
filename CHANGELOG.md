@@ -1,3 +1,10 @@
+## 2026-12-13 — Isolate mutable inputs retained by pairing sessions
+
+- Snapshot the invitation challenge and initiator public-key bytes when a session is registered; snapshot the expected responder public key as well.
+- Prevent callers from mutating their original byte arrays after registration and thereby changing the cryptographic inputs of a pending handshake.
+- Add JVM regression coverage for post-registration mutation on both initiator and responder session paths.
+- Validation: source-level review only; Gradle and JVM tests have not been run.
+
 ## 2026-12-13 — Correct session registry test source and document handshake status
 
 - Corrected the session registry test file formatting after source review and retained the substituted-responder regression case.
