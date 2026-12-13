@@ -120,7 +120,7 @@
     <string name="schedule_next_start">Next start: %1$s</string>
     <string name="schedule_behavior">When outside hours</string>
     <string name="schedule_behavior_pause">Pause sync completely</string>
-    <string name="schedule_behavior_keep_alive">Keep connection, don't sync</string>
+    <string name="schedule_behavior_keep_alive">Keep connection without syncing</string>
     <string name="schedule_behavior_notify">Notify me when resumed</string>
     <string name="privacy_title">Privacy &amp; Security</string>
     <string name="privacy_encryption">End-to-end encryption</string>
