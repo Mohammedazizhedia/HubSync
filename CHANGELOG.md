@@ -1,3 +1,9 @@
+## 2026-12-13 — Wire durable outbox into outbound dispatch
+- `SyncManager.dispatch` now writes the immutable encrypted envelope and stable message ID to the file-backed outbox before launching LAN or Relay sends; enqueue failure withholds transport sends.
+- Matching LAN ACK marks the message delivered and removes its durable record. Relay HTTP publish only advances the record to `PUBLISHED_TO_RELAY`; it is not treated as recipient delivery.
+- Added recovery draining for persisted Relay publications after transport restart and for messages queued before the first LAN peer is discovered. Interrupted `IN_FLIGHT` records are reset to pending during transport rebuild.
+- Relay recipient receipts, complete multi-peer delivery accounting, and live retry scheduling remain outstanding. No Gradle build, unit test execution, or device validation has been completed.
+
 ## 2026-12-13 — Add file-backed durable outbox storage
 - Added `DurableOutboxStore` with one AtomicFile payload per encrypted envelope and a separate AtomicFile metadata journal; payload bytes are committed and synced before the journal can reference them.
 - Added startup recovery and orphan cleanup. Missing payload references are retained as BLOCKED rather than silently discarded; malformed/unsupported journals fail closed and leave payload files untouched for recovery.
