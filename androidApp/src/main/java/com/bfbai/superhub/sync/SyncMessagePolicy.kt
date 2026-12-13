@@ -7,10 +7,67 @@ import java.nio.charset.CodingErrorAction
 /** Deterministic protocol decisions kept separate from Android transport and storage. */
 internal enum class SyncReceiveOutcome { CONSUMED, RETRY }
 
+internal enum class LanResponseType { ACK, RETRY }
+
+internal data class LanResponseFrame(
+    val type: LanResponseType,
+    val messageId: String
+)
+
+
 internal object SyncMessagePolicy {
     /** Message IDs are opaque on the wire; the nonce prevents same-millisecond collisions. */
     fun messageId(deviceId: String, timestamp: Long, nonce: String): String =
         "$deviceId:$timestamp:$nonce"
+
+    private const val MAX_LAN_RESPONSE_ID_BYTES = 512
+
+    /** Encode a response as a single safe line; payload content is never included. */
+    fun encodeLanResponse(type: LanResponseType, messageId: String): String? {
+        val bytes = messageId.toByteArray(Charsets.UTF_8)
+        if (!isSafeResponseId(messageId, bytes)) return null
+        val prefix = if (type == LanResponseType.ACK) "HSACK1:" else "HSRETRY1:"
+        val encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        return prefix + encoded
+    }
+
+    /** Decode only canonical Base64URL response frames with a valid opaque message ID. */
+    fun decodeLanResponse(line: String): LanResponseFrame? {
+        if (line.isEmpty() || line.length > 1024 || line.any { it <= '\u001f' || it == '\u007f' }) return null
+        val type: LanResponseType
+        val encoded: String
+        when {
+            line.startsWith("HSACK1:") -> {
+                type = LanResponseType.ACK
+                encoded = line.removePrefix("HSACK1:")
+            }
+            line.startsWith("HSRETRY1:") -> {
+                type = LanResponseType.RETRY
+                encoded = line.removePrefix("HSRETRY1:")
+            }
+            else -> return null
+        }
+        if (encoded.isEmpty() || encoded.any { !(it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_') }) return null
+        return try {
+            val bytes = java.util.Base64.getUrlDecoder().decode(encoded)
+            if (bytes.isEmpty() || bytes.size > MAX_LAN_RESPONSE_ID_BYTES) return null
+            val id = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString()
+            if (!isSafeResponseId(id, bytes)) return null
+            val canonical = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+            if (canonical != encoded) return null
+            LanResponseFrame(type, id)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun isSafeResponseId(id: String, bytes: ByteArray): Boolean =
+        id.isNotEmpty() && bytes.isNotEmpty() && bytes.size <= MAX_LAN_RESPONSE_ID_BYTES &&
+            id.none { it <= '\u001f' || it == '\u007f' }
 
     fun isFresh(timestamp: Long, now: Long, maxAgeMillis: Long): Boolean =
         timestamp >= now - maxAgeMillis && timestamp <= now + maxAgeMillis
