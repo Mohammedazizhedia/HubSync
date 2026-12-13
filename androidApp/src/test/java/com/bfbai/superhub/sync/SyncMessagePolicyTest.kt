@@ -25,7 +25,7 @@ class SyncMessagePolicyTest {
 
     @Test
     fun repeatedCarriageReturnsCannotBypassTheLineLimit() {
-        val reader = StringReader("1234\r\r\r\nnext\\n")
+        val reader = StringReader("1234\r\r\r\nnext\n")
         assertEquals(BoundedLineResult.Oversized, readBoundedLine(reader, 4))
         assertEquals(BoundedLineResult.Line("next"), readBoundedLine(reader, 4))
     }
