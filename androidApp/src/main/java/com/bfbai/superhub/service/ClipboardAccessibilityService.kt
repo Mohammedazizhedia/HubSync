@@ -75,6 +75,8 @@ class ClipboardAccessibilityService : AccessibilityService() {
     // حد أقصى لحماية الذاكرة إذا علّق النظام في إتاحة الحافظة.
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
+    private var captureTimeoutToken: Int = 0
+    private var captureTimeoutRunnable: Runnable? = null
     private val pending = ArrayDeque<CaptureReq>()
     private val maxPendingCaptures = 256
 
@@ -618,8 +620,14 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         val token = ++captureToken
-        // Safety timeout in case the overlay never returns a clipboard result.
-        handler.postDelayed({ if (captureToken == token && captureBusy) finishCapture(token) }, 8000)
+        // Safety timeout protects only the focus/overlay response, not asynchronous image I/O.
+        captureTimeoutRunnable?.let(handler::removeCallbacks)
+        captureTimeoutToken = token
+        val timeout = Runnable {
+            if (captureToken == token && captureBusy) finishCapture(token)
+        }
+        captureTimeoutRunnable = timeout
+        handler.postDelayed(timeout, 8000)
         captureLoop(s, 0, lastClipTs, lastCaptured, req, token)
     }
 
@@ -627,6 +635,9 @@ class ClipboardAccessibilityService : AccessibilityService() {
      * release a newer queued request after the safety timeout has advanced the queue. */
     private fun finishCapture(expectedToken: Int? = null) {
         if (expectedToken != null && (captureToken != expectedToken || !captureBusy)) return
+        captureTimeoutRunnable?.let(handler::removeCallbacks)
+        captureTimeoutRunnable = null
+        captureTimeoutToken = 0
         captureToken++ // invalidate any outstanding callback and safety timeout
         captureBusy = false
         val next = pending.pollFirst()
@@ -658,7 +669,15 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     }
                 }, 250)
                 Res.DONE -> finishCapture(token)
-                Res.WAITING -> Unit // async image persistence finishes this token
+                Res.WAITING -> {
+                    // The overlay response arrived; image persistence may legitimately take
+                    // longer than the overlay timeout. Let its completion own queue advancement.
+                    if (captureTimeoutToken == token) {
+                        captureTimeoutRunnable?.let(handler::removeCallbacks)
+                        captureTimeoutRunnable = null
+                        captureTimeoutToken = 0
+                    }
+                }
             }
         }
     }
