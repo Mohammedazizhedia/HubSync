@@ -52,7 +52,9 @@ The Android source now contains a platform-neutral `DeviceIdentityProtocol` help
 
 JVM tests have been added for valid signing/verification, transcript tampering, wrong signing keys, invalid fields, unsupported public-key bytes, and fingerprint stability.
 
-This is deliberately only a cryptographic primitive. It does **not** generate or store a key, use Android Keystore, create invitations, establish trust, persist a peer roster, verify a pairing session, sign delivery receipts, change `HUBSYNC1`, or enable v2 in the UI. The JVM tests have not yet been executed; Android Keystore behavior and device compatibility are also unverified.
+The Android source now also contains `AndroidKeystoreDeviceIdentityStore`, which creates or reloads a P-256 signing identity under a fixed app-private Android Keystore alias. It returns only the public key/fingerprint/device ID and a private-key handle; it never exports private-key bytes or falls back to a software key. It fails closed if the alias/key cannot be loaded or validated. An instrumented Android test checks reload stability, non-exportability, and signing/verification through the Keystore-backed handle.
+
+This is still not a pairing feature. It does **not** create invitations, establish mutual trust, persist a peer roster, verify a pairing session, sign delivery receipts, change `HUBSYNC1`, or enable v2 in the UI. The JVM and instrumented tests have not yet been executed; actual device/Keystore compatibility remains unverified.
 
 ## 6. Mutual trust establishment
 
@@ -113,4 +115,4 @@ A Relay HTTP publish response remains broker acceptance only. Only a verified re
 
 ## 11. Current implementation boundary
 
-As of this update, v1 still uses a shared pairing secret for receipt authentication. The timestamp comparison across peer clocks has been removed, but that correction does not provide unique peer identity. Only the isolated P-256 proof/fingerprint primitives described above are implemented. No Android Keystore identity generation or persistence, pairing format, trust roster, UI flow, signed receipt wire protocol, or v2 activation has been implemented.
+As of this update, v1 still uses a shared pairing secret for receipt authentication. The timestamp comparison across peer clocks has been removed, but that correction does not provide unique peer identity. Only the isolated P-256 proof/fingerprint primitives and the Android Keystore-backed local identity store described above are implemented. No pairing format, mutual trust roster, UI flow, signed receipt wire protocol, or v2 activation has been implemented.
