@@ -1,3 +1,10 @@
+## 2026-12-13 — Correct session registry test source and document handshake status
+
+- Corrected the session registry test file formatting after source review and retained the substituted-responder regression case.
+- Updated the HUBSYNC2 protocol specification with the actual implementation boundary: role-separated codec and process-local session state exist, while UI fingerprint comparison, durable replay journal, trusted-roster enrollment, and v2 activation remain pending.
+- Pending session state expires after five minutes by default and is intentionally discarded on process death; a fresh invitation is required after restart.
+- Validation: source review only; no successful compiler, Gradle, or test execution is claimed.
+
 ## 2026-12-13 — Bind responder sessions to the local installation identity
 
 - Require responder-side session registration to capture the local installation's device ID, fingerprint, and public key.
