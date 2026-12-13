@@ -22,7 +22,9 @@ class PairingHandshakeSessionRegistryTest {
         )
     }
 
-    private data class Fixture(val invitation: PairingInvitation, val responder: PairingLocalIdentity, val response: PairingResponse, val confirmation: PairingConfirmation)\n\n    private fun exchange(): Fixture {
+    private data class Fixture(val invitation: PairingInvitation, val responder: PairingLocalIdentity, val response: PairingResponse, val confirmation: PairingConfirmation)
+
+    private fun exchange(): Fixture {
         val initiator = identity()
         val responder = identity()
         val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
@@ -33,7 +35,10 @@ class PairingHandshakeSessionRegistryTest {
 
     @Test
     fun initiatorAndResponderConsumeSessionOnlyAfterCorrectSequence() {
-        val fixture = exchange()\n        val invitation = fixture.invitation\n        val response = fixture.response\n        val confirmation = fixture.confirmation
+        val fixture = exchange()
+        val invitation = fixture.invitation
+        val response = fixture.response
+        val confirmation = fixture.confirmation
         var now = 1_000L
         val initiator = PairingHandshakeSessionRegistry({ now })
         val responder = PairingHandshakeSessionRegistry({ now })
@@ -59,7 +64,9 @@ class PairingHandshakeSessionRegistryTest {
 
     @Test
     fun rejectsDuplicateSessionsWrongRolesAndModifiedResponses() {
-        val fixture = exchange()\n        val invitation = fixture.invitation\n        val response = fixture.response
+        val fixture = exchange()
+        val invitation = fixture.invitation
+        val response = fixture.response
         val registry = PairingHandshakeSessionRegistry({ 2_000L })
         assertTrue(registry.registerInitiatorInvitation(invitation))
         assertFalse(registry.registerInitiatorInvitation(invitation))
