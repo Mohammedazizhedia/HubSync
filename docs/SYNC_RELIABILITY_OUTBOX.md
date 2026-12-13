@@ -1,6 +1,6 @@
 # HubSync — Durable Outbox and Relay Receipt Design
 
-Status: stages 1–2 implemented in source (pure policy model, file-backed payload store, AtomicFile journal, and startup reconciliation); dispatch integration, restart draining, Relay receipts, and runtime validation remain pending.
+Status: stages 1–3 partially implemented in source (pure policy model, file-backed payload store, AtomicFile journal, enqueue-before-send dispatch, LAN ACK completion, and restart/peer-discovery draining); authenticated Relay receipts and runtime validation remain pending.
 
 ## Problem
 
