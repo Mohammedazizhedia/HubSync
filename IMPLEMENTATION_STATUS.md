@@ -126,3 +126,10 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - The negative flow supplies a mismatched fingerprint and verifies that neither trust roster is populated, then cancels both pending sessions.
 - Test source: `androidApp/src/androidTest/java/com/bfbai/superhub/sync/PairingTrustEnrollmentCoordinatorTest.kt`.
 - Validation: source review only. The instrumentation tests have not run on an emulator or physical device; no compile, test, or two-device pass is claimed. HUBSYNC2 remains disconnected from the UI and transport, and HUBSYNC1 remains unchanged.
+
+## Floating Shelf density and clipboard FIFO correction — 2026-12-13
+
+- Group containers, headers, collapsed previews, and action-row spacing were tightened. Nested text cards use compact padding while standalone cards retain their previous spacing. Group rename, pin, delete, ungroup, paste-next, drag/drop, and collapse behavior were not intentionally changed.
+- Clipboard image snapshots now return a waiting state from the capture processor. The serialized queue advances only after asynchronous image persistence completes, preserving capture order when an image is followed quickly by another clipboard item.
+- Validation performed: fetched the updated branch files and checked that the compact-layout changes, waiting state, and owner-token completion are present.
+- Validation not performed: Gradle build, JVM/instrumentation execution, emulator/device interaction, or APK generation. The existing GitHub Actions runner-allocation failure remains a separate infrastructure blocker.
