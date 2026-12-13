@@ -1,3 +1,9 @@
+## 2026-12-13 — Send LAN receive outcomes from new receivers
+- New LAN receive sessions capture the validated message ID and write a Base64URL ACK after consumed/durably persisted outcomes or RETRY after transient failures.
+- Duplicate consumed IDs return ACK through the existing receive path; in-flight and persistence failures return RETRY.
+- Response-write failure is isolated from the already completed receive result, preserving compatibility with legacy senders that close immediately after writing.
+- Validation: source-level review only; sender ACK reading/retries, Gradle build, unit tests, and two-device testing remain pending.
+
 ## 2026-12-13 — Add LAN ACK/RETRY response-frame primitives
 - Added pure Kotlin response-frame models and strict Base64URL encode/decode helpers for HSACK1 and HSRETRY1; IDs are bounded, UTF-8 validated, and control characters are rejected.
 - Added unit tests for ACK/RETRY round trips, malformed and unexpected frames, newline/control injection, empty IDs, and mismatched message IDs.
