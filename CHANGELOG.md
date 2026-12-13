@@ -1,3 +1,9 @@
+## 2026-12-13 — Validate inbound LAN message IDs
+- Apply the ACK frame's 512-byte UTF-8 and control-character constraints to inbound encrypted message IDs before invoking the ACK callback or processing the payload.
+- Add pure JVM tests for ordinary and Arabic IDs, empty/control-character IDs, and character-count versus UTF-8-byte-count boundaries.
+- This prevents oversized or unsafe IDs from being persisted as consumed while being impossible to acknowledge with the bounded response frame.
+- Validation remains source-level only; Gradle build, unit tests, and two-device LAN testing are pending.
+
 ## 2026-12-13 — Bound incoming LAN protocol lines and expand ACK frame tests
 - Replace unbounded `BufferedReader.readLine()` on accepted LAN sockets with a character-by-character reader capped at 8,000,000 characters, rejecting oversized lines before allocating the full input.
 - Extend pure response-frame tests to cover Arabic/UTF-8 IDs, the 512-byte limit, and non-canonical Base64URL encodings.
