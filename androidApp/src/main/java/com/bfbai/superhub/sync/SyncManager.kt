@@ -806,10 +806,20 @@ object SyncManager {
                 if (record.state == OutboxState.PENDING) {
                     if (!store.transition(record.messageId, OutboxState.IN_FLIGHT)) continue
                 }
-                sendLan(line, record.messageId) {
-                    try { store.transition(record.messageId, OutboxState.DELIVERED) }
-                    catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
-                }
+                sendLan(
+                    line = line,
+                    messageId = record.messageId,
+                    onAcknowledged = {
+                        try { store.transition(record.messageId, OutboxState.DELIVERED) }
+                        catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
+                    },
+                    onUnconfirmed = {
+                        if (!SyncPrefs.relay || !active()) {
+                            try { store.transition(record.messageId, OutboxState.PENDING) }
+                            catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery pending reset failed: ${e.javaClass.simpleName}") }
+                        }
+                    }
+                )
             }
         }
         transportJobs.add(job)
@@ -972,11 +982,22 @@ object SyncManager {
             if (!useLan && !useRelay) return@launch
             store.transition(id, OutboxState.IN_FLIGHT)
             if (!started || generationAtEnqueue != lifecycleGeneration || !active()) return@launch
-            if (useLan && peers.isNotEmpty()) sendLan(line, id) {
-                // A matching LAN ACK confirms the peer persisted this message.
-                try { store.transition(id, OutboxState.DELIVERED) }
-                catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
-            }
+            if (useLan && peers.isNotEmpty()) sendLan(
+                line = line,
+                messageId = id,
+                onAcknowledged = {
+                    // A matching LAN ACK confirms the peer persisted this message.
+                    try { store.transition(id, OutboxState.DELIVERED) }
+                    catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
+                },
+                onUnconfirmed = {
+                    // Preserve a concurrent Relay publication state.
+                    if (!SyncPrefs.relay || !active()) {
+                        try { store.transition(id, OutboxState.PENDING) }
+                        catch (e: Exception) { DiagLog.d("sync", "outbox LAN pending reset failed: ${e.javaClass.simpleName}") }
+                    }
+                }
+            )
             if (useRelay) sendRelay(line, id)
         }
         transportJobs.add(enqueueJob)
@@ -1409,15 +1430,22 @@ object SyncManager {
         }
     }
 
-    private fun sendLan(line: String, messageId: String, onAcknowledged: () -> Unit = {}) {
+    private fun sendLan(
+        line: String,
+        messageId: String,
+        onAcknowledged: () -> Unit = {},
+        onUnconfirmed: () -> Unit = {}
+    ) {
         val generation = lifecycleGeneration
         for (addr in peers.values) {
             if (!started || generation != lifecycleGeneration) return
             val job = scope.launch {
                 var delivered = false
-                val retryDelays = longArrayOf(500L, 1_000L)
-                for (attempt in 0 until 3) {
-                    if (!started || generation != lifecycleGeneration || !active()) break
+                var backoff = 500L
+                // Retry the immutable envelope while this discovered peer remains available.
+                while (isActive && started && generation == lifecycleGeneration &&
+                    active() && peers.containsValue(addr)
+                ) {
                     var socket: Socket? = null
                     try {
                         val i = addr.lastIndexOf(':')
@@ -1455,7 +1483,7 @@ object SyncManager {
                         throw e
                     } catch (e: Exception) {
                         if (started && generation == lifecycleGeneration) {
-                            DiagLog.d("sync", "lan attempt ${attempt + 1} failed: ${e.javaClass.simpleName}")
+                            DiagLog.d("sync", "lan publish attempt failed: ${e.javaClass.simpleName}")
                         }
                     } finally {
                         socket?.let {
@@ -1463,12 +1491,16 @@ object SyncManager {
                             try { it.close() } catch (_: Exception) { }
                         }
                     }
-                    if (attempt < retryDelays.size && started && generation == lifecycleGeneration && active()) {
-                        delay(retryDelays[attempt])
+                    if (!delivered && isActive && started &&
+                        generation == lifecycleGeneration && active() && peers.containsValue(addr)
+                    ) {
+                        delay(backoff)
+                        backoff = minOf(backoff * 2, 60_000L)
                     }
                 }
-                if (!delivered && started && generation == lifecycleGeneration && active()) {
-                    DiagLog.d("sync", "lan delivery unconfirmed after bounded attempts")
+                if (!delivered && started && generation == lifecycleGeneration) {
+                    DiagLog.d("sync", "lan delivery remains pending; peer unavailable or sync inactive")
+                    onUnconfirmed()
                 }
             }
             transportJobs.add(job)
