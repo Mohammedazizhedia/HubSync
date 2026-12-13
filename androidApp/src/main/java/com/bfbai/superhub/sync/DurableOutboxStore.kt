@@ -74,7 +74,7 @@ internal class DurableOutboxStore(context: Context) {
             if (payload == null && record.state != OutboxState.BLOCKED) {
                 // A readable file with a length that disagrees with the durable journal is
                 // corrupt/truncated. Preserve it for diagnosis and durably stop retries.
-                val blocked = OutboxPolicy.transition(record, OutboxState.BLOCKED)
+                val blocked = OutboxPolicy.stateAfterPayloadLengthMismatch(record)
                 if (blocked != null) {
                     val next = records.map { if (it.messageId == messageId) blocked else it }
                     if (writeJournal(next)) {
