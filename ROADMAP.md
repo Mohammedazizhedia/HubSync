@@ -49,6 +49,8 @@ HubSync is complete for its declared Android scope when:
 ### P2 — Protect local data and enforce privacy
 **Goal:** privacy by default, with transparent controls.
 
+- [x] Inventory current local data stores and define non-destructive encryption/migration constraints in `docs/PRIVACY_DATA_INVENTORY.md` (source audit only; no encryption implementation yet).
+
 - [ ] Design encrypted-at-rest storage for History metadata and image files using Android Keystore-backed key management and authenticated encryption.
 - [ ] Build a crash-safe, resumable migration from existing plaintext data; preserve originals until verification succeeds and provide rollback/recovery.
 - [ ] Define behavior for key invalidation, backup/restore, app reinstall, device migration, and low-storage interruptions.
