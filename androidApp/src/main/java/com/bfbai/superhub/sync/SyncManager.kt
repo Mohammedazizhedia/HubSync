@@ -125,19 +125,30 @@ object SyncPrefs {
     private fun writeSecret(v: String): Boolean {
         val sp = p ?: return false
         if (v.isEmpty()) {
-            sp.edit().remove("secret_enc").remove("secret").apply()
-            return true
+            // commit() is intentional: unpair must not be reported successful before
+            // both encrypted and legacy secrets are durably removed.
+            return sp.edit().remove("secret_enc").remove("secret").commit()
         }
         val enc = SecureStore.encrypt(v)
         return if (enc != null) {
-            sp.edit().putString("secret_enc", enc).remove("secret").apply()
-            true
+            // Persist the encrypted value and legacy-key removal atomically.
+            sp.edit().putString("secret_enc", enc).remove("secret").commit()
         } else {
-            // لا نحفظ أسرار اقتران جديدة كنص صريح إذا تعذر Android Keystore.
-            // أي سر قديم يبقى كما هو حتى تنجح هجرته المشفرة.
             DiagLog.d("sync", "keystore unavailable; refusing plaintext secret storage")
             false
         }
+    }
+
+    @Synchronized
+    fun setSecret(v: String): Boolean {
+        if (!writeSecret(v)) {
+            // Preserve the previous in-memory value on failure. In particular, a
+            // failed unpair must not look successful and then resurrect after restart.
+            return false
+        }
+        secretCache = v
+        if (v.isEmpty()) clearDerivedKey()
+        return true
     }
 
     var secret: String
@@ -152,22 +163,15 @@ object SyncPrefs {
                 val legacy = sp.getString("secret", "") ?: ""
                 if (legacy.isNotEmpty()) {
                     v = legacy
-                    if (writeSecret(legacy)) sp.edit().remove("secret").apply()
+                    // Migration is committed synchronously before treating it as secured.
+                    if (writeSecret(legacy)) v = legacy
                 }
             }
             secretCache = v
             return v
         }
         set(v) {
-            if (v.isEmpty()) {
-                writeSecret("")
-                secretCache = ""
-            } else if (writeSecret(v)) {
-                secretCache = v
-            } else {
-                // لا نُظهر اقترانًا جديدًا على أنه محفوظ إذا فشل التخزين الآمن.
-                secretCache = null
-            }
+            setSecret(v)
         }
 
     // ---------- اشتقاق المفتاح واسم الغرفة (HKDF) ----------
@@ -176,21 +180,21 @@ object SyncPrefs {
     private var kKey = ByteArray(0)
     private var kRoom = ""
 
+    private fun clearDerivedKey() {
+        kKey.fill(0)
+        kKey = ByteArray(0)
+        kRoom = ""
+        kFor = ""
+    }
+
     @Synchronized
     private fun derive() {
         val sec = secret
         if (sec.isEmpty()) {
-            // Unpairing must also invalidate any key material cached in this process.
-            if (kFor.isNotEmpty() || kKey.isNotEmpty()) {
-                kKey.fill(0)
-                kKey = ByteArray(0)
-                kRoom = ""
-                kFor = ""
-            }
+            clearDerivedKey()
             return
         }
         if (sec == kFor) return
-        // Replace the previous derived key rather than leaving it resident in memory.
         kKey.fill(0)
         val ikm = Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE)
         kKey = SyncCrypto.hkdf(ikm, "key")
@@ -212,17 +216,24 @@ object SyncPrefs {
 
     fun paired(): Boolean = secret.isNotEmpty()
 
-    fun newSecret() {
+    fun newSecret(): Boolean {
         val bytes = ByteArray(32)
-        SecureRandom().nextBytes(bytes)
-        secret = Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE)
-        cursor = ""
+        return try {
+            SecureRandom().nextBytes(bytes)
+            val saved = setSecret(Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE))
+            if (saved) cursor = ""
+            saved
+        } finally {
+            bytes.fill(0)
+        }
     }
 
     fun pairingCode(): String {
+        val currentSecret = secret
+        if (currentSecret.isEmpty()) return ""
         val o = JSONObject()
         o.put("v", 1)
-        o.put("s", secret)
+        o.put("s", currentSecret)
         o.put("r", relayUrl)
         return "HUBSYNC1:" + Base64.encodeToString(o.toString().toByteArray(), Base64.NO_WRAP or Base64.URL_SAFE)
     }
@@ -232,9 +243,11 @@ object SyncPrefs {
             val c = code.trim().replace("\\s".toRegex(), "")
             if (!c.startsWith("HUBSYNC1:")) return false
             val o = JSONObject(String(Base64.decode(c.removePrefix("HUBSYNC1:"), Base64.NO_WRAP or Base64.URL_SAFE)))
+            if (o.optInt("v", -1) != 1) return false
             val sec = o.getString("s")
             if (Base64.decode(sec, Base64.NO_WRAP or Base64.URL_SAFE).size != 32) return false
-            secret = sec
+            // Do not mutate relay/cursor or report success until the secret is durable.
+            if (!setSecret(sec)) return false
             val r = o.optString("r", "")
             if (r.startsWith("https://")) relayUrl = r
             cursor = ""
@@ -244,10 +257,10 @@ object SyncPrefs {
         }
     }
 
-    fun unpair() {
-        secret = ""
+    fun unpair(): Boolean {
         enabled = false
         cursor = ""
+        return setSecret("")
     }
 }
 
