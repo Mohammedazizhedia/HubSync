@@ -1,3 +1,10 @@
+## 2026-12-13 — Bound clipboard image imports and thumbnail decoding
+
+- Enforced a 50 MiB stream limit and actual raster-dimension validation for clipboard images, independent of provider MIME claims; reject invalid images and images above 100 megapixels.
+- Switched to collision-safe temporary filenames and corrected thumbnail sampling to downsample against the longest edge.
+- Added JVM regression coverage for oversized streams, image pixel bounds, and panoramic thumbnail sampling.
+- Source/test review only; Gradle and test execution remain pending.
+
 ## 2026-12-13 — Wait for durable clipboard image history writes
 
 - Replaced the fire-and-forget image-history insert in clipboard capture with `addImageAndAwait`, so the serialized capture queue is released only after the repository confirms durable history persistence or bounded retries are exhausted.
