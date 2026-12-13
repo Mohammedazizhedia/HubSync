@@ -1,5 +1,7 @@
 package com.bfbai.superhub.sync
 
+import android.content.Context
+
 /**
  * Coordinates the human-gated trust transition around the HUBSYNC2 handshake.
  *
@@ -21,6 +23,20 @@ internal class PairingTrustEnrollmentCoordinator(
         trustedDevices: TrustedDeviceStore,
         nowMillis: () -> Long = System::currentTimeMillis
     ) : this(sessions, trustedDevices::approvePeer, nowMillis)
+
+    /** Production wiring: durable replay protection and authenticated peer roster. */
+    internal constructor(
+        context: Context,
+        trustedDevices: TrustedDeviceStore,
+        nowMillis: () -> Long = System::currentTimeMillis
+    ) : this(
+        PairingHandshakeSessionRegistry(
+            nowMillis,
+            replayJournal = AndroidPairingSessionReplayJournal(context)
+        ),
+        trustedDevices::approvePeer,
+        nowMillis
+    )
 
     @Synchronized
     fun cancel(sessionId: String): Boolean = sessions.cancel(sessionId)
