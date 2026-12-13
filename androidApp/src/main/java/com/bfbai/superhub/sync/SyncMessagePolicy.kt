@@ -25,11 +25,11 @@ internal fun readBoundedLine(reader: Reader, maxChars: Int): BoundedLineResult {
         if (next < 0) {
             if (oversized) return BoundedLineResult.Oversized
             if (line.isEmpty()) return BoundedLineResult.EndOfInput
-            return BoundedLineResult.Line(line.toString().removeSuffix("\\r"))
+            return BoundedLineResult.Line(line.toString().removeSuffix(13.toChar().toString()))
         }
-        if (next == '\\n'.code) {
+        if (next == 10) {
             if (oversized) return BoundedLineResult.Oversized
-            return BoundedLineResult.Line(line.toString().removeSuffix("\\r"))
+            return BoundedLineResult.Line(line.toString().removeSuffix(13.toChar().toString()))
         }
         if (!oversized) {
             line.append(next.toChar())
