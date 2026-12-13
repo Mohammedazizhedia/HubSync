@@ -1109,8 +1109,8 @@ object SyncManager {
         val line = StringBuilder()
         while (true) {
             val value = reader.read()
-            if (value < 0) return if (line.isEmpty()) null else line.toString().removeSuffix("\\r")
-            if (value == '\\n'.code) return line.toString().removeSuffix("\\r")
+            if (value < 0) return if (line.isEmpty()) null else line.toString().removeSuffix("\r")
+            if (value == '\n'.code) return line.toString().removeSuffix("\r")
             if (line.length >= maxChars) throw IOException("LAN line exceeds limit")
             line.append(value.toChar())
         }
