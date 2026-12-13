@@ -1,3 +1,13 @@
+## 2026-12-13 — Add authenticated trusted-device roster storage
+
+- Added a bounded 64-peer roster persisted through Android AtomicFile and authenticated with an HMAC-SHA-256 key retained in Android Keystore.
+- Revalidates every peer public key, fingerprint, and fingerprint-derived v2 device ID when loading the roster.
+- Rejects implicit key replacement; supports explicit approval of a new peer and revocation of an existing peer.
+- Missing integrity keys, malformed records, invalid MACs, and storage failures fail closed. Existing v1 pairing and history are untouched.
+- Added Android instrumentation coverage for approval, reload, revocation, and missing-integrity-key behavior.
+- The approval API is not connected to UI or pairing yet and must only be called after mutual cryptographic confirmation and explicit user approval.
+- Validation: source-level review only; no tests or Gradle build have been run.
+
 ## 2026-12-13 — Add Android Keystore-backed v2 device identity storage
 
 - Added `AndroidKeystoreDeviceIdentityStore` to create/reload an installation-local P-256 signing key under an app-private Android Keystore alias.
