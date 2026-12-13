@@ -275,3 +275,5 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Confirmed backup is disabled in the manifest, cleartext network traffic is disabled, FileProvider is non-exported with URI grants, and selected sync metadata journals have Keystore-backed HMAC integrity. HMAC is not encryption. Outbox payloads are already encrypted envelopes; its metadata journal remains readable.
 - The inventory defines a versioned AES-GCM/Keystore migration with crash recovery, verification-before-cleanup, key-loss handling, bounded memory, and explicit test cases. This is design/audit only: no migration or encryption code was changed, because it must not be attempted without a working validation loop.
 - P2 remains open; no security certification or device verification is claimed.
+
+- Follow-up run after the privacy inventory/docs commits: run `49154238244` (#362), job `151207922342`, again failed before runner assignment (`runner_id=0`, empty runner name, no steps). The runner-allocation blocker is still present on the latest documentation head.
