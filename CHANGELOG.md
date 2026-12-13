@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Reject malformed or incorrectly sized pairing secrets before persistence or legacy migration; invalid encrypted/legacy values fail closed, and key derivation now handles malformed stored data without crashing. Zero the temporary room-key derivation bytes after use.
+
 - Pairing secret migration now fails closed when Android Keystore persistence is unavailable; legacy data is retained for retry, and derived keys are returned as defensive copies.
 - Zero temporary input keying material and HKDF intermediate bytes after derivation; serialize room-ID reads with pairing-key invalidation.
 - Clear temporary AES key copies after message encryption/decryption, including exceptional exits.
