@@ -677,6 +677,9 @@ object SyncManager {
 
     @Synchronized
     fun start(ctx: Context) {
+        // Keep the active store instance: replacing it while transport jobs are alive
+        // would leave those jobs holding a different in-memory journal snapshot.
+        if (started) return
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
         outboxStore = DurableOutboxStore(ctx.applicationContext)
@@ -688,7 +691,6 @@ object SyncManager {
             receivedContentIds.clear()
             receivedContentIds.addAll(SyncPrefs.loadReceivedContentMessageIds())
         }
-        if (started) return
         lifecycleGeneration++
         started = true
         watchJob = scope.launch { watch() }
