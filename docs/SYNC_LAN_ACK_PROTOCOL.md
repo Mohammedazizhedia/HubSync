@@ -30,15 +30,16 @@ The message ID is base64url-encoded without padding in the response so delimiter
 
 ### Receiver rules
 
-1. Decrypt and validate the existing payload as today.
+1. Read each incoming encrypted line with an 8,000,000-character cap before allocating the complete line; oversized input closes the connection.
+2. Decrypt and validate the existing payload as today.
 2. If the ID is already in the receiver's consumed-ID cache, respond ACK (idempotent replay).
-3. If the same ID is currently in flight, respond RETRY rather than ACK.
-4. For a valid text/image, wait for the existing durable repository result:
+4. If the same ID is currently in flight, respond RETRY rather than ACK.
+5. For a valid text/image, wait for the existing durable repository result:
    - `PERSISTED` -> ACK.
    - permanent invalid/rejected payload -> ACK (it has been intentionally consumed).
    - transient storage failure -> RETRY.
-5. Do not add an ID to the consumed cache before the durable/intentional-consume decision.
-6. If writing the response fails because a legacy sender already closed, keep the completed receive result; response I/O failure must not roll back a persisted item.
+6. Do not add an ID to the consumed cache before the durable/intentional-consume decision.
+7. If writing the response fails because a legacy sender already closed, keep the completed receive result; response I/O failure must not roll back a persisted item.
 
 ### Sender rules
 
