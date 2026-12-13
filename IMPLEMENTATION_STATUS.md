@@ -253,3 +253,14 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Replaced unbounded `readBytes()` in durable outbox payload loading with a streaming reader capped by the validated journal-declared length and the global 32 MiB queue payload limit.
 - Reject truncated and oversized payload files before returning a payload to a transport; memory use cannot grow beyond the configured payload ceiling.
 - Added a JVM regression test for exact-length acceptance, short/long file rejection, and invalid expected lengths. Test authored but not executed; Gradle/CI/device validation remains pending.
+
+
+## Roadmap and CI blocker checkpoint — 2026-12-13
+
+- Added `ROADMAP.md` with closed phases P0–P5, explicit exit gates, and non-negotiable data-safety/privacy rules. Functional completion is the objective; commits alone do not close phases.
+- Latest inspected branch head before roadmap commit: `91d2f4ebbb5fa08c4411a4aba943014b33e4ae95`. The roadmap is now committed on this PR branch.
+- Latest observed Actions run `49153228944`, job `151204680506`: completed as failure at runner allocation with `runner_id=0`, empty `runner_name`, `steps=[]`, and no logs. Workflow YAML has a normal `runs-on: ubuntu-latest` job; the run did not reach checkout, JDK, SDK, Gradle, compilation, or tests.
+- This proves a pre-step runner allocation failure, but does not identify whether the account/repository cause is Actions usage/billing, hosted-runner availability, or a policy/configuration issue. Those account-side settings are not exposed by the repository file/API access used here. Do not change application code or keep retrying CI as a supposed fix.
+- Required next action for the repository owner: inspect Actions usage/billing and hosted-runner availability/policy for this repository/account; if not explained there, contact GitHub Support with run `49153228944` and job `151204680506`.
+- Validation remains blocked: no successful Gradle build, JVM tests, instrumentation tests, APK artifact, or device verification is claimed.
+- Release-critical privacy gaps remain open: History JSON and image files are plaintext at rest, and biometric/PIN app lock is not implemented. HUBSYNC2 is not wired to UI or transport and remains disabled. See `ROADMAP.md` P0–P5 for acceptance gates.
