@@ -538,6 +538,9 @@ object SyncManager {
         // Load/reconcile the durable queue before any transport can send new messages.
         try {
             outboxStore?.load()
+            if (outboxStore?.resetInFlight() == false) {
+                DiagLog.d("sync", "could not reset unconfirmed outbox attempts")
+            }
         } catch (e: Exception) {
             DiagLog.d("sync", "outbox recovery failed: ${e.javaClass.simpleName}")
         }
@@ -597,7 +600,49 @@ object SyncManager {
 
     private fun startTransports() {
         if (SyncPrefs.lan) startLan()
-        if (SyncPrefs.relay) startRelay()
+        if (SyncPrefs.relay) {
+            startRelay()
+            drainOutboxRelay()
+        }
+    }
+
+    /** Re-publish persisted envelopes with their original message IDs after process restart. */
+    private fun drainOutboxRelay() {
+        val store = outboxStore ?: return
+        val records = try { store.pending() } catch (e: Exception) {
+            DiagLog.d("sync", "outbox relay recovery unavailable: ${e.javaClass.simpleName}")
+            return
+        }
+        for (record in records) {
+            if (!started || !active()) return
+            val bytes = store.readPayload(record.messageId) ?: continue
+            val line = try { String(bytes, Charsets.UTF_8) } catch (_: Exception) { continue }
+            if (record.state == OutboxState.PENDING) {
+                if (!store.transition(record.messageId, OutboxState.IN_FLIGHT)) continue
+            }
+            sendRelay(line, record.messageId)
+        }
+    }
+
+    /** Send durable pending envelopes to a newly discovered LAN peer. */
+    private fun drainOutboxLan() {
+        val store = outboxStore ?: return
+        val records = try { store.pending() } catch (e: Exception) {
+            DiagLog.d("sync", "outbox LAN recovery unavailable: ${e.javaClass.simpleName}")
+            return
+        }
+        for (record in records) {
+            if (!started || !active() || peers.isEmpty()) return
+            val bytes = store.readPayload(record.messageId) ?: continue
+            val line = try { String(bytes, Charsets.UTF_8) } catch (_: Exception) { continue }
+            if (record.state == OutboxState.PENDING) {
+                if (!store.transition(record.messageId, OutboxState.IN_FLIGHT)) continue
+            }
+            sendLan(line, record.messageId) {
+                try { store.transition(record.messageId, OutboxState.DELIVERED) }
+                catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
+            }
+        }
     }
 
     private fun stopTransports() {
@@ -1086,6 +1131,9 @@ object SyncManager {
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
                             DiagLog.d("sync", "peer found ${s.serviceName}")
+                            // Reconcile sends that were queued before any LAN peer was available.
+                            try { outboxStore?.resetInFlight() } catch (_: Exception) { }
+                            drainOutboxLan()
                             refresh()
                         }
                     }
