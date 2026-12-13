@@ -1,3 +1,13 @@
+## HUBSYNC2 persistent replay protection (2026-12-13)
+
+- Added an Android-Keystore HMAC-SHA-256 authenticated replay journal stored through `AtomicFile` under `noBackupFilesDir`; it stores a bounded rolling window of 256 session IDs.
+- The registry restores the journal at construction and persists each invitation/session ID before accepting it for either initiator or responder. Replayed IDs are rejected after process restart.
+- Missing/corrupt/unverifiable journal data, unavailable Keystore keys, thrown journal errors, and failed writes fail closed: that registry instance will not register new sessions.
+- Added a production coordinator constructor that creates the registry with `AndroidPairingSessionReplayJournal` and uses `TrustedDeviceStore.approvePeer`.
+- Added JVM regression cases for restart replay rejection and journal read/write failures. These tests are authored but have not been executed.
+- Scope/limits: the journal is a rolling 256-ID window, not permanent global replay memory. Pending handshake state is still intentionally discarded at process death, so users must restart a fresh pairing after restart. The new production constructor is not yet called by a pairing UI/runtime entry point; HUBSYNC2 remains inactive and HUBSYNC1 unchanged.
+- Validation: source-level review only. No successful Gradle compile, JVM test run, Android instrumentation test, or two-device validation is confirmed.
+
 ### HUBSYNC2 enrollment safety tightening (2026-12-13)
 
 - Added a production constructor that accepts `TrustedDeviceStore` directly and routes enrollment through its authenticated `approvePeer` method.
