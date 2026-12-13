@@ -260,6 +260,17 @@ fun SyncContent() {
     }
 
     if (!paired) {
+        if (SyncPrefs.hasLegacySecretPendingMigration()) {
+            Text(
+                t(
+                    "يوجد سر ربط قديم محفوظ بصيغة غير مشفّرة. أوقفنا استخدامه مؤقتًا حتى ينجح نقله إلى Android Keystore. لا تحذف بيانات التطبيق؛ أعد المحاولة بعد فتح قفل الجهاز.",
+                    "A legacy pairing secret is still stored without encryption. Its use is paused until migration to Android Keystore succeeds. Do not clear app data; retry after unlocking the device."
+                ),
+                color = p.danger,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
         Btn(
             t(
                 "إنشاء ربط جديد (على الجهاز الأول)",
