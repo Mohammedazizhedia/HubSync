@@ -1,3 +1,9 @@
+## 2026-12-13 — Add pure outbound outbox policy model
+- Added an Android-free `OutboxRecord`/state model with validation for opaque message IDs, safe payload filenames, payload sizes, and creation timestamps.
+- Added deterministic FIFO ordering, active queue accounting, duplicate-ID rejection, and initial limits of 100 active records / 32 MiB total payload bytes; capacity checks reject rather than evict unconfirmed records.
+- Added guarded state transitions for pending, in-flight, relay-published, delivered, blocked, and explicitly discarded records, with JVM unit tests for limits, validation, ordering, and transitions.
+- This is stage 1 only: no file-backed payload store, crash-recovery journal, dispatch integration, Relay receipt, or runtime test result is claimed.
+
 ## 2026-12-13 — Specify durable outbox and Relay recipient receipts
 - Added `docs/SYNC_RELIABILITY_OUTBOX.md` defining enqueue-before-send, file-backed payload storage, bounded queue/backpressure, restart recovery, LAN ACK semantics, and a separately authenticated Relay receipt protocol.
 - Explicitly distinguishes Relay HTTP publish acceptance from recipient delivery; no outbox or receipt implementation is claimed in this documentation-only batch.
