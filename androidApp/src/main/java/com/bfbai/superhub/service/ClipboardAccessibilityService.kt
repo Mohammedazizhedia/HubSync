@@ -522,30 +522,57 @@ class ClipboardAccessibilityService : AccessibilityService() {
     }
 
     // بتحفظ الصورة. onFinished(true) معناها فشلت القراءة
+    // Save the image and wait for the history snapshot to become durable before
+    // releasing the serialized capture queue.
     private fun acceptImage(uri: Uri, pkg: String?, req: CaptureReq, onFinished: (Boolean) -> Unit) {
         val name = nameOf(pkg)
         DiagLog.d("svc", "image in clipboard, saving (from $name)")
         Thread {
             val path = ImageStore.saveFromUri(this, uri)
             val h = if (path != null) ImageStore.hashOf(path) else null
+            var insertResult: HistoryRepository.ImageInsertResult? = null
+            if (path != null && !(req.passive && HistoryRepository.isDismissedImage(h))) {
+                insertResult = kotlinx.coroutines.runBlocking {
+                    var result: HistoryRepository.ImageInsertResult =
+                        HistoryRepository.ImageInsertResult.Rejected
+                    repeat(3) { attempt ->
+                        result = HistoryRepository.addImageAndAwait(path, name, pkg)
+                        if (result != HistoryRepository.ImageInsertResult.RetryRetained) {
+                            return@runBlocking result
+                        }
+                        if (attempt < 2) kotlinx.coroutines.delay(300L * (attempt + 1))
+                    }
+                    result
+                }
+            }
+
             val posted = handler.post {
                 var failed = false
                 try {
-                    val p = path
                     when {
-                        p == null -> {
+                        path == null -> {
                             failed = true
                             dbg(tr("مقدرتش أقرا الصورة", "Could not read the image") + ": " + (ImageStore.lastError ?: "-"))
                         }
                         req.passive && HistoryRepository.isDismissedImage(h) -> {
-                            ImageStore.delete(p)
+                            ImageStore.delete(path)
                             dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
                         }
-                        else -> {
+                        insertResult == HistoryRepository.ImageInsertResult.Persisted -> {
                             if (h != null) HistoryRepository.forgetDismissedImage(h)
-                            HistoryRepository.addImage(p, name, pkg)
                             shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
                             dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
+                        }
+                        insertResult == HistoryRepository.ImageInsertResult.RetryRetained -> {
+                            // The repository owns the in-memory item and file, but durable
+                            // persistence could not be confirmed after bounded retries.
+                            failed = true
+                            dbg(tr("الصورة اتضافت مؤقتًا والحفظ الدائم محتاج إعادة محاولة", "Image added temporarily; durable save needs retry"))
+                        }
+                        else -> {
+                            failed = true
+                            ImageStore.delete(path)
+                            dbg(tr("فشل حفظ الصورة في السجل", "Could not commit image to history"))
                         }
                     }
                 } catch (e: Exception) {
@@ -556,7 +583,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     onFinished(failed)
                 }
             }
-            if (!posted) onFinished(true)
+            if (!posted) {
+                // The main looper is no longer accepting callbacks. Do not report a
+                // successful capture when the history hand-off could not be completed.
+                onFinished(true)
+            }
         }.start()
     }
 
