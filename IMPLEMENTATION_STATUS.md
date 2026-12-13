@@ -264,3 +264,5 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Required next action for the repository owner: inspect Actions usage/billing and hosted-runner availability/policy for this repository/account; if not explained there, contact GitHub Support with run `49153228944` and job `151204680506`.
 - Validation remains blocked: no successful Gradle build, JVM tests, instrumentation tests, APK artifact, or device verification is claimed.
 - Release-critical privacy gaps remain open: History JSON and image files are plaintext at rest, and biometric/PIN app lock is not implemented. HUBSYNC2 is not wired to UI or transport and remains disabled. See `ROADMAP.md` P0–P5 for acceptance gates.
+
+- After the roadmap/status commits, GitHub automatically started run `49153944587` (run #358) for the new head. It reproduced the same failure: job `151206984717`, `runner_id=0`, empty runner name, and zero steps. This confirms the blocker persists on the updated branch; it still does not identify the account-side root cause.
