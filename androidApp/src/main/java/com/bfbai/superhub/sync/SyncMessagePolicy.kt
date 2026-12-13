@@ -18,22 +18,21 @@ internal sealed class BoundedLineResult {
  */
 internal fun readBoundedLine(reader: Reader, maxChars: Int): BoundedLineResult {
     require(maxChars > 0)
-    val line = StringBuilder(minOf(maxChars, 8_192))
+    val line = StringBuilder(minOf(maxChars + 1, 8_192))
     var oversized = false
     while (true) {
         val next = reader.read()
-        if (next < 0) {
+        if (next < 0 || next == 10) {
             if (oversized) return BoundedLineResult.Oversized
-            if (line.isEmpty()) return BoundedLineResult.EndOfInput
-            return BoundedLineResult.Line(line.toString().removeSuffix(13.toChar().toString()))
-        }
-        if (next == 10) {
-            if (oversized) return BoundedLineResult.Oversized
-            return BoundedLineResult.Line(line.toString().removeSuffix(13.toChar().toString()))
+            val value = line.toString().removeSuffix(13.toChar().toString())
+            if (value.length > maxChars) return BoundedLineResult.Oversized
+            if (next < 0 && value.isEmpty()) return BoundedLineResult.EndOfInput
+            return BoundedLineResult.Line(value)
         }
         if (!oversized) {
             line.append(next.toChar())
-            if (line.length > maxChars) {
+            // Permit one trailing CR because BufferedReader-style CRLF is a terminator.
+            if (line.length > maxChars && line.last() != 13.toChar()) {
                 oversized = true
                 line.setLength(0)
             }
