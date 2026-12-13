@@ -268,20 +268,22 @@ internal object PairingHandshakeProtocol {
     private fun isValidSession(value: String): Boolean =
         value.length in 16..64 && value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }
 
-    private fun encode(type: Int, write: (DataOutputStream) -> Unit): String? = try {
-        val bytes = ByteArrayOutputStream().use { buffer ->
-            DataOutputStream(buffer).use { out ->
-                out.write(MAGIC)
-                out.writeByte(VERSION)
-                out.writeByte(type)
-                write(out)
+    private fun encode(type: Int, write: (DataOutputStream) -> Unit): String? {
+        return try {
+            val bytes = ByteArrayOutputStream().use { buffer ->
+                DataOutputStream(buffer).use { out ->
+                    out.write(MAGIC)
+                    out.writeByte(VERSION)
+                    out.writeByte(type)
+                    write(out)
+                }
+                buffer.toByteArray()
             }
-            buffer.toByteArray()
+            if (bytes.size > MAX_CODE_CHARS) null
+            else PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        } catch (_: Exception) {
+            null
         }
-        if (bytes.size > MAX_CODE_CHARS) return null
-        PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-    } catch (_: Exception) {
-        null
     }
 
     private fun <T> decode(code: String, expectedType: Int, read: (DataInputStream) -> T): T? {
