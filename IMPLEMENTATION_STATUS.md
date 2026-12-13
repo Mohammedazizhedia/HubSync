@@ -1,3 +1,8 @@
+## 2026-12-13 — History screen usability pass
+- Tightened the History screen's horizontal gutters, card padding, search field height, and list spacing to expose more saved content on phone and tablet displays without changing item ordering or actions.
+- Added a live visible-results/total-items indicator beneath the existing quick filters; search, six filter modes, pinning, copy/share, delete, and clear-history behavior remain on their existing code paths.
+- Validation: source-level patch review only. Gradle compilation, automated tests, and device rendering have not been run; the known GitHub Actions runner-allocation failure remains unresolved.
+
 ## Replay registry state semantics correction (2026-12-13)
 
 - Corrected the distinction between an ID recorded durably as "seen" and an in-memory session that has actually been completed, cancelled, or expired.
