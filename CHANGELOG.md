@@ -365,3 +365,8 @@
 - Tightened grouped-card spacing and compact nested-item padding to expose more useful content within the same shelf viewport; group actions and expand/collapse behavior remain unchanged.
 - Kept the clipboard capture queue occupied while an image is being persisted asynchronously. This prevents a later clipboard item from being committed to history ahead of an earlier image capture.
 - Source-level checks confirm both changes are present. Gradle compilation, automated tests, and device verification remain pending; no successful build is claimed.
+
+## 2026-12-13 — Clipboard image save timeout ownership
+
+- Cancel the overlay response safety timeout once an image result has been received and asynchronous persistence owns the capture queue. This prevents a slow image save from losing FIFO ownership to the timeout.
+- Source reviewed; build and runtime verification remain pending while GitHub Actions cannot assign a hosted runner.
