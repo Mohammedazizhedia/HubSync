@@ -1001,29 +1001,29 @@ object SyncManager {
             val writer = BufferedWriter(OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8))
             BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8)).use { r ->
                 while (started && generation == lifecycleGeneration && active()) {
-                    val l = r.readLine() ?: break
+                    // Bound the incoming line while reading; readLine() could allocate
+                    // without limit before the old post-read length check was reached.
+                    val l = readBoundedLanLine(r, 8_000_000) ?: break
                     if (!started || generation != lifecycleGeneration || !active()) break
-                    if (l.length < 8_000_000) {
-                        var receivedId: String? = null
-                        val outcome = handleLine(l, true) { receivedId = it }
-                        val id = receivedId
-                        if (id != null && started && generation == lifecycleGeneration && active()) {
-                            val responseType = if (outcome == SyncReceiveOutcome.CONSUMED) {
-                                LanResponseType.ACK
-                            } else {
-                                LanResponseType.RETRY
-                            }
-                            val response = SyncMessagePolicy.encodeLanResponse(responseType, id)
-                            if (response != null) {
-                                // The receive result is already committed; response I/O failure
-                                // must not undo it (legacy senders may close immediately).
-                                try {
-                                    writer.write(response)
-                                    writer.newLine()
-                                    writer.flush()
-                                } catch (_: Exception) {
-                                    break
-                                }
+                    var receivedId: String? = null
+                    val outcome = handleLine(l, true) { receivedId = it }
+                    val id = receivedId
+                    if (id != null && started && generation == lifecycleGeneration && active()) {
+                        val responseType = if (outcome == SyncReceiveOutcome.CONSUMED) {
+                            LanResponseType.ACK
+                        } else {
+                            LanResponseType.RETRY
+                        }
+                        val response = SyncMessagePolicy.encodeLanResponse(responseType, id)
+                        if (response != null) {
+                            // The receive result is already committed; response I/O failure
+                            // must not undo it (legacy senders may close immediately).
+                            try {
+                                writer.write(response)
+                                writer.newLine()
+                                writer.flush()
+                            } catch (_: Exception) {
+                                break
                             }
                         }
                     }
@@ -1101,6 +1101,18 @@ object SyncManager {
             }
             transportJobs.add(job)
             job.invokeOnCompletion { transportJobs.remove(job) }
+        }
+    }
+
+    /** Read a bounded UTF-8 protocol line without allowing an untrusted peer to grow memory indefinitely. */
+    private fun readBoundedLanLine(reader: BufferedReader, maxChars: Int): String? {
+        val line = StringBuilder()
+        while (true) {
+            val value = reader.read()
+            if (value < 0) return if (line.isEmpty()) null else line.toString().removeSuffix("\\r")
+            if (value == '\\n'.code) return line.toString().removeSuffix("\\r")
+            if (line.length >= maxChars) throw IOException("LAN line exceeds limit")
+            line.append(value.toChar())
         }
     }
 
