@@ -1,3 +1,10 @@
+## Outbox recovery retry safety and bounded journal parsing (2026-12-13)
+
+- Recovery now builds and repairs a local snapshot, persists any BLOCKED repair, and only then replaces the in-memory record list. A failed recovery-journal write can be retried on the same store instance without appending duplicate records.
+- Journal reads are capped at 512 KiB before JSON parsing, preventing an oversized/corrupt metadata file from causing unbounded allocation during recovery.
+- Added a JVM regression test for bounded journal reads. Recovery retry staging received source-level verification; no Android store fault-injection test was run.
+- Validation: source-level only; JVM tests authored but not executed. Gradle/CI/device verification pending.
+
 ## Outbox payload length corruption handling (2026-12-13)
 
 - `readPayload` now distinguishes a completed bounded read whose byte count disagrees with the journal from transient file I/O exceptions. A length mismatch durably transitions the record to `BLOCKED`, preserving the payload file and journal reference for diagnosis instead of leaving it retryable forever or treating it as delivered.
