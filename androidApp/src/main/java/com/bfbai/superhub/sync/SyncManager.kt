@@ -606,7 +606,9 @@ object SyncManager {
                                 if (remoteTexts.size > 200) remoteTexts.clear()
                             }
                             DiagLog.d("sync", "received text ${text.length} chars")
-                            if (SyncPrefs.setClipboard) main.post { setClip(text) }
+                            if (SyncPrefs.setClipboard && active()) {
+                                main.post { if (active()) setClip(text) }
+                            }
                         }
                     }
                 }
