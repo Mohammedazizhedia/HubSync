@@ -37,6 +37,31 @@ class SyncMessagePolicyTest {
         assertEquals(null, SyncMessagePolicy.encodeLanResponse(LanResponseType.RETRY, ""))
     }
 
+
+    @Test
+    fun lanResponseFramesRoundTripUtf8MessageIds() {
+        val id = "جهاز-ألف:١٢٣٤٥٦:معرّف"
+        val encoded = SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, id)
+        assertTrue(encoded != null)
+        assertEquals(LanResponseFrame(LanResponseType.ACK, id), SyncMessagePolicy.decodeLanResponse(encoded!!))
+    }
+
+    @Test
+    fun lanResponseFramesRejectMessageIdsOver512Utf8Bytes() {
+        val tooLong = "x".repeat(513)
+        assertEquals(null, SyncMessagePolicy.encodeLanResponse(LanResponseType.ACK, tooLong))
+
+        val encoded = java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(ByteArray(513) { 0x61 })
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSACK1:$encoded"))
+    }
+
+    @Test
+    fun lanResponseFramesRejectNonCanonicalBase64Url() {
+        // "YR" can decode to the same byte as canonical "YQ" with non-zero unused bits.
+        assertEquals(null, SyncMessagePolicy.decodeLanResponse("HSACK1:YR"))
+    }
+
     @Test
     fun lanResponseFrameMustMatchTheExpectedMessageId() {
         val expectedId = "device-a:123456:nonce-1"
