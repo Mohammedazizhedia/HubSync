@@ -641,3 +641,10 @@
 - Added the main Settings entry point and non-exported NotesActivity registration.
 - Added four JVM policy/serialization tests. Build, tests, CI, and device validation are pending.
 - Direct HubSync-to-HubSync note transport remains deferred; notes are not routed through clipboard sync or History.
+
+## 2026-12-14 — Explicit HubSync personal-note sharing
+
+- Added a versioned, bounded note-transfer payload and an explicit per-note share action to paired HubSync devices.
+- Added a dedicated receive route into standalone local notes, with new local note identity and no clipboard/history/group-note insertion.
+- Reused encrypted transport, durable outbox, and delivery acknowledgements; automatic note sync remains disabled.
+- Added transfer payload validation tests. Exact-head CI and physical two-device validation pending.
