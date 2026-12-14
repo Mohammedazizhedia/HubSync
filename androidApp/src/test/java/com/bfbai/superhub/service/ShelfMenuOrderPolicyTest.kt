@@ -33,8 +33,8 @@ class ShelfClosedGeometryPolicyTest {
     @Test
     fun edgeDockedShelfKeepsNarrowGripDimensions() {
         assertEquals(
-            24f to 150f,
-            ShelfClosedGeometryPolicy.size(false, false, true, 78f, 24f, 150f)
+            38f to 82f,
+            ShelfClosedGeometryPolicy.size(false, false, true, 78f, 38f, 82f)
         )
     }
 
@@ -42,23 +42,23 @@ class ShelfClosedGeometryPolicyTest {
     fun freePositionClosedShelfBecomesSquareWithoutChangingPosition() {
         assertEquals(
             78f to 78f,
-            ShelfClosedGeometryPolicy.size(false, true, true, 78f, 24f, 150f)
+            ShelfClosedGeometryPolicy.size(false, true, true, 78f, 38f, 82f)
         )
     }
 
     @Test
     fun disabledSquareOptionKeepsLegacyGripDimensions() {
         assertEquals(
-            24f to 150f,
-            ShelfClosedGeometryPolicy.size(false, true, false, 78f, 24f, 150f)
+            38f to 82f,
+            ShelfClosedGeometryPolicy.size(false, true, false, 78f, 38f, 82f)
         )
     }
 
     @Test
     fun hiddenShelfRetainsNarrowTouchSliver() {
         assertEquals(
-            12f to 150f,
-            ShelfClosedGeometryPolicy.size(true, true, true, 78f, 24f, 150f)
+            12f to 82f,
+            ShelfClosedGeometryPolicy.size(true, true, true, 78f, 38f, 82f)
         )
     }
 }
