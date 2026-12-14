@@ -46,3 +46,12 @@ Scope: HubSync Android app
 ## Out of scope for this first delivery
 - Direct HubSync device-to-device note transport, cloud sync, collaboration, attachments, handwriting, reminders, folders/tags, rich-text formatting, and cross-device restore.
 - Changes to existing group notes.
+
+
+## Amendment — explicit HubSync device sharing (2026-12-14)
+
+- External Android Sharesheet sharing remains supported.
+- A user may explicitly share an individual note to paired HubSync devices. The sender uses a dedicated versioned and bounded `note` envelope inside the existing encrypted AES-GCM transport; this is not automatic note sync.
+- The receiver stores the payload through `PersonalNotesRepository` as a new local note ID. It never inserts the payload into `HistoryRepository`, the Android clipboard, or group notes.
+- Existing durable outbox, LAN ACK, Relay receipt, and consumed-message deduplication provide transport handling.
+- Automatic background note sync, cloud sync, and cross-device restore remain out of scope.
