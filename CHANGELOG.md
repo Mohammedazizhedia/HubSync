@@ -605,3 +605,15 @@
 - Fix overflow-menu/list dismissal behavior with regression coverage.
 - Audit History search while preserving existing filters and actions.
 - Review notes-related History interactions without changing persisted data semantics.
+
+
+## 2026-12-14 — Batch C menu dismissal and History audit
+
+- Fixed the custom shelf menu's outside-tap dismissal path without intercepting menu-row actions; diagnostic-layer handling remains separate.
+- Added a pure dismissal policy and three JVM regression tests.
+- Exact-head CI run `49251103514` on `4203b18ffd56222e887d3ef72d6b6e71a11e37fe` passed Debug, persistent-signed Release, Unit Tests, APK naming, and both artifact uploads.
+- Debug artifact `16733472307` (`HubSync-v1.0.4-build331-debug`), SHA-256 `6accf399c4dcb948e4c879af8a7347977b3eee8f73f50b12e21dd7c3ac357b44`.
+- Release artifact `16732494471` (`HubSync-v1.0.4-build331-release`), SHA-256 `f4c9f2cb252998c527167ef07e8b24ce451278eeb0eeb3798048e3c2b1d616c4`.
+- Audited History search: it matches text, source, and group name; All plus six category filters remain unchanged. Shared sender names are displayed but not searchable; adding sender-name matching with regression tests is the next task.
+- Confirmed the History model/repository/UI currently have no note field or note workflow. The separate shelf Note requirement remains open; no History persistence semantics were altered.
+- Physical-device menu interaction remains deferred.
