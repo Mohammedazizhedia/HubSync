@@ -633,3 +633,11 @@
 - Recorded the new independent **ملاحظاتي / My Notes** feature: dedicated note list/editor, create/view/edit/save, search, timestamps, and recoverable delete.
 - Kept existing group notes unchanged and explicitly isolated standalone notes from clipboard history and device sync.
 - This entry records scope only; implementation and validation have not yet occurred.
+
+## 2026-12-14 — Standalone Notes implementation checkpoint
+
+- Added isolated personal-note storage with stable IDs, title/body, and created/modified timestamps, using a dedicated AtomicFile JSON file in app-private storage.
+- Added a standalone Notes list/editor, search, delete confirmation with immediate Undo, and explicit single/all-note Android Sharesheet export.
+- Added the main Settings entry point and non-exported NotesActivity registration.
+- Added four JVM policy/serialization tests. Build, tests, CI, and device validation are pending.
+- Direct HubSync-to-HubSync note transport remains deferred; notes are not routed through clipboard sync or History.
