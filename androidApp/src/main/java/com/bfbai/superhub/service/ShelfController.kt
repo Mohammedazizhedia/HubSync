@@ -45,6 +45,7 @@ import android.widget.Toast
 import com.bfbai.superhub.ui.GroupNameActivity
 import com.bfbai.superhub.ui.HistoryActivity
 import com.bfbai.superhub.ui.PairingActivity
+import com.bfbai.superhub.ui.NotesActivity
 import com.bfbai.superhub.ui.SettingsActivity
 import com.bfbai.superhub.utils.Detection
 import com.bfbai.superhub.utils.DiagLog
@@ -1959,14 +1960,18 @@ class ShelfController(
         showMenuPanel(
             tr("HubSync · القائمة", "HubSync · Menu"),
             listOf(
+                ShelfMenuEntry("✎  " + tr("ملاحظاتي", "My Notes"), { openScreen(NotesActivity::class.java) }),
                 ShelfMenuEntry("⌕  " + tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
                 ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
                 ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
-                ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry("ⓘ  " + tr("حالة التطبيق والتشخيص", "App status & diagnostics"), { showDiag() }),
+                ShelfMenuEntry(tr("إدارة المحتوى", "CONTENT MANAGEMENT"), section = true),
                 ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
-                ShelfMenuEntry("×  " + tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) }),
-                ShelfMenuEntry("⚙  " + tr("الإعدادات", "Settings"), { openScreen(SettingsActivity::class.java) })
+                ShelfMenuEntry(tr("الخصوصية والأمان", "PRIVACY & SECURITY"), section = true),
+                ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
+                ShelfMenuEntry(tr("الحالة", "STATUS"), section = true),
+                ShelfMenuEntry("ⓘ  " + tr("حالة التطبيق والتشخيص", "App status & diagnostics"), { showDiag() }),
+                ShelfMenuEntry("⚙  " + tr("الإعدادات", "Settings"), { openScreen(SettingsActivity::class.java) }),
+                ShelfMenuEntry("×  " + tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) })
             )
         )
     }
