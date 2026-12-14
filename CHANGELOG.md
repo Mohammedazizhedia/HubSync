@@ -696,3 +696,9 @@
 
 - Exact-head CI run 49368100804 passed Debug, signed Release, Unit Tests, Android resource XML validation, artifact naming, and uploads at 008d8617bf8937ebcedb8ad157ca278b6a7a6461. Device acceptance remains pending.
 
+
+
+## Unreleased — 2026-12-14
+
+- Hardened Floating Shelf menu drag reordering by centralizing the move policy and adding regression tests for direction, boundaries, unknown IDs, and hidden-action retention.
+- Validation: GitHub Actions run 49391037236 was cancelled while newer commits were pushed; a fresh run is required on the settled branch head. Physical drag interaction and restart persistence remain unverified on device.
