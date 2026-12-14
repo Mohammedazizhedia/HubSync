@@ -597,3 +597,11 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Release artifact `16797248026` (SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`).
 - The run predates later source commits `a17193e`, `63143e6`, and `c31058c`; it is not exact-latest-head verification. Re-run the workflow after those changes.
 
+### Exact-current-head CI — PASSED
+
+- Workflow `49368100804` (run 539) passed at `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
+- Debug build, signed Release build, Unit Tests, Android resource XML validation, artifact naming, and artifact uploads all passed.
+- Release artifact `16798804237`, SHA-256 `d4f02a044d6dadcb300d8ea7555f3a1c43ece23481ce7d7efe9e2428773c85ac`.
+- Debug artifact `16796409185`, SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
+- Remaining acceptance: visual and interaction validation on actual phone/tablet. No device test is claimed.
+
