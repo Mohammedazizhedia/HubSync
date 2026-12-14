@@ -49,7 +49,7 @@ Implemented in source:
 - Commit `573bbd3306054534f2ef676162581836a268ef42` centralizes reordering in `ShelfMenuOrderPolicy.move(order, id, delta)`; SettingsActivity now uses this pure policy for long-press drag movement.
 - Added tests for upward/downward movement, boundary clamping, unknown IDs, and retaining all actions (including hidden actions).
 - Updated `docs/SHELF_REDESIGN_SPEC.md`, `IMPLEMENTATION_STATUS.md`, and `ROADMAP.md` with the exact scope and acceptance gates.
-- GitHub Actions run `49391037236` (run 548) was created for the new source/test commit and was pending at the last check; no test/build success is claimed for this change yet.
+- GitHub Actions run `49391216738` (run 551) is now queued/pending for settled PR head `56a1dee20ca68d1fe45e8e3bd11a2dfd40beda87`; no test/build success is claimed for this change yet. Earlier run `49391037236` was cancelled during concurrent branch updates.
 
 ## Next bounded action
 
