@@ -688,3 +688,5 @@
 
 - CI note: run 49366202539 was cancelled before runner assignment on an earlier checkpoint; no build/test result or artifact was produced.
 
+- Compact the default edge-docked shelf grip to 38 × 82 dp; migrate only untouched legacy defaults and preserve custom sizing/position.
+
