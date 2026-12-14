@@ -56,3 +56,11 @@
 - Release artifact `16797248026`, SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`.
 - This run predates source refinements `a17193e`, `63143e6`, and `c31058c`; the exact latest head still needs its own run.
 
+## Exact-head CI verification — 2026-12-14
+
+- Workflow run `49368100804` (run 539) passed at exact branch HEAD `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
+- Completed successfully: Android SDK setup, resource XML validation, Debug APK, persistent-signed Release APK, Unit Tests, artifact naming, and both uploads.
+- Release artifact ID `16798804237`; SHA-256 `d4f02a044d6dadcb300d8ea7555f3a1c43ece23481ce7d7efe9e2428773c85ac`.
+- Debug artifact ID `16796409185`; SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
+- This verifies the exact source head in CI. Physical-device UX acceptance remains open; PR stays Draft/unmerged pending device checks.
+
