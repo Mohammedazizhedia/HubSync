@@ -511,3 +511,16 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - A fresh CI run on the corrected exact head has not yet been observed. Do not mark this batch green until that run passes.
 
 - [ ] Fresh exact-head CI after missing-import correction.
+
+
+### Notes visual polish + Floating Shelf 3D cards — 2026-12-14
+- [x] Split note editor into elevated title, formatting-toolbar, and body cards with restrained rounded corners.
+- [x] Render saved notes as elevated rounded cards with subtle outline.
+- [x] Add lightweight formatting actions: bold, italic, underline, bullets, and text colors.
+- [x] Add persistent shelf 3D controls: enable/disable, elevation depth, and corner-rounding adjustment.
+- [x] Apply 3D treatment to closed shelf tile, quick-note card, item/image cards, and group cards.
+- [ ] Finish exact-head source/import/API audit; resolve any compile or formatting defects before building.
+- [ ] Run Debug, signed Release, and JVM Unit Tests on the settled exact source head; inspect test output and artifacts.
+- [ ] Verify phone/tablet visual balance, touch targets, theme contrast, text formatting round-trip, and settings persistence.
+- **Exit gate:** exact-head CI green plus physical-device acceptance; PR remains Draft/unmerged until then.
+- **Important:** CI run 557 at `f48e323` predates this feature and is not validation for the current source.
