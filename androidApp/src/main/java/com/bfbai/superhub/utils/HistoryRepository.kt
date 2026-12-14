@@ -70,6 +70,9 @@ object HistoryRepository {
 
     // عناصر وصلت من جهاز تاني (ما بتتبعتش تاني)
     private val remoteKeys: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())
+    // Opaque SHA-256 deletion identities; values never contain clipboard text or image paths.
+    private val deletionTombstones: MutableSet<String> =
+        java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     // آخر 64 نص و64 صورة المستخدم مسحهم: الالتقاط السلبي بيتجاهلهم
     private val dismissedTexts = ArrayDeque<String>()
@@ -167,9 +170,18 @@ object HistoryRepository {
         val days = PrivacyPolicy.autoWipeDays()
         val cutoff = if (days > 0) System.currentTimeMillis() - days * 86_400_000L else 0L
         scope.launch {
-            val all = manager.loadHistory()
+            val stored = manager.loadSnapshot()
+            synchronized(deletionTombstones) {
+                deletionTombstones.clear()
+                deletionTombstones.addAll(stored.tombstones)
+            }
+            val deleted = stored.items.filter(::isTombstoned)
+            for (item in deleted) item.imagePath?.let(ImageStore::delete)
+            val all = stored.items.asSequence()
+                .filterNot(::isTombstoned)
                 .filterNot { isGarbage(it.text) }
                 .filter { it.imagePath == null || File(it.imagePath).exists() }
+                .toList()
 
             val kept = if (cutoff > 0L) {
                 val old = all.filter { !it.isPinned && it.timestamp < cutoff }
@@ -202,7 +214,8 @@ object HistoryRepository {
     private suspend fun persistCurrent(): Boolean {
         val manager = historyManager ?: return false
         return persistenceLock.withLock {
-            manager.saveHistory(_items.value)
+            val tombstones = synchronized(deletionTombstones) { deletionTombstones.toSet() }
+            manager.saveHistory(_items.value, tombstones)
         }
     }
 
@@ -216,6 +229,13 @@ object HistoryRepository {
         i.timestamp.toString() + "|" + (i.imagePath ?: i.text.hashCode().toString())
 
     fun isRemote(i: ShelfItem): Boolean = remoteKeys.contains(keyOf(i))
+
+    private fun isTombstoned(item: ShelfItem): Boolean =
+        synchronized(deletionTombstones) { HistoryTombstoneKey.of(item) in deletionTombstones }
+
+    /** Legacy rows have no capture-time privacy proof and must be reviewed explicitly. */
+    fun legacyBackfillCandidates(): List<ShelfItem> =
+        _items.value.filter { it.captureEligible == null && !isTombstoned(it) }
 
     private fun sameApp(a: ShelfItem, b: ShelfItem): Boolean {
         val pa = a.sourcePkg
@@ -281,7 +301,10 @@ object HistoryRepository {
     }
 
     /** Adds text and reports whether it passed repository validation. */
-    fun addIfAccepted(text: String, source: String, pkg: String? = null, remote: Boolean = false): Boolean {
+    fun addIfAccepted(
+        text: String, source: String, pkg: String? = null, remote: Boolean = false,
+        captureEligible: Boolean? = null
+    ): Boolean {
         val t = text.trim()
         if (t.isEmpty() || isGarbage(t)) return false
         _items.update { list ->
@@ -292,7 +315,8 @@ object HistoryRepository {
                 source = source,
                 timestamp = nextTs(),
                 isPinned = old?.isPinned ?: false,
-                sourcePkg = pkg
+                sourcePkg = pkg,
+                captureEligible = if (remote) false else captureEligible
             )
             if (remote) remoteKeys.add(keyOf(item))
             normalize(placeNew(rest, item))
@@ -300,15 +324,18 @@ object HistoryRepository {
         return true
     }
 
-    fun add(text: String, source: String, pkg: String? = null, remote: Boolean = false) {
-        addIfAccepted(text, source, pkg, remote)
+    fun add(
+        text: String, source: String, pkg: String? = null, remote: Boolean = false,
+        captureEligible: Boolean? = null
+    ) {
+        addIfAccepted(text, source, pkg, remote, captureEligible)
     }
 
     /** Wait for initial history hydration before accepting remote text, then acknowledge only durable writes. */
     suspend fun addRemoteTextAndAwait(text: String, source: String): TextInsertResult =
         withContext(Dispatchers.IO) {
             if (!_loaded.value) _loaded.first { it }
-            if (!addIfAccepted(text, source, null, true)) {
+            if (!addIfAccepted(text, source, null, true, false)) {
                 TextInsertResult.REJECTED
             } else if (persistCurrent()) {
                 TextInsertResult.PERSISTED
@@ -322,7 +349,8 @@ object HistoryRepository {
      * RetryRetained means the in-memory item owns the file, but durable save failed.
      */
     suspend fun addImageAndAwait(
-        path: String, source: String, pkg: String? = null, remote: Boolean = false
+        path: String, source: String, pkg: String? = null, remote: Boolean = false,
+        captureEligible: Boolean? = null
     ): ImageInsertResult = withContext(Dispatchers.IO) {
         if (historyManager == null) return@withContext ImageInsertResult.Rejected
         // Do not persist an image snapshot before startup history has been loaded;
@@ -349,7 +377,8 @@ object HistoryRepository {
                         timestamp = nextTs(),
                         groupId = null,
                         groupName = null,
-                        pastedAt = 0L
+                        pastedAt = 0L,
+                        captureEligible = if (remote) false else captureEligible ?: reusableExisting.captureEligible
                     )
                     if (remote) remoteKeys.add(keyOf(bumped))
                     normalize(placeNew(rest, bumped))
@@ -364,7 +393,8 @@ object HistoryRepository {
                         isPinned = existing?.isPinned ?: false,
                         imagePath = path,
                         imageHash = hash,
-                        sourcePkg = pkg
+                        sourcePkg = pkg,
+                        captureEligible = if (remote) false else captureEligible
                     )
                     if (remote) remoteKeys.add(keyOf(item))
                     normalize(placeNew(rest, item))
@@ -376,8 +406,11 @@ object HistoryRepository {
     }
 
     /** Backward-compatible fire-and-forget API for existing callers. */
-    fun addImage(path: String, source: String, pkg: String? = null, remote: Boolean = false) {
-        scope.launch { addImageAndAwait(path, source, pkg, remote) }
+    fun addImage(
+        path: String, source: String, pkg: String? = null, remote: Boolean = false,
+        captureEligible: Boolean? = null
+    ) {
+        scope.launch { addImageAndAwait(path, source, pkg, remote, captureEligible) }
     }
 
     fun togglePin(item: ShelfItem) {
@@ -410,9 +443,15 @@ object HistoryRepository {
             undoBuf = removed
             _undo.value = UndoInfo(undoId, removed.size)
         }
+        synchronized(deletionTombstones) {
+            removed.forEach { deletionTombstones.add(HistoryTombstoneKey.of(it)) }
+        }
         for (r in removed) {
             if (r.imagePath == null) rememberDismissed(r.text) else r.imageHash?.let { rememberDismissedImage(it) }
         }
+        // Persist the tombstone with the reduced item list; startup filters tombstoned rows
+        // even if a previous snapshot write was interrupted.
+        scope.launch { persistCurrent() }
         val imgs = removed.mapNotNull { it.imagePath }
         scope.launch {
             delay(20_000)
@@ -436,6 +475,9 @@ object HistoryRepository {
             if (back.isEmpty()) return
             undoBuf = emptyList()
             _undo.value = null
+            synchronized(deletionTombstones) {
+                back.forEach { deletionTombstones.remove(HistoryTombstoneKey.of(it)) }
+            }
             for (b in back) {
                 if (b.imagePath == null) forgetDismissed(b.text) else b.imageHash?.let { forgetDismissedImage(it) }
             }
@@ -444,6 +486,7 @@ object HistoryRepository {
                 val merged = list + back.filter { keyOf(it) !in have }
                 normalize(merged.sortedByDescending { it.timestamp })
             }
+            scope.launch { persistCurrent() }
         }
     }
 
