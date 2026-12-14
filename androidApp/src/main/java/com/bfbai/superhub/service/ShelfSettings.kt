@@ -263,6 +263,12 @@ object ShelfSettings {
         bump()
     }
 
+    fun quickNoteVisible(): Boolean = prefs?.getBoolean("shelf_quick_note_visible", true) ?: true
+    fun setQuickNoteVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_quick_note_visible", visible)?.apply()
+        bump()
+    }
+
     fun headerControlVisible(id: String): Boolean = when (id) {
         "settings" -> true // recovery route is intentionally never hideable
         "groups", "notes", "close" -> prefs?.getBoolean("shelf_header_$id", true) ?: true
@@ -280,6 +286,7 @@ object ShelfSettings {
         ed.remove("shelf_menu_order")
         ed.remove("shelf_menu_visible")
         ed.remove("shelf_menu_search_visible")
+        ed.remove("shelf_quick_note_visible")
         for (id in menuActionIds) ed.remove("shelf_menu_action_$id")
         for (id in listOf("groups", "notes", "close")) ed.remove("shelf_header_$id")
         ed.apply()
