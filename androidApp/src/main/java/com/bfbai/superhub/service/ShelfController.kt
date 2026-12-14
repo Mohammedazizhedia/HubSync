@@ -83,7 +83,9 @@ data class ShelfItem(
     // null = legacy/unprovenanced; true = capture passed source privacy checks; false = local-only.
     val captureEligible: Boolean? = null,
     val remoteDeviceId: String? = null,
-    val remoteDeviceName: String? = null
+    val remoteDeviceName: String? = null,
+    // Local-only note attached to the containing group; legacy records default to null.
+    val groupNote: String? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
@@ -2853,6 +2855,7 @@ class ShelfController(
             null
         }
         val title = explicit ?: auto ?: tr("مجموعة", "Group")
+        val groupNote = members.firstNotNullOfOrNull { it.groupNote?.trim()?.takeIf { value -> value.isNotEmpty() } }
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
@@ -2933,6 +2936,16 @@ class ShelfController(
         head.addView(del)
 
         head.setOnClickListener { toggleGroup(id) }
+        if (groupNote != null) {
+            val noteView = TextView(ctx)
+            noteView.text = "✎  $groupNote"
+            noteView.textSize = 11f
+            noteView.setTextColor(ShelfStyle.subTextColor)
+            noteView.maxLines = 2
+            noteView.ellipsize = TextUtils.TruncateAt.END
+            noteView.setPadding(px(8), px(2), px(8), px(5))
+            box.addView(noteView)
+        }
         box.addView(head)
 
         if (collapsed) {
@@ -2955,6 +2968,9 @@ class ShelfController(
         act.addView(pillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
         act.addView(pillW(tr("تسمية", "Rename"), color, false) {
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit)
+        })
+        act.addView(pillW(tr("ملاحظة", "Note"), color, false) {
+            openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
         })
         act.addView(pillW(tr("فك", "Ungroup"), color, false) { HistoryRepository.ungroup(id) })
         box.addView(act)
