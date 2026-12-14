@@ -7,6 +7,8 @@ internal object DeviceAttributionPolicy {
         return clean.ifBlank { fallback.take(32) }
     }
 
+    fun sanitizeDeviceId(raw: String?): String? = raw?.takeIf { it.matches(Regex("[0-9a-f]{8,64}")) }
+
     /** Stable hue derived from the opaque device ID, independent of connection/list ordering. */
     fun hueForDevice(deviceId: String): Int {
         if (deviceId.isBlank()) return 210

@@ -407,3 +407,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Completed source scope includes FIFO/rejected-poll policy, capture provenance, history envelope/tombstones/retention, and durable legacy backfill ledger/ACK integration.
 - Not complete and not claimed: physical rapid-copy/two-device validation (deferred), and the user-facing explicit legacy review/selection + dedicated one-time send flow. Legacy rows remain local; no automatic replay.
 - **Batch B is now OPEN:** device-name attribution, Shared/مشاركة classification, and stable per-device color markers. Start with source tracing; no re-audit of Batch A.
+
+
+## 2026-12-14 — Batch B progress: recent sharing devices
+
+- CI run `49244379242` passed all hosted steps on `83f087a572ce1f0354c469fe890cb6fb41d405fd`; Debug and Release artifacts are `HubSync-v1.0.4-build331-debug` (ID `16730741751`) and `HubSync-v1.0.4-build331-release` (ID `16730801643`).
+- Added incoming sender attribution to history, Shared card/filter UI, and stable per-device colors.
+- This follow-up adds a recent-sharing-device list in Sync settings, with sanitized display IDs/names and counts. It explicitly does not claim devices are currently online.
+- Batch B remains open until a trustworthy live/paired roster is connected to the active pairing/transport path and its lifecycle is tested.

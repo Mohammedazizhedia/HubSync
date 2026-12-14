@@ -564,3 +564,11 @@
 - Recorded the exact Debug/Release artifact IDs and SHA-256 digests in `ROADMAP.md`.
 - Explicitly retained two deferred items without overstating completion: physical-device acceptance and the user-facing explicit legacy review/one-time backfill flow. Legacy history remains excluded from automatic outbound sync.
 - Opened Batch B for stable device names, received-item attribution, Shared/مشاركة classification, and deterministic per-device colors.
+
+
+## 2026-12-14 — Recent sharing device visibility
+
+- Added a compact list of devices previously seen sharing items, showing sanitized name, item count, and stable device ID suffix.
+- Explicitly labels this as historical/recent activity rather than live connectivity; no false online status is inferred from history.
+- Rejects malformed peer IDs from display attribution while preserving the existing sync content path.
+- Batch B remains open for a trustworthy live paired-device roster and its lifecycle tests.

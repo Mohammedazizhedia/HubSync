@@ -1074,6 +1074,7 @@ object SyncManager {
         if (!SyncMessagePolicy.isValidLanMessageId(id)) return SyncReceiveOutcome.CONSUMED
         onMessageId(id)
         val senderDeviceId = h.optString("d")
+        val attributedSenderDeviceId = DeviceAttributionPolicy.sanitizeDeviceId(senderDeviceId)
         // Old peers remain able to sync content. Only receipt generation requires the
         // current device-ID format and the message-ID/sender binding.
         val receiptIdentityValid = senderDeviceId.matches(Regex("[0-9a-f]{8}")) &&
@@ -1114,7 +1115,7 @@ object SyncManager {
                     "txt" -> {
                         val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
                             ?: return consumeMessageId(id)
-                        when (HistoryRepository.addRemoteTextAndAwait(text, src, senderDeviceId, senderName)) {
+                        when (HistoryRepository.addRemoteTextAndAwait(text, src, attributedSenderDeviceId, senderName)) {
                             HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
                             HistoryRepository.TextInsertResult.RETRY -> {
                                 result = SyncReceiveOutcome.RETRY
@@ -1147,7 +1148,7 @@ object SyncManager {
                                 val insertResult = try {
                                     HistoryRepository.addImageAndAwait(
                                         path = saved.path, source = src, remote = true,
-                                        remoteDeviceId = senderDeviceId, remoteDeviceName = senderName
+                                        remoteDeviceId = attributedSenderDeviceId, remoteDeviceName = senderName
                                     )
                                 } catch (e: CancellationException) {
                                     throw e

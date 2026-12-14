@@ -284,4 +284,8 @@ Acceptance gate:
 - Physical phone/tablet verification remains deferred until requested; do not claim it.
 - No Batch C work until B source/CI gate is closed.
 
-**Current action:** start Batch B source tracing immediately; do not repeat Batch A audits or rerun CI 436.
+**Progress (2026-12-14):** CI run `49244379242` passed Debug, signed Release, Unit Tests, APK naming, and both uploads on `83f087a572ce1f0354c469fe890cb6fb41d405fd`. Incoming text/image history records now retain sender ID/name; cards show Shared and a deterministic per-device hue; History has a Shared filter. Settings now lists recently seen sharing devices, latest name, item count, and opaque ID suffix. This is a recent-seen list, deliberately not labeled as live-connected.
+
+**Remaining before Batch B closure:** wire a trustworthy live/paired-device roster and online-state source (the HUBSYNC2 trusted roster is currently not wired to the active HUBSYNC1 pairing UI/transport); add tests for peer roster lifecycle and shared classification; rerun CI on final B commit. Do not infer online status from old history rows. Physical phone/tablet verification remains deferred.
+
+**Current action:** implement safe recent-peer visibility without claiming live connection; continue tracing the pairing/transport integration needed for a real connected roster.

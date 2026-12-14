@@ -14,6 +14,13 @@ class DeviceAttributionPolicyTest {
     }
 
     @Test
+    fun rejectsMalformedUntrustedDeviceIdsForDisplayAttribution() {
+        assertEquals("a1b2c3d4", DeviceAttributionPolicy.sanitizeDeviceId("a1b2c3d4"))
+        assertEquals(null, DeviceAttributionPolicy.sanitizeDeviceId("../private"))
+        assertEquals(null, DeviceAttributionPolicy.sanitizeDeviceId("not-hex"))
+    }
+
+    @Test
     fun deviceColorIsStableAndIndependentOfConnectionOrder() {
         val id = "a1b2c3d4"
         val first = DeviceAttributionPolicy.hueForDevice(id)

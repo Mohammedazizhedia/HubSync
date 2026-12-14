@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.sync.DEFAULT_RELAY
+import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.sync.SyncPrefs
 import com.bfbai.superhub.utils.HistoryRepository
@@ -176,6 +177,19 @@ fun SyncContent() {
     SyncPrefs.init(ctx)
 
     val status by SyncManager.status.collectAsState()
+    val historyItems by HistoryRepository.items.collectAsState()
+    val recentSharedDevices = remember(historyItems) {
+        historyItems.filter { !it.remoteDeviceId.isNullOrBlank() }
+            .groupBy { it.remoteDeviceId!! }
+            .mapValues { (_, rows) ->
+                val latest = rows.maxByOrNull { it.timestamp }
+                Triple(
+                    DeviceAttributionPolicy.sanitizeDeviceName(latest?.remoteDeviceName),
+                    rows.size,
+                    latest?.timestamp ?: 0L
+                )
+            }.entries.sortedByDescending { it.value.third }
+    }
 
     var tick by remember { mutableStateOf(0) }
     var dlg by remember { mutableStateOf("") }
@@ -228,6 +242,30 @@ fun SyncContent() {
         fontSize = 12.sp,
         modifier = Modifier.padding(vertical = 4.dp)
     )
+
+    if (recentSharedDevices.isNotEmpty()) {
+        Text(
+            t("أجهزة شاركت معك مؤخرًا", "Recent sharing devices"),
+            color = p.text, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+        )
+        recentSharedDevices.forEach { entry ->
+            val hue = DeviceAttributionPolicy.hueForDevice(entry.key).toFloat()
+            Text(
+                "●  ${entry.value.first}  ·  ${entry.value.second} ${t("عنصر", "items")}  ·  ${entry.key.take(8)}",
+                color = androidx.compose.ui.graphics.Color.hsl(hue, 0.68f, 0.52f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            )
+        }
+        Text(
+            t("الأسماء هنا لأجهزة سبق أن شاركت عناصر؛ لا تعني أن الجهاز متصل الآن.", "These are devices seen in previous shares, not a live connection indicator."),
+            color = p.sub, fontSize = 10.sp,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+    }
 
     Text(
         t("اسم الجهاز", "Device name"),
