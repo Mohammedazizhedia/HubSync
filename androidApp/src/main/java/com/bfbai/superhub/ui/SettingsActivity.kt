@@ -701,11 +701,10 @@ private fun MenuActionOrderEditor() {
                                 accumulated += amount.y
                                 val steps = (accumulated / stepPx).toInt()
                                 if (steps != 0) {
-                                    val from = order.indexOf(id)
-                                    val to = (from + steps).coerceIn(0, order.lastIndex)
-                                    if (from >= 0 && to != from) {
-                                        val moved = order.removeAt(from)
-                                        order.add(to, moved)
+                                    val reordered = ShelfMenuOrderPolicy.move(order.toList(), id, steps)
+                                    if (reordered != order.toList()) {
+                                        order.clear()
+                                        order.addAll(reordered)
                                     }
                                     accumulated -= steps * stepPx
                                 }
