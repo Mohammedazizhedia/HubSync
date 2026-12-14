@@ -3,7 +3,6 @@ package com.bfbai.superhub.service
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClipboardCaptureQueuePolicyTest {
@@ -17,12 +16,16 @@ class ClipboardCaptureQueuePolicyTest {
         copies.drop(1).forEach {
             assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer(it, key(it)))
         }
+
+        // The active request is completed by the service; complete() promotes the next one.
         val delivered = ArrayList<String>()
+        delivered.add(copies[0])
         var active = queue.complete()
         while (active != null) {
             delivered.add(active.request)
             active = queue.complete()
         }
+
         assertEquals(copies, delivered)
         assertFalse(queue.isActive)
         assertEquals(0, queue.pendingCount)
@@ -58,9 +61,14 @@ class ClipboardCaptureQueuePolicyTest {
         assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer(3, key("three")))
         assertEquals(ClipboardCaptureQueue.OfferResult.FULL, queue.offer(4, key("four")))
         assertEquals(2, queue.pendingCount)
-        assertEquals(1, queue.complete()?.request)
-        assertEquals(2, queue.complete()?.request)
-        assertEquals(3, queue.complete()?.request)
+
+        val delivered = arrayListOf(1) // request 1 is already active
+        var active = queue.complete()
+        while (active != null) {
+            delivered.add(active.request)
+            active = queue.complete()
+        }
+        assertEquals(listOf(1, 2, 3), delivered)
         assertNull(queue.complete())
     }
 
