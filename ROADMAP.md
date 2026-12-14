@@ -494,3 +494,11 @@ Run `49367163902`; Debug artifact `16797809151`; Release artifact `16797248026`.
 
 CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `16796409185`.
 
+
+
+### Floating Shelf — menu reorder regression hardening (2026-12-14)
+- [x] Centralize drag reorder behavior in a pure policy and route the Settings drag gesture through it.
+- [x] Add tests for direction, bounds, unknown IDs, and hidden-action retention.
+- [ ] Run hosted Debug/Release/Unit Tests on the exact new source head.
+- [ ] Verify actual long-press drag and saved order after app restart on phone/tablet.
+- **Exit gate:** CI passes on the exact commit and physical interaction/persistence is accepted; do not infer device success from unit tests.
