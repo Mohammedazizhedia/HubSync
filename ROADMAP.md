@@ -472,3 +472,14 @@ Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`. Build
 
 Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
 
+### Track F — intermediate CI checkpoint
+
+- [x] Debug build passed at `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`.
+- [x] Signed Release build passed at that checkpoint.
+- [x] Unit Tests passed at that checkpoint.
+- [x] XML validation, artifact naming, and uploads passed.
+- [ ] Re-run all CI gates on the later exact source head containing stable drag-row identity and direct quick-note creation.
+- [ ] Physical-device acceptance remains open.
+
+Run `49367163902`; Debug artifact `16797809151`; Release artifact `16797248026`. These are intermediate-checkpoint artifacts, not proof for later commits.
+
