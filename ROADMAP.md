@@ -502,3 +502,12 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [ ] Run hosted Debug/Release/Unit Tests on the exact new source head.
 - [ ] Verify actual long-press drag and saved order after app restart on phone/tablet.
 - **Exit gate:** CI passes on the exact commit and physical interaction/persistence is accepted; do not infer device success from unit tests.
+
+
+### CI failure and compile correction — 2026-12-14
+- Run `49391216738` reached Android compilation and failed at `SettingsActivity.kt:704` because `ShelfMenuOrderPolicy` was referenced without importing it from `com.bfbai.superhub.service`.
+- Added the missing import in commit `da2468ce6ddad5cf17d629be4189c890ea055ccc`.
+- XML validation and Android SDK/JDK setup passed in the failed run; Debug compilation failed, so Release, Unit Tests, and artifact upload were skipped.
+- A fresh CI run on the corrected exact head has not yet been observed. Do not mark this batch green until that run passes.
+
+- [ ] Fresh exact-head CI after missing-import correction.
