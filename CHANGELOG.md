@@ -494,3 +494,10 @@
 - Identified a privacy/deletion provenance gap that makes automatic legacy backfill unsafe: current dismissed-item tracking is in-memory only, and persisted entries do not retain capture-time privacy eligibility or deletion tombstones.
 - Confirmed clipboard capture has both edge-snapshot and delayed Accessibility request paths; rapid-copy overlap still needs deterministic reproduction before modifying queue behavior.
 - No source implementation or test/build verification is claimed.
+
+## 2026-12-14 — Clipboard diagnostics from Samsung phone log
+
+- Confirmed a successful Chrome `text/html` copy was saved and queued for sync; LAN delivery was acknowledged. Reopening the shelf correctly recognized the same payload as already handled.
+- Recorded inbound text receive events and Relay receipt publication separately from end-to-end delivery verification.
+- Diagnosed why an ignored clipboard snapshot can be polled repeatedly: its null text/URI fields do not satisfy the current duplicate guard when a previous `lastCaptured` value is non-null.
+- No runtime behavior changed. Reason-specific safe diagnostics, timestamp-reuse-safe suppression, and deterministic regression tests remain pending.
