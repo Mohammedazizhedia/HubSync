@@ -569,3 +569,9 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Latest source/test commit: `16a5e46e62952f570f16392f9ab37fc76f067bda`.
 - These tests are authored but have not yet been executed.
 
+### CI runner status
+
+- Workflow run `49366202539` (run 510, `HubSync Build and Test`) for earlier branch head `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` ended `cancelled` before jobs were assigned; no job steps/logs or APK artifacts were produced.
+- The latest branch head `e60da202f81c9a5533a80542fd0e55195a74a46d` has no associated workflow run returned by GitHub.
+- This is an infrastructure/runner limitation, not evidence of a source compile failure or success. Do not mark tests passed.
+
