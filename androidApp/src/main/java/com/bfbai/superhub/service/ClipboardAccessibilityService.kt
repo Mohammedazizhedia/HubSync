@@ -77,7 +77,8 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var captureToken: Int = 0
     private var captureTimeoutToken: Int = 0
     private var captureTimeoutRunnable: Runnable? = null
-    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = 256)
+    // Clipboard listener snapshots are immutable and cheap to enqueue. Keep enough headroom for rapid bursts.
+    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = Int.MAX_VALUE)
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
@@ -666,7 +667,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         // Deduplicate by payload, not timestamp alone. Include the active request as well
         // as queued requests so overlapping listener/Accessibility callbacks cannot enqueue
         // a second copy while the first one is still being processed.
-        val payloadKey = snap?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped) }
+        val payloadKey = snap?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped, it.ts) }
         if (snap != null && snap.text == lastCaptured && snap.uri == null &&
             (snap.ts <= 0L || snap.ts == lastClipTs)) {
             DiagLog.d("capture", "same payload already captured; duplicate ignored")
@@ -797,10 +798,9 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     selectionPkg = null
                     markTrigger(sp, wall(selectionAt))
                     if (PrivacyPolicy.allowsCapture(sp)) {
-                        DiagLog.d("svc", "left $sp after selection, checking clipboard")
-                        handler.postDelayed({
-                            requestCapture(manual = false, passive = true, expectChange = true, maxAttempts = 1)
-                        }, 450)
+                        // The clipboard listener is the authoritative event edge and snapshots
+                        // each new clip immediately. A delayed read here can only see a later copy.
+                        DiagLog.d("svc", "left $sp after selection; waiting for clipboard listener")
                     } else {
                         DiagLog.d("svc", "left excluded app $sp after selection, skipped")
                     }
@@ -815,11 +815,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
                         dbg(tr("ضغطة نسخ في تطبيق مستثنى، اتجاهلتها", "Copy tap in an excluded app, ignored") + " [$pkg]")
                         return
                     }
-                    DiagLog.d("svc", "copy tap in $pkg")
-                    // التطبيق محتاج لحظة يحط النص في الحافظة قبل ما نقراه
-                    handler.postDelayed({
-                        requestCapture(manual = false, passive = false, expectChange = true, maxAttempts = 3)
-                    }, 50)
+                    // Do not read the clipboard after a delay: another rapid copy may already
+                    // have replaced this value. The clipboard-change listener captures the
+                    // immutable snapshot at the actual change edge; this event only attributes source.
+                    DiagLog.d("svc", "copy tap in $pkg; awaiting clipboard-change snapshot")
                 }
             }
 
