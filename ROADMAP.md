@@ -445,3 +445,10 @@ Implemented in source on the corrective branch:
 
 **Current source checkpoint:** latest recorded code commit `3303b3be072c058d849c0c614e78a86d5ca51a9f`. The latest code has not been built or device-tested. Track F remains OPEN.
 
+### Track F — geometry policy tests added
+
+- [x] Extracted pure closed-state sizing policy for hidden, edge-docked, and free-position states.
+- [x] Added JVM tests for edge grip dimensions, square free-position tile, disabled-square fallback, and hidden touch sliver.
+
+Latest source checkpoint after these additions: `16a5e46e62952f570f16392f9ab37fc76f067bda`. Automated test execution and build remain unverified.
+
