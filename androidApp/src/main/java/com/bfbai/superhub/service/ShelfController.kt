@@ -513,7 +513,14 @@ class ShelfController(
     private val titleTv: TextView = TextView(ctx)
     private val countTv: TextView = TextView(ctx)
     private val menuBtn: TextView = TextView(ctx)
+    private val groupsBtn: TextView = TextView(ctx)
     private val notesBtn: TextView = TextView(ctx)
+    private val settingsBtn: TextView = TextView(ctx)
+    private val closeBtn: TextView = TextView(ctx)
+    private val closedTile: LinearLayout = LinearLayout(ctx)
+    private val closedIcon: ImageView = ImageView(ctx)
+    private val closedCountTv: TextView = TextView(ctx)
+    private val closedHintTv: TextView = TextView(ctx)
     private val grip: View = View(ctx)
     private val categoryBar: HorizontalScrollView = HorizontalScrollView(ctx)
     private val categoryRow: LinearLayout = LinearLayout(ctx)
@@ -649,12 +656,33 @@ class ShelfController(
         titleBox.addView(titleTv)
         titleBox.addView(countTv)
 
+        groupsBtn.text = "▤"
+        groupsBtn.textSize = 19f
+        groupsBtn.gravity = Gravity.CENTER
+        groupsBtn.setPadding(px(8), px(6), px(8), px(6))
+        groupsBtn.contentDescription = tr("المجموعات", "Groups")
+        groupsBtn.setOnClickListener { showGroupsMenu() }
+
         notesBtn.text = "✎"
         notesBtn.textSize = 19f
         notesBtn.gravity = Gravity.CENTER
-        notesBtn.setPadding(px(10), px(6), px(10), px(6))
+        notesBtn.setPadding(px(8), px(6), px(8), px(6))
         notesBtn.contentDescription = tr("ملاحظاتي", "My Notes")
         notesBtn.setOnClickListener { openScreen(NotesActivity::class.java) }
+
+        settingsBtn.text = "⚙"
+        settingsBtn.textSize = 18f
+        settingsBtn.gravity = Gravity.CENTER
+        settingsBtn.setPadding(px(8), px(6), px(8), px(6))
+        settingsBtn.contentDescription = tr("الإعدادات", "Settings")
+        settingsBtn.setOnClickListener { openScreen(SettingsActivity::class.java) }
+
+        closeBtn.text = "×"
+        closeBtn.textSize = 23f
+        closeBtn.gravity = Gravity.CENTER
+        closeBtn.setPadding(px(8), px(6), px(8), px(6))
+        closeBtn.contentDescription = tr("إغلاق الرف", "Close shelf")
+        closeBtn.setOnClickListener { setMode(Mode.BAR) }
 
         menuBtn.text = "⋮"
         menuBtn.textSize = 22f
@@ -664,8 +692,31 @@ class ShelfController(
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
         topBar.addView(titleBox)
-        topBar.addView(notesBtn)
         topBar.addView(menuBtn)
+        topBar.addView(groupsBtn)
+        topBar.addView(notesBtn)
+        topBar.addView(settingsBtn)
+        topBar.addView(closeBtn)
+
+        closedTile.orientation = LinearLayout.VERTICAL
+        closedTile.gravity = Gravity.CENTER
+        closedTile.setPadding(px(2), px(4), px(2), px(4))
+        closedTile.isClickable = false
+        closedTile.isFocusable = false
+        val shelfIconId = ctx.resources.getIdentifier("ic_tile_shelf", "drawable", ctx.packageName)
+        if (shelfIconId != 0) closedIcon.setImageResource(shelfIconId)
+        closedIcon.scaleType = ImageView.ScaleType.FIT_CENTER
+        closedIcon.layoutParams = LinearLayout.LayoutParams(px(20), px(20))
+        closedTile.addView(closedIcon)
+        closedCountTv.textSize = 10.5f
+        closedCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
+        closedCountTv.gravity = Gravity.CENTER
+        closedTile.addView(closedCountTv)
+        closedHintTv.text = tr("اسحب أو افتح", "Drag or view")
+        closedHintTv.textSize = 8f
+        closedHintTv.gravity = Gravity.CENTER
+        closedHintTv.maxLines = 1
+        closedTile.addView(closedHintTv)
 
         val gripBg = GradientDrawable()
         gripBg.cornerRadius = 3 * dp
@@ -713,6 +764,13 @@ class ShelfController(
         )
         root.addView(
             dropTv,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        root.addView(
+            closedTile,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -933,14 +991,20 @@ class ShelfController(
     }
 
     private fun applyTexts() {
-        dropTv.text = tr("أفلت\nهنا", "Drop\nhere")
+        dropTv.text = tr("اسحب هنا", "Drag here")
     }
 
     private fun updateColors() {
         countTv.setTextColor(ShelfStyle.subTextColor)
         countTv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         menuBtn.setTextColor(ShelfStyle.accent)
+        groupsBtn.setTextColor(ShelfStyle.accent)
         notesBtn.setTextColor(ShelfStyle.accent)
+        settingsBtn.setTextColor(ShelfStyle.accent)
+        closeBtn.setTextColor(ShelfStyle.accent)
+        closedIcon.setColorFilter(ShelfStyle.accent)
+        closedCountTv.setTextColor(ShelfStyle.textColor)
+        closedHintTv.setTextColor(ShelfStyle.subTextColor)
         selectCountTv.setTextColor(ShelfStyle.accent)
         selectCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         undoTv.setTextColor(ShelfStyle.textColor)
@@ -1030,10 +1094,15 @@ class ShelfController(
     private fun sizeFor(m: Mode): IntArray {
         val sh = screenH()
         return when (m) {
-            Mode.BAR -> intArrayOf(
-                if (userHidden) px(12) else px(ShelfStyle.closedWidthDp),
-                px(ShelfStyle.closedHeightDp)
-            )
+            Mode.BAR -> if (!snapL && !snapR) {
+                val side = px(78)
+                intArrayOf(side, side)
+            } else {
+                intArrayOf(
+                    if (userHidden) px(12) else px(ShelfStyle.closedWidthDp),
+                    px(ShelfStyle.closedHeightDp)
+                )
+            }
             Mode.PEEK -> intArrayOf(
                 px(ShelfStyle.expandedWidthDp),
                 px(ShelfStyle.peekHeightDp).coerceAtMost((sh * 0.5f).toInt())
@@ -1094,12 +1163,17 @@ class ShelfController(
         snapR = !snapL && x + w >= sw - th
         snapT = y <= th
         snapB = !snapT && y + h >= sh - th
-        posX = x
-        posY = y
+        val targetSize = sizeFor(mode)
+        val centerX = x + w / 2
+        val centerY = y + h / 2
+        lp.width = targetSize[0]
+        lp.height = targetSize[1]
+        posX = (centerX - lp.width / 2).coerceIn(0, maxOf(0, sw - lp.width))
+        posY = (centerY - lp.height / 2).coerceIn(0, maxOf(0, sh - lp.height))
 
         updateBackground()
-        val tx = anchorX(w, x)
-        val ty = anchorY(h, y)
+        val tx = anchorX(lp.width, posX)
+        val ty = anchorY(lp.height, posY)
         if (animate) {
             animateTo(tx, ty)
         } else {
@@ -1197,6 +1271,8 @@ class ShelfController(
         selectBar.visibility = if (open && selectMode) View.VISIBLE else View.GONE
         scroll.visibility = if (open || mode == Mode.PEEK) View.VISIBLE else View.GONE
         grip.visibility = View.GONE
+        closedTile.visibility = if (mode == Mode.BAR) View.VISIBLE else View.GONE
+        closedHintTv.visibility = if (mode == Mode.BAR && !snapL && !snapR) View.VISIBLE else View.GONE
         dropTv.visibility = if (mode == Mode.DROP && dropActive) View.VISIBLE else View.GONE
         undoBar.visibility = if (open && undoShown) View.VISIBLE else View.GONE
 
@@ -1259,6 +1335,8 @@ class ShelfController(
         val priv = PrivacyPolicy.isPrivateMode()
         titleTv.text = if (priv) tr("HubSync • وضع خاص", "HubSync • Private") else "HubSync"
         titleTv.setTextColor(if (priv) PRIVATE_COLOR else ShelfStyle.textColor)
+        closedCountTv.text = items.size.toString()
+        closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         (grip.background as? GradientDrawable)?.setColor(
             withAlpha(if (priv) PRIVATE_COLOR else ShelfStyle.accent, 0xCC)
         )
@@ -1970,18 +2048,11 @@ class ShelfController(
         showMenuPanel(
             tr("HubSync · القائمة", "HubSync · Menu"),
             listOf(
-                ShelfMenuEntry("✎  " + tr("ملاحظاتي", "My Notes"), { openScreen(NotesActivity::class.java) }),
-                ShelfMenuEntry("⌕  " + tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
-                ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
-                ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
-                ShelfMenuEntry(tr("إدارة المحتوى", "CONTENT MANAGEMENT"), section = true),
-                ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
-                ShelfMenuEntry(tr("الخصوصية والأمان", "PRIVACY & SECURITY"), section = true),
+                ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Group & multiselect"), { showGroupsMenu() }),
+                ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Cleanup and undo"), { showCleanupMenu() }),
+                ShelfMenuEntry("⌕  " + tr("السجل والرف", "History & shelf"), { openScreen(HistoryActivity::class.java) }),
                 ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry(tr("الحالة", "STATUS"), section = true),
-                ShelfMenuEntry("ⓘ  " + tr("حالة التطبيق والتشخيص", "App status & diagnostics"), { showDiag() }),
-                ShelfMenuEntry("⚙  " + tr("الإعدادات", "Settings"), { openScreen(SettingsActivity::class.java) }),
-                ShelfMenuEntry("×  " + tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) })
+                ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device"), { openScreen(PairingActivity::class.java) })
             )
         )
     }
@@ -2103,7 +2174,7 @@ class ShelfController(
         }
         sv.background = bg
         sv.layoutParams = FrameLayout.LayoutParams(
-            px(244), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+            px(210), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
         ).apply {
             topMargin = px(50)
             marginEnd = px(8)
