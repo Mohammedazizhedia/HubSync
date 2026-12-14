@@ -877,6 +877,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                         ctx.startActivity(i)
                     }
                     Btn(t("السجل", "History")) { ctx.startActivity(Intent(ctx, HistoryActivity::class.java)) }
+                    Btn(t("ملاحظاتي", "My Notes")) { ctx.startActivity(Intent(ctx, NotesActivity::class.java)) }
                     if (running) {
                         Btn(if (shown) t("إخفاء الرف", "Hide shelf") else t("إظهار الرف", "Show shelf")) {
                             val s = ClipboardAccessibilityService.instance
