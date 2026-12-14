@@ -156,6 +156,9 @@ object ShelfStyle {
     var freeClosedSquareEnabled: Boolean = true
     var menuWidthDp: Float = 210f
     var dropZoneSquareDp: Float = 148f
+    var floating3dEnabled: Boolean = true
+    var floatingDepthDp: Float = 8f
+    var floatingCornerExtraDp: Float = 4f
     var dropZoneSquareEnabled: Boolean = true
     var expandedWidthDp: Float = 280f
     var expandedHeightDp: Float = 560f
@@ -738,6 +741,14 @@ class ShelfController(
         closedHintTv.gravity = Gravity.CENTER
         closedHintTv.maxLines = 1
         closedTile.addView(closedHintTv)
+        closedTile.background = GradientDrawable().apply {
+            cornerRadius = (ShelfStyle.cardCornerDp + ShelfStyle.floatingCornerExtraDp) * dp
+            setColor(withAlpha(ShelfStyle.cardFillColor, ShelfStyle.cardFillAlpha))
+            setStroke(px(1), withAlpha(ShelfStyle.cardStrokeColor, ShelfStyle.cardStrokeAlpha))
+        }
+        closedTile.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        closedTile.clipToOutline = true
+        closedTile.outlineProvider = ViewOutlineProvider.BACKGROUND
 
         val gripBg = GradientDrawable()
         gripBg.cornerRadius = 3 * dp
@@ -1889,11 +1900,14 @@ class ShelfController(
             setPadding(px(12), px(9), px(10), px(9))
             layoutParams = cardLayoutParams(false)
             val bg = GradientDrawable().apply {
-                cornerRadius = 14 * dp
+                cornerRadius = (ShelfStyle.cardCornerDp + ShelfStyle.floatingCornerExtraDp) * dp
                 setColor(withAlpha(ShelfStyle.accent, 0x16))
                 setStroke(px(1), withAlpha(ShelfStyle.accent, 0x66))
             }
             background = bg
+            elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
             isClickable = true
             isFocusable = true
             contentDescription = tr("ملاحظة سريعة، اضغط لفتح ملاحظاتي", "Quick note, tap to open My Notes")
@@ -2632,7 +2646,7 @@ class ShelfController(
         }
         val bg = GradientDrawable()
         bg.shape = GradientDrawable.RECTANGLE
-        bg.cornerRadius = ShelfStyle.cardCornerDp * dp
+        bg.cornerRadius = (ShelfStyle.cardCornerDp + if (ShelfStyle.floating3dEnabled) ShelfStyle.floatingCornerExtraDp else 0f) * dp
         if (ShelfStyle.cardGradient) {
             bg.setOrientation(GradientDrawable.Orientation.RIGHT_LEFT)
             bg.setColors(intArrayOf(fill, withAlpha(fill, ShelfStyle.cardGradientEndAlpha)))
@@ -2874,6 +2888,9 @@ class ShelfController(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
+        card.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        card.clipToOutline = true
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP))
@@ -2965,6 +2982,9 @@ class ShelfController(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
+        card.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        card.clipToOutline = true
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, tr("صورة", "Image"), color, card, false))
@@ -3125,6 +3145,9 @@ class ShelfController(
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
+        box.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        box.clipToOutline = true
+        box.outlineProvider = ViewOutlineProvider.BACKGROUND
         box.layoutParams = cardLayoutParams(false)
 
         val head = LinearLayout(ctx)
