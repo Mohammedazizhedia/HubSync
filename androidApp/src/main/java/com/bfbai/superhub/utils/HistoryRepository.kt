@@ -261,7 +261,7 @@ object HistoryRepository {
             val g = i.groupId
             if (g != null && g != keep && (counts[g] ?: 0) < 2) {
                 changed = true
-                i.copy(groupId = null, groupName = null)
+                i.copy(groupId = null, groupName = null, groupNote = null)
             } else {
                 i
             }
@@ -591,7 +591,7 @@ object HistoryRepository {
         _items.update { list ->
             normalize(
                 list.map { i ->
-                    if (targets.any { same(i, it) }) i.copy(groupId = null, groupName = null) else i
+                    if (targets.any { same(i, it) }) i.copy(groupId = null, groupName = null, groupNote = null) else i
                 }
             )
         }
@@ -600,7 +600,7 @@ object HistoryRepository {
     fun ungroup(groupId: String) {
         if (_manual.value?.id == groupId) _manual.value = null
         _items.update { list ->
-            list.map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null) else it }
+            list.map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null, groupNote = null) else it }
         }
     }
 
@@ -612,7 +612,7 @@ object HistoryRepository {
             _items.update { list ->
                 normalize(
                     list.filterNot { it.groupId == groupId && !it.isPinned }
-                        .map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null) else it }
+                        .map { if (it.groupId == groupId) it.copy(groupId = null, groupName = null, groupNote = null) else it }
                 )
             }
             stash(gone)
@@ -626,6 +626,15 @@ object HistoryRepository {
         }
         val m = _manual.value
         if (m != null && m.id == groupId) _manual.value = ManualGroup(m.id, nm)
+    }
+
+    /** Store a local-only note on all group members so it survives reorder and restart. */
+    fun setGroupNote(groupId: String, note: String?) {
+        if (groupId.isBlank()) return
+        val value = note?.trim()?.take(240)?.takeIf { it.isNotEmpty() }
+        _items.update { list ->
+            list.map { item -> if (item.groupId == groupId) item.copy(groupNote = value) else item }
+        }
     }
 
     // ---------- المجموعة اليدوية ----------
