@@ -583,3 +583,10 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
 - Migration and tests remain unexecuted until CI runner is available.
 
+### Follow-up source increment
+
+- Menu reorder rows now use stable Compose identity keyed by action ID; this prevents row movement from cancelling the active long-press drag detector.
+- Quick-note card now opens NotesActivity directly into new-note mode. The header My Notes pencil continues to open the notes list.
+- Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
+- CI run `49367163902` on earlier checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug passed, signed Release in progress, Unit Tests pending. Exact-current-head verification remains open.
+
