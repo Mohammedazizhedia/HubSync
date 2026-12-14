@@ -386,3 +386,14 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Existing retention tests cover shared image-path ownership and deletion after the last live reference disappears.
 - Validation boundary: these new source/test changes are committed, but their CI result is pending. The prior successful CI run is for the preceding commit and does not certify this latest change.
 - Batch A remains open; no transition to Batch B.
+
+
+## 2026-12-14 — Latest verified Batch A checkpoint (CI run 428)
+
+- Branch: `fix/privacy-disclosure-sync-v1`; source commit: `915307b20666954f5fa19aed4cf6e6c24b4233e6`.
+- Corrected FIFO regression tests to model queue lifecycle accurately: first request is active immediately; completing it promotes the next pending request. Five accepted requests are checked in delivery order; saturation preserves accepted FIFO order and rejects overflow.
+- GitHub Actions run `49239291657` completed successfully: Debug APK build, persistent-signed Release APK build, Unit Tests, APK naming, and both artifact uploads all passed.
+- Artifacts confirmed: `HubSync-v1.0.4-build331-debug` (ID `16729045601`) and `HubSync-v1.0.4-build331-release` (ID `16729310112`).
+- **Completed:** source-level FIFO tests and hosted CI validation for this commit.
+- **Still open:** physical-device rapid-copy acceptance; final review of queue completion/token ownership; explicit legacy review/selection and durable one-time backfill idempotency; update of all older status bullets that still say this CI is pending.
+- No two-device delivery acceptance is claimed. Batch A remains open; Batch B has not started.
