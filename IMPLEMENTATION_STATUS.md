@@ -507,3 +507,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Receiver routes note to `PersonalNotesRepository.addSharedNote`, assigning a new local UUID. It does not call `HistoryRepository`, write to Android clipboard, or reuse group-note storage.
 - Added JVM tests for transfer payload round-trip, invalid version/timestamps, and size limits.
 - Exact-head CI and two-device LAN/Relay tests for this increment are pending.
+
+
+## 2026-12-14 — Build 331 user verification: corrective work required
+- **Not accepted by user:** standalone general notes are not surfaced in the expected shelf workflow; requested menu ordering is not applied; launcher artwork is unchanged; rapid sub-second clipboard bursts still lose items.
+- Notes screen/repository code exists, but current confirmed entry point is Settings; shelf discoverability remains incomplete.
+- Clipboard queue implementation exists (bounded FIFO, 256 pending), but queue order alone does not guarantee one immutable snapshot per system clipboard transition. Event-to-snapshot race and saturation behavior require P0 investigation.
+- Open next corrective batch: (1) clipboard event/snapshot integrity and no silent drops, (2) shelf Notes access + quick-note surface, (3) menu reorder/visibility/reset, (4) actual launcher artwork replacement and installed verification.
+- No source fix or device acceptance is claimed by this status entry.
