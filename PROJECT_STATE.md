@@ -62,3 +62,13 @@ Implemented in source:
 
 ## Next bounded action
 Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be4189c890ea055ccc`; inspect compiler/test output. If green, continue source audits and retain physical-device acceptance as an explicit gate.
+
+## 2026-12-14 — Notes and floating shelf 3D appearance increment
+
+- Added separate rounded elevated cards for the standalone note title, formatting toolbar, and note body; saved notes now use elevated rounded cards with a subtle outline.
+- Added lightweight selection formatting controls: bold, italic, underline, bullet list, and four restrained text-color choices. Formatting is retained in the note body using bounded inline markers; saved note model/storage schema remains unchanged.
+- Added configurable floating-shelf depth appearance: master 3D toggle, elevation depth, and extra corner rounding. Applied to closed floating tile, quick-note card, item cards, image cards, and group cards; settings are persisted through ShelfSettings.
+- Added controls under Settings → Shelf. Existing app identity, note storage file, group-note separation, clipboard history, and sync protocol were not intentionally changed.
+- Source commits: `f997ef7`, `5fb688e`, `38e5dbb`, `3244e3e`, `1db7c81`, `60e29b7`, `bd3bc4e`, `f888314`, `6c00c41`.
+- **Validation status:** source integration is in progress; no build/test/device result is claimed for this increment. The earlier CI run 557 validated only the older source SHA `f48e323` and does not cover these changes.
+- **Next gate:** complete source/import/API audit and documentation, then run exact-head Debug + Release + Unit Tests. After CI, verify note editing/formatting/save/search/share and shelf rendering/settings on physical phone/tablet before PR merge.
