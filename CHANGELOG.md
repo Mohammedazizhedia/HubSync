@@ -626,3 +626,10 @@
 - Extracted a pure search policy and added four JVM regression tests for sender matching, prior fields, case-insensitivity, whitespace handling, and absent metadata.
 - Source commits: `d7a470e8bab3a05ecd3a6ce537c618a3134b4b9f`, `610e3ec81759ce1006ca9a1901d37b7f66201b9b`, `5313c683cde65f91d00f72fc85f45205a27b0ee0`.
 - Validation pending on the final branch head; no build/test success is claimed for this change yet.
+
+
+## 2026-12-14 — Standalone Notes feature requested
+
+- Recorded the new independent **ملاحظاتي / My Notes** feature: dedicated note list/editor, create/view/edit/save, search, timestamps, and recoverable delete.
+- Kept existing group notes unchanged and explicitly isolated standalone notes from clipboard history and device sync.
+- This entry records scope only; implementation and validation have not yet occurred.
