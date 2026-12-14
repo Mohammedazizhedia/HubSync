@@ -160,3 +160,15 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 **Finding:** `HistoryManager` persists `ShelfItem` snapshots without deletion tombstones or capture-time privacy provenance. `HistoryRepository` keeps only a bounded in-memory dismissed list. A blind backfill is therefore unsafe. The clipboard edge listener and delayed Accessibility path can overlap; current source review alone does not establish the precise loss/duplicate trigger.
 
 **Status:** diagnosis checkpoint only. No implementation, tests, build, CI, or device validation completed. Continue Batch A with a testable queue seam and a reviewed backfill consent/eligibility design; do not jump to Batch B yet.
+
+### Batch A — latest device-log checkpoint — 2026-12-14
+
+- [x] Confirm one successful real-device Chrome copy → save → sync enqueue → LAN acknowledgement path from the Samsung log.
+- [x] Confirm the same copied payload is not duplicated when the shelf is reopened.
+- [x] Identify the repeated ignored-poll condition in source: a `skipped` snapshot has null text/URI, so the current poll duplicate predicate does not suppress it after a prior non-null capture even though `lastClipTs` was updated.
+- [ ] Distinguish sensitive-flag, unsupported-MIME, and unusable-text rejection causes through safe reason codes; never log clipboard content.
+- [ ] Add timestamp-reuse-safe suppression for repeated identical rejected snapshots.
+- [ ] Add deterministic tests for five distinct rapid copies, repeated rejected snapshots, timestamp reuse, and overlapping listener/Accessibility requests.
+- [ ] Reproduce the rapid code-block loss scenario before changing FIFO queue behavior.
+
+**Evidence boundary:** the supplied log proves one successful outgoing LAN delivery acknowledgement and inbound receive activity, but not five-copy FIFO reliability or complete bidirectional two-device delivery. The repeated Samsung rejection is now explained at the polling-guard level; the exact classification reason remains unknown. No code/test/build/device change was made in this checkpoint.
