@@ -1613,10 +1613,13 @@ class ShelfController(
         }.start()
     }
 
-    fun add(text: String, source: String = tr("تطبيق", "App"), popUp: Boolean = true, pkg: String? = null) {
+    fun add(
+        text: String, source: String = tr("تطبيق", "App"), popUp: Boolean = true,
+        pkg: String? = null, captureEligible: Boolean? = null
+    ) {
         val t = text.trim()
         if (t.isEmpty()) return
-        HistoryRepository.add(t, source, pkg ?: pkgProvider?.invoke())
+        HistoryRepository.add(t, source, pkg ?: pkgProvider?.invoke(), captureEligible = captureEligible)
         if (popUp) notifyNew(tr("نسخ جديد من $source", "new copy from $source"))
     }
 
