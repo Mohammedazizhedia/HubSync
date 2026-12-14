@@ -147,6 +147,11 @@ object ShelfStyle {
 
     var closedWidthDp: Float = 24f
     var closedHeightDp: Float = 150f
+    var freeClosedSquareDp: Float = 78f
+    var freeClosedSquareEnabled: Boolean = true
+    var menuWidthDp: Float = 210f
+    var dropZoneSquareDp: Float = 148f
+    var dropZoneSquareEnabled: Boolean = true
     var expandedWidthDp: Float = 280f
     var expandedHeightDp: Float = 560f
     var peekHeightDp: Float = 220f
@@ -583,6 +588,7 @@ class ShelfController(
 
     init {
         ShelfBehavior.init(ctx)
+        ShelfSettings.init(ctx)
         PrivacyPolicy.init(ctx)
         HistoryRepository.init(ctx)
 
@@ -744,6 +750,7 @@ class ShelfController(
 
         dropTv.gravity = Gravity.CENTER
         dropTv.textSize = 15f
+        dropTv.compoundDrawablePadding = px(10)
 
         // The old vertical grip looked like an accidental divider in the collapsed shelf.
         // Drag/touch handling remains on the shelf root, so the visual handle is unnecessary.
@@ -992,6 +999,9 @@ class ShelfController(
 
     private fun applyTexts() {
         dropTv.text = tr("اسحب هنا", "Drag here")
+        val dragIconId = ctx.resources.getIdentifier("ic_drag_here", "drawable", ctx.packageName)
+        val dragIcon = if (dragIconId != 0) ctx.getDrawable(dragIconId)?.mutate()?.apply { setTint(ShelfStyle.accent) } else null
+        dropTv.setCompoundDrawablesWithIntrinsicBounds(null, dragIcon, null, null)
     }
 
     private fun updateColors() {
@@ -1094,8 +1104,8 @@ class ShelfController(
     private fun sizeFor(m: Mode): IntArray {
         val sh = screenH()
         return when (m) {
-            Mode.BAR -> if (!snapL && !snapR) {
-                val side = px(78)
+            Mode.BAR -> if (ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR) {
+                val side = px(ShelfStyle.freeClosedSquareDp)
                 intArrayOf(side, side)
             } else {
                 intArrayOf(
@@ -1111,7 +1121,10 @@ class ShelfController(
                 px(ShelfStyle.expandedWidthDp),
                 px(ShelfStyle.expandedHeightDp).coerceAtMost((sh * 0.9f).toInt())
             )
-            Mode.DROP -> intArrayOf(px(ShelfStyle.dropZoneWidthDp), px(ShelfStyle.dropZoneHeightDp))
+            Mode.DROP -> if (ShelfStyle.dropZoneSquareEnabled) {
+                val side = px(ShelfStyle.dropZoneSquareDp)
+                intArrayOf(side, side)
+            } else intArrayOf(px(ShelfStyle.dropZoneWidthDp), px(ShelfStyle.dropZoneHeightDp))
         }
     }
 
@@ -1272,7 +1285,12 @@ class ShelfController(
         scroll.visibility = if (open || mode == Mode.PEEK) View.VISIBLE else View.GONE
         grip.visibility = View.GONE
         closedTile.visibility = if (mode == Mode.BAR) View.VISIBLE else View.GONE
-        closedHintTv.visibility = if (mode == Mode.BAR && !snapL && !snapR) View.VISIBLE else View.GONE
+        closedHintTv.visibility = if (mode == Mode.BAR && ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR) View.VISIBLE else View.GONE
+        menuBtn.visibility = if (ShelfSettings.menuVisible()) View.VISIBLE else View.GONE
+        groupsBtn.visibility = if (ShelfSettings.headerControlVisible("groups")) View.VISIBLE else View.GONE
+        notesBtn.visibility = if (ShelfSettings.headerControlVisible("notes")) View.VISIBLE else View.GONE
+        settingsBtn.visibility = View.VISIBLE
+        closeBtn.visibility = if (ShelfSettings.headerControlVisible("close")) View.VISIBLE else View.GONE
         dropTv.visibility = if (mode == Mode.DROP && dropActive) View.VISIBLE else View.GONE
         undoBar.visibility = if (open && undoShown) View.VISIBLE else View.GONE
 
@@ -2174,7 +2192,7 @@ class ShelfController(
         }
         sv.background = bg
         sv.layoutParams = FrameLayout.LayoutParams(
-            px(210), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+            px(ShelfStyle.menuWidthDp), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
         ).apply {
             topMargin = px(50)
             marginEnd = px(8)
