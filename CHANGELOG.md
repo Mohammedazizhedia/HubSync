@@ -662,3 +662,13 @@
 - Increased the service queue pending limit to `Int.MAX_VALUE` to avoid finite queue-capacity drops during normal burst use.
 - Switched the default adaptive launcher foreground to the existing HubSync network-mark artwork.
 - Build/device validation remains pending; no claim of fixed physical-device burst capture is made.
+
+## 2026-12-14 — Floating Shelf redesign approved
+
+- Recorded user approval for the three-state shelf redesign: edge-docked closed grip, near-square free-position closed tile, and open workspace.
+- Confirmed that shape changes with the user's current position; no automatic centering or default-position change.
+- Specified header controls, the five-item overflow-menu order, compact menu width, persistent configurable menu visibility/order/search, and in-app diagnostics placement.
+- Added the near-square linear Drag here target requirements while preserving existing MIME/privacy checks.
+- Canonical specification: `docs/SHELF_REDESIGN_SPEC.md`.
+- Documentation/approval only. Implementation and verification remain open.
+
