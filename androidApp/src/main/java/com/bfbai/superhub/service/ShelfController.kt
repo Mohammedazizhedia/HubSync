@@ -2348,6 +2348,9 @@ class ShelfController(
             setStroke(px(1), ShelfStyle.panelStroke)
         }
         sv.background = bg
+        sv.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp + 2f).toFloat() else 0f
+        sv.clipToOutline = true
+        sv.outlineProvider = ViewOutlineProvider.BACKGROUND
         sv.layoutParams = FrameLayout.LayoutParams(
             px(ShelfStyle.menuWidthDp), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
         ).apply {
@@ -2388,6 +2391,9 @@ class ShelfController(
         bg.setColor(ShelfStyle.menuColor)
         bg.setStroke(px(1), ShelfStyle.panelStroke)
         layer.background = bg
+        layer.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp + 2f).toFloat() else 0f
+        layer.clipToOutline = true
+        layer.outlineProvider = ViewOutlineProvider.BACKGROUND
 
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.HORIZONTAL
@@ -3141,7 +3147,7 @@ class ShelfController(
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(px(6), px(6), px(6), px(2))
         val boxBg = GradientDrawable()
-        boxBg.cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
+        boxBg.cornerRadius = (ShelfStyle.cardCornerDp + if (ShelfStyle.floating3dEnabled) ShelfStyle.floatingCornerExtraDp else 0f) * dp + px(2)
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
