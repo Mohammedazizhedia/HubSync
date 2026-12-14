@@ -24,3 +24,11 @@
 - These artifacts verify the b206 checkpoint only. Later source refinements for stable drag-row identity and direct quick-note creation were committed afterward and require a new exact-head run.
 - No new version was created or distributed.
 
+## 1.0.4 / build 331 — exact-head CI verification
+
+- Commit: `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
+- Workflow run: `49368100804` (run 539), all steps passed: Debug, persistent-signed Release, Unit Tests, Android resource XML validation, artifact naming, and uploads.
+- Release artifact ID `16798804237`; SHA-256 `d4f02a044d6dadcb300d8ea7555f3a1c43ece23481ce7d7efe9e2428773c85ac`.
+- Debug artifact ID `16796409185`; SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
+- This is CI evidence, not physical-device acceptance. Version remains 1.0.4 / build 331; no merge or public release is claimed.
+
