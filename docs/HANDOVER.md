@@ -65,3 +65,11 @@ Run `49367163902` (run 525) completed successfully at `b206d9d95e6586cd0007e24ee
 
 This run predates the later source refinements (`a17193e`, `63143e6`, `c31058c`). Do not treat it as verification of the latest head; obtain another exact-head run.
 
+## Exact-head CI result
+
+Workflow `49368100804` (run 539) passed at exact HEAD `008d8617bf8937ebcedb8ad157ca278b6a7a6461`. Debug, persistent-signed Release, Unit Tests, Android resource XML validation, artifact naming, and uploads succeeded.
+- Release artifact `16798804237`, SHA-256 `d4f02a044d6dadcb300d8ea7555f3a1c43ece23481ce7d7efe9e2428773c85ac`.
+- Debug artifact `16796409185`, SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
+
+Next gate is physical-device acceptance on phone/tablet. Do not merge or claim visual completion until the user has verified the actual shelf states and interactions.
+
