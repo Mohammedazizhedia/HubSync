@@ -464,3 +464,11 @@ Workflow run `49366202539` (run 510) on pre-final checkpoint `21fa49c0b4bfb8efc1
 
 Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`. Build and test execution remain OPEN.
 
+### Track F — interaction refinement
+
+- [x] Preserve stable Compose identity by action ID during drag reorder.
+- [x] Open the quick-note card directly into a new standalone note editor; keep the header pencil opening the notes list.
+- [ ] Re-run CI on the exact latest source head after these refinements.
+
+Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
+
