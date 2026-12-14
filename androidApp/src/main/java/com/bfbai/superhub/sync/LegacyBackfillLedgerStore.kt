@@ -8,6 +8,8 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 /**
  * Permanent per-device ledger for explicitly selected legacy items.
@@ -62,10 +64,8 @@ internal class LegacyBackfillLedgerStore(context: Context) {
         if (base.exists() || backup.exists()) {
             val raw = try {
                 atomic.openRead().use { input ->
-                    val bytes = input.readBytes()
-                    if (bytes.size > LegacyBackfillLedgerPolicy.MAX_JOURNAL_BYTES) {
-                        throw IOException("Backfill ledger exceeds size limit")
-                    }
+                    val bytes = readBounded(input, LegacyBackfillLedgerPolicy.MAX_JOURNAL_BYTES)
+                        ?: throw IOException("Backfill ledger exceeds size limit")
                     Charsets.UTF_8.newDecoder()
                         .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                         .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
@@ -125,4 +125,21 @@ internal class LegacyBackfillLedgerStore(context: Context) {
             false
         }
     }
+}
+
+
+/** Enforce the byte ceiling while reading, not after an unbounded allocation. */
+private fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {
+    val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
+    val buffer = ByteArray(8_192)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        total += count
+        if (total > maxBytes) return null
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
