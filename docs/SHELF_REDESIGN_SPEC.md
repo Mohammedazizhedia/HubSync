@@ -102,3 +102,7 @@ Source changes are now present on `fix/privacy-disclosure-sync-v1`:
 - Added unit cases for edge dimensions, free-position square dimensions, opt-out behavior, and hidden touch sliver.
 - The quick-note card is a preview/entry point to standalone My Notes, not a separate group note store.
 
+### Edge-grip sizing decision
+
+The default edge-docked grip is now compact (38 × 82 dp), rather than the previous narrow 24 × 150 dp strip. Existing custom dimensions are preserved. Only the untouched legacy defaults (24 × 150 dp) are migrated, and the saved tile center is adjusted to avoid an apparent position jump. The free-position square remains independently configurable.
+
