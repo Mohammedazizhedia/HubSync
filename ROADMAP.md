@@ -452,3 +452,7 @@ Implemented in source on the corrective branch:
 
 Latest source checkpoint after these additions: `16a5e46e62952f570f16392f9ab37fc76f067bda`. Automated test execution and build remain unverified.
 
+### CI blocker — 2026-12-14
+
+Workflow run `49366202539` (run 510) on pre-final checkpoint `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` was cancelled before any job was assigned. No test/build logs or artifacts exist. The latest branch head `e60da202f81c9a5533a80542fd0e55195a74a46d` has no run associated. CI/build verification remains OPEN; do not infer pass/fail from the cancelled run.
+
