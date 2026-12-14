@@ -513,6 +513,7 @@ class ShelfController(
     private val titleTv: TextView = TextView(ctx)
     private val countTv: TextView = TextView(ctx)
     private val menuBtn: TextView = TextView(ctx)
+    private val notesBtn: TextView = TextView(ctx)
     private val grip: View = View(ctx)
     private val categoryBar: HorizontalScrollView = HorizontalScrollView(ctx)
     private val categoryRow: LinearLayout = LinearLayout(ctx)
@@ -648,14 +649,22 @@ class ShelfController(
         titleBox.addView(titleTv)
         titleBox.addView(countTv)
 
+        notesBtn.text = "✎"
+        notesBtn.textSize = 19f
+        notesBtn.gravity = Gravity.CENTER
+        notesBtn.setPadding(px(10), px(6), px(10), px(6))
+        notesBtn.contentDescription = tr("ملاحظاتي", "My Notes")
+        notesBtn.setOnClickListener { openScreen(NotesActivity::class.java) }
+
         menuBtn.text = "⋮"
         menuBtn.textSize = 22f
         menuBtn.gravity = Gravity.CENTER
-        menuBtn.setPadding(px(14), px(6), px(14), px(6))
+        menuBtn.setPadding(px(12), px(6), px(12), px(6))
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
         topBar.addView(titleBox)
+        topBar.addView(notesBtn)
         topBar.addView(menuBtn)
 
         val gripBg = GradientDrawable()
@@ -931,6 +940,7 @@ class ShelfController(
         countTv.setTextColor(ShelfStyle.subTextColor)
         countTv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         menuBtn.setTextColor(ShelfStyle.accent)
+        notesBtn.setTextColor(ShelfStyle.accent)
         selectCountTv.setTextColor(ShelfStyle.accent)
         selectCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         undoTv.setTextColor(ShelfStyle.textColor)
