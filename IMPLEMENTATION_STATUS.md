@@ -488,3 +488,13 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Notes are local-only in this scope and excluded from clipboard history, ShelfItem/HistoryRepository, group operations, Shared classification, LAN/Relay sync, and current backup/export paths.
 - Acceptance criteria and engineering guardrails: `docs/STANDALONE_NOTES_SPEC.md`.
 - **Status:** requirements only. No source changes, tests, builds, CI pass, or device validation are claimed.
+
+## Standalone Notes / ملاحظاتي — implementation checkpoint (2026-12-14)
+
+- Added `PersonalNote` and a dedicated `PersonalNotesRepository` using its own app-private AtomicFile JSON store. The repository does not use `ShelfItem`, `HistoryRepository`, group notes, or clipboard records.
+- Added a dedicated `NotesActivity` with create/edit/review, title/body search, modified-time ordering, timestamps, delete confirmation and immediate Snackbar Undo.
+- Added explicit text/plain Android Sharesheet actions for one note and all notes. The saved note remains unchanged.
+- Added the Notes entry point to the main Settings screen and registered the activity as non-exported.
+- Added four JVM tests for search, deterministic ordering, Gson round-trip, and created/modified timestamp semantics.
+- **Not yet validated:** Gradle execution, exact-head CI, repository CRUD/failure/restart tests, and physical-device UX.
+- **Sharing boundary:** direct HubSync-to-HubSync note transfer is not implemented. Existing sync receive logic is clipboard-history oriented; routing notes through it would contaminate History. A separate typed, authenticated note-transfer protocol is required before device-to-device sharing can be enabled.
