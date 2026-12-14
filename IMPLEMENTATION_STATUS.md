@@ -429,3 +429,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 
 
 - CI run `49245525266` on `4fa3753320a8bda7516c0928c15cb0914b3cdd0e` caught two compile errors: public exposure of an internal peer type and passing byte arrays to the String overload of Android `NsdServiceInfo.setAttribute`. Both are corrected in the following commit; no artifact or test success is claimed for run 442.
+
+## 2026-12-14 — Batch B deterministic test seam added
+
+- `LanPeerRoster` now owns service-keyed add/remove/clear/snapshot transitions and is used by `SyncManager` for both peer-loss and shutdown cleanup.
+- DNS-SD ID parsing now prefers a validated explicit TXT ID and preserves legacy service-name suffix fallback.
+- Shared badge and filter now call one policy requiring a nonblank remote device ID.
+- Added JVM coverage for roster lifecycle, DNS-SD compatibility/fallback, malformed IDs, and Shared classification.
+- Latest source head: `10edbf07419836946970b81c6fd7827f83f94ee5`.
+- CI for this exact head is not yet visible/confirmed; tests are authored, not reported as passed. Batch B remains OPEN pending exact-head CI. Physical device validation remains deferred.
