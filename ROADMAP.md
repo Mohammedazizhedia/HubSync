@@ -191,3 +191,13 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 - [ ] Reproduce the reported rapid code-block-copy loss scenario on a physical device before changing FIFO queue behavior.
 
 Validation boundary: CI run 49183494220 passed Debug APK, persistent-signed Release APK, and the then-current JVM test suite on commit e015b4efabeab109d20d1f8a3faccc0d02399a17. The subsequent privacy-blocked-poll source/test patch is commit c011f2602bbda5f107f05d15bc0292136ab18aa4; its CI result is pending. Do not close Batch A or start Batch B until burst/overlap tests and physical reproduction are complete.
+
+### Batch A — active/queued capture overlap policy — 2026-12-14
+
+- [x] Add a source-level active-payload identity check so an identical listener/Accessibility callback cannot enqueue a second request while the first is still active.
+- [x] Preserve distinct payloads when Android reuses a clipboard timestamp; retain FIFO ordering and the 256-request pending bound.
+- [~] Add deterministic policy tests for five distinct payloads, duplicate callback overlap, active-versus-queued identity, and queue-capacity boundaries. Source/test code is committed; CI must pass, and this is not a substitute for physical-device burst verification.
+- [ ] Verify five rapid real code-block copies are all saved once and in order on device; test queue saturation and app interruption.
+- [ ] Close legacy-history backfill safety design and durable tombstone/capture-time provenance before enabling any historical replay.
+
+Current source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Batch A remains open; do not proceed to Batch B until automated and physical-device acceptance gates are satisfied.
