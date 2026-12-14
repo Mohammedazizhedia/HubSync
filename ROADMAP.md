@@ -172,3 +172,10 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 - [ ] Reproduce the rapid code-block loss scenario before changing FIFO queue behavior.
 
 **Evidence boundary:** the supplied log proves one successful outgoing LAN delivery acknowledgement and inbound receive activity, but not five-copy FIFO reliability or complete bidirectional two-device delivery. The repeated Samsung rejection is now explained at the polling-guard level; the exact classification reason remains unknown. No code/test/build/device change was made in this checkpoint.
+
+### Batch C — additional menu defect — 2026-12-14
+- [ ] Diagnose and fix the overflow menu/list remaining open after invocation.
+- [ ] Verify supported dismissal paths: outside tap, Back, and selecting an action where applicable; ensure dismissal does not trigger an underlying shelf action.
+- [ ] Repeat open/close cycles on phone and tablet and verify menu responsiveness.
+
+**Status:** user-reported; not yet source-diagnosed or implemented. Keep this in Batch C with menu ordering, visibility, and recovery work.
