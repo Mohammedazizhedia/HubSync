@@ -320,3 +320,21 @@ Acceptance gate:
 3. Review notes-related History interactions and preserve existing data semantics.
 
 **Batch C exit gate:** focused regression tests + exact-head Debug, signed Release, and Unit Tests. No unrelated feature expansion; preserve IDs, timestamps, attachments, privacy gates, and sync protocol.
+
+
+## New user request — Standalone Notes / ملاحظاتي (2026-12-14)
+
+**Separate feature; queued after the existing approved work.** The user explicitly requested a notes experience independent of group notes. Existing group-note behavior must remain unchanged.
+
+- [ ] Build a dedicated Notes screen and editor, reachable from a stable main-app entry point.
+- [ ] Create, view, edit, save, search, and review personal notes.
+- [ ] Persist notes locally and durably with stable IDs and created/modified timestamps.
+- [ ] Add safe delete with Undo/recovery.
+- [ ] Keep notes isolated from ShelfItem/HistoryRepository, clipboard capture, group notes, Shared classification, LAN/Relay sync, and existing backup/export paths.
+- [ ] Add tests for storage round-trip, CRUD, ordering, search, delete/Undo, and restart recovery.
+- [ ] Validate Arabic RTL, English LTR, theme, and accessibility.
+- [ ] Exact-head CI: Debug, signed Release, Unit Tests. Physical-device validation is a separate gate.
+
+Detailed acceptance criteria: `docs/STANDALONE_NOTES_SPEC.md`.
+
+**Status:** requirements recorded; no implementation, build, test, or device validation is claimed yet. This is a new standalone feature track, not a replacement for the existing group-note task and not a reason to reopen completed work.
