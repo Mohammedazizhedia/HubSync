@@ -76,6 +76,37 @@ class HistoryFileSnapshotTest {
     }
 
     @Test
+    fun deletedHistoryRemainsDeletedAfterSnapshotReload() {
+        val item = ShelfItem("deleted private text", "Chrome", 500L)
+        val ledger = HistoryTombstoneLedger()
+        ledger.markDeleted(listOf(item))
+        val persisted = HistoryFileSnapshot(
+            items = emptyList(),
+            tombstones = ledger.snapshot()
+        )
+        val reloaded = HistoryFileSnapshotCodec.decode(HistoryFileSnapshotCodec.encode(persisted))
+        val partition = HistoryRetentionPolicy.partition(listOf(item), reloaded.tombstones)
+        assertTrue(partition.retained.isEmpty())
+        assertEquals(listOf(item), partition.deleted)
+    }
+
+    @Test
+    fun undoRestoresItemAndRemovesItsTombstoneAcrossSnapshotReload() {
+        val item = ShelfItem("undo me", "Chrome", 501L)
+        val ledger = HistoryTombstoneLedger()
+        ledger.markDeleted(listOf(item))
+        ledger.restore(listOf(item))
+        val persisted = HistoryFileSnapshot(
+            items = listOf(item),
+            tombstones = ledger.snapshot()
+        )
+        val reloaded = HistoryFileSnapshotCodec.decode(HistoryFileSnapshotCodec.encode(persisted))
+        val partition = HistoryRetentionPolicy.partition(reloaded.items, reloaded.tombstones)
+        assertEquals(listOf(item), partition.retained)
+        assertTrue(partition.deleted.isEmpty())
+    }
+
+    @Test
     fun onlyProvenancedLocalItemsCanAutoSync() {
         assertTrue(HistorySyncEligibility.shouldAutoSync(true, false, true, false))
         assertFalse(HistorySyncEligibility.shouldAutoSync(null, false, true, false))
