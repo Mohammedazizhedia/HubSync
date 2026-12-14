@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.util.Base64
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.utils.DiagLog
+import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.HistorySyncEligibility
 import com.bfbai.superhub.utils.ItemKind
@@ -693,6 +694,8 @@ object SyncManager {
         // would leave those jobs holding a different in-memory journal snapshot.
         if (started) return
         SyncPrefs.init(ctx)
+        PersonalNotesRepository.init(ctx)
+        scope.launch { runCatching { PersonalNotesRepository.load() } }
         app = ctx.applicationContext
         outboxStore = DurableOutboxStore(ctx.applicationContext)
         backfillLedgerStore = LegacyBackfillLedgerStore(ctx.applicationContext)
@@ -1050,6 +1053,15 @@ object SyncManager {
         dispatch("txt", "test", System.currentTimeMillis(), t.toByteArray(), null, lifecycleGeneration)
     }
 
+    /** Explicit user action: send a typed note envelope to paired HubSync peers, never to clipboard history. */
+    fun sendPersonalNote(title: String, body: String, createdAt: Long, modifiedAt: Long): Boolean {
+        if (!started || !active()) return false
+        val payload = PersonalNoteTransferProtocol.encode(title, body, createdAt, modifiedAt) ?: return false
+        dispatch("note", "personal-note", System.currentTimeMillis(), payload, null, lifecycleGeneration)
+        payload.fill(0)
+        return true
+    }
+
     // ---------- الاستقبال ----------
 
     private sealed class RemoteImageSaveResult {
@@ -1142,6 +1154,26 @@ object SyncManager {
                                 }
                             }
                         }
+                    }
+                    "note" -> {
+                        val note = PersonalNoteTransferProtocol.decode(body)
+                            ?: return consumeMessageId(id)
+                        val saved = try {
+                            PersonalNotesRepository.addSharedNote(
+                                note.title, note.body, note.createdAt, note.modifiedAt
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            DiagLog.d("sync", "received note persistence failed: ${e.javaClass.simpleName}")
+                            false
+                        }
+                        if (!saved) {
+                            result = SyncReceiveOutcome.RETRY
+                            return result
+                        }
+                        contentPersisted = true
+                        DiagLog.d("sync", "received and stored an explicitly shared personal note")
                     }
                     "img" -> {
                         if (!SyncPrefs.images || body.isEmpty() || body.size > MAX_IMAGE + 1024) {
