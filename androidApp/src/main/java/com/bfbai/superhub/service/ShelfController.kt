@@ -82,7 +82,7 @@ data class ShelfItem(
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
-class ClipSnap(val text: String?, val uri: Uri?, val skipped: Boolean, val ts: Long)
+class ClipSnap(val text: String?, val uri: Uri?, val skipped: Boolean, val ts: Long, val skipReason: String? = null)
 
 internal fun withAlpha(color: Int, alpha: Int): Int = (alpha shl 24) or (color and 0x00FFFFFF)
 

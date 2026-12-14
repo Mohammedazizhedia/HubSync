@@ -45,6 +45,7 @@ HubSync is complete for its declared Android scope when:
 - [ ] Verify groups, reorder, pin, search, copy/share, delete, undo, and retention/cleanup behavior.
 - [ ] Close known recovery gaps, including orphaned image handling after process death, without deleting data when History recovery is uncertain.
 - [ ] Add deterministic tests for queue ordering, persistence failure, duplicate capture, and recovery.
+- [~] Fix repeated polling of rejected snapshots and add timestamp-reuse regression tests; source/test changes are authored, execution and burst/device validation remain pending.
 
 **Exit gate:** automated tests pass and physical-device scenarios show no lost/reordered captures or unrecoverable History data.
 

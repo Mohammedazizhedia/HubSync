@@ -1,3 +1,10 @@
+## 2026-12-14 — Clipboard poll retry suppression
+
+- Suppress repeated rejected clipboard snapshots using a dedicated timestamp marker, fixing the 1.5-second poll retry loop without dropping distinct text payloads that reuse a timestamp.
+- Add fixed, content-free rejection reason codes for sensitive items, unsupported MIME types, and unavailable text/image payloads.
+- Add four JVM regression tests for rejected-snapshot suppression and timestamp-reuse behavior.
+- Validation remains pending: Gradle/JVM tests, CI, rapid-copy burst tests, and physical-device verification.
+
 ## 2026-12-13
 
 - Added `ROADMAP.md` with closed product-completion phases P0–P5 and evidence-based exit gates.

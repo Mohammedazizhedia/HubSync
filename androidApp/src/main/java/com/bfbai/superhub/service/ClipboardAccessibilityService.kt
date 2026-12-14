@@ -82,6 +82,8 @@ class ClipboardAccessibilityService : AccessibilityService() {
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
+    // Rejected snapshots have no text/URI, so remember their timestamp separately to stop poll retries.
+    private var lastSkippedClipTs: Long = 0L
     private var lastEvtPkg: String? = null
     private var lastCaptured: String? = null
 
@@ -183,7 +185,15 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         pollNullCount = 0
-        if (snap.ts <= 0L || (snap.ts == lastClipTs && (snap.uri != null || snap.text == lastCaptured))) return
+        if (snap.ts <= 0L || ClipboardPollPolicy.isDuplicate(
+                timestamp = snap.ts,
+                skipped = snap.skipped,
+                lastClipTimestamp = lastClipTs,
+                lastSkippedTimestamp = lastSkippedClipTs,
+                hasImage = snap.uri != null,
+                text = snap.text,
+                lastCapturedText = lastCaptured
+            )) return
         // نسخة إحنا اللي عملناها (لصق من الرف أو مزامنة): نعتبرها اتعالجت من غير ما نسجلها
         if (ignoring) {
             lastClipTs = snap.ts
@@ -389,13 +399,16 @@ class ClipboardAccessibilityService : AccessibilityService() {
                 try { item.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() } }
                 catch (_: Exception) { null }
             }.distinct().joinToString("\n").takeIf { it.isNotBlank() }
+            val imageMime = d?.hasMimeType("image/*") == true
+            val textMime = d == null || d.mimeTypeCount == 0 ||
+                (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }
             when {
-                sensitive -> ClipSnap(null, null, true, ts)
-                d != null && d.hasMimeType("image/*") && imageUri != null ->
-                    ClipSnap(null, imageUri, false, ts)
-                (d == null || d.mimeTypeCount == 0 || (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }) && text != null ->
-                    ClipSnap(text, null, false, ts)
-                else -> ClipSnap(null, null, true, ts)
+                sensitive -> ClipSnap(null, null, true, ts, "sensitive")
+                imageMime && imageUri != null -> ClipSnap(null, imageUri, false, ts)
+                textMime && text != null -> ClipSnap(text, null, false, ts)
+                imageMime -> ClipSnap(null, null, true, ts, "image_unavailable")
+                textMime -> ClipSnap(null, null, true, ts, "text_unavailable")
+                else -> ClipSnap(null, null, true, ts, "unsupported_mime")
             }
         } catch (e: Exception) {
             null
@@ -415,7 +428,12 @@ class ClipboardAccessibilityService : AccessibilityService() {
         direct: Boolean
     ): Res {
         if (s.skipped) {
-            if (s.ts > 0L) lastClipTs = s.ts
+            if (s.ts > 0L) {
+                lastClipTs = s.ts
+                lastSkippedClipTs = s.ts
+            }
+            // Log only a fixed reason code; never include clipboard content or provider text.
+            DiagLog.d("capture", "clipboard snapshot ignored: ${s.skipReason ?: "unsupported"}")
             dbg(tr("اتجاهلته (حساس أو مش نص ولا صورة)", "Ignored (sensitive or not text/image)"))
             return Res.DONE
         }

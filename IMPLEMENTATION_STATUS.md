@@ -1,3 +1,11 @@
+## Clipboard poll retry suppression and safe reason codes — 2026-12-14
+
+- Fixed the confirmed poll-loop defect: a rejected snapshot has no text/URI, so the old duplicate guard retried the same timestamp every 1.5 seconds whenever a prior captured text existed.
+- Added a separate in-memory rejected-snapshot timestamp marker. Repeated rejected snapshots at that timestamp are suppressed, while a distinct text payload that reuses the same platform timestamp is still eligible for the serialized capture queue.
+- Classified rejected snapshots using fixed reason codes (sensitive, unsupported MIME, text unavailable, image unavailable). Diagnostics never include clipboard content or provider-supplied text.
+- Added four JVM policy tests covering repeated rejected snapshots, timestamp reuse with different text, duplicate captured text, and changed timestamps.
+- Validation: source/test changes authored and reviewed against the current branch. Gradle/JVM execution, CI, rapid-copy burst tests, and physical-device verification are still pending; Batch A remains open.
+
 ## Preserve Relay publication across concurrent LAN fallback — 2026-12-13
 
 - Fixed a state-machine race: a concurrent LAN failure can reset an outbox record from IN_FLIGHT to PENDING while a Relay HTTP request that was already accepted is completing.
