@@ -7,13 +7,40 @@ internal data class ClipboardPayloadKey(
     val skipped: Boolean
 )
 
-internal object ClipboardCaptureQueuePolicy {
-    fun isDuplicate(
-        candidate: ClipboardPayloadKey,
-        active: ClipboardPayloadKey?,
-        queued: Iterable<ClipboardPayloadKey>
-    ): Boolean = candidate == active || queued.any { it == candidate }
+/**
+ * The real bounded FIFO used by ClipboardAccessibilityService.
+ * A null key means Android did not expose an immutable clipboard snapshot yet;
+ * such requests still occupy FIFO capacity but cannot be payload-deduplicated.
+ */
+internal class ClipboardCaptureQueue<T>(private val maxPending: Int) {
+    data class Entry<T>(val request: T, val key: ClipboardPayloadKey?)
 
-    fun hasPendingCapacity(pendingCount: Int, maxPending: Int): Boolean =
-        pendingCount >= 0 && maxPending >= 0 && pendingCount < maxPending
+    enum class OfferResult { STARTED, QUEUED, DUPLICATE, FULL }
+
+    private val pending = ArrayDeque<Entry<T>>()
+    private var active: Entry<T>? = null
+
+    val isActive: Boolean get() = active != null
+    val activeKey: ClipboardPayloadKey? get() = active?.key
+    val pendingCount: Int get() = pending.size
+
+    fun offer(request: T, key: ClipboardPayloadKey?): OfferResult {
+        if (key != null && (active?.key == key || pending.any { it.key == key })) {
+            return OfferResult.DUPLICATE
+        }
+        val entry = Entry(request, key)
+        if (active == null) {
+            active = entry
+            return OfferResult.STARTED
+        }
+        if (maxPending < 0 || pending.size >= maxPending) return OfferResult.FULL
+        pending.addLast(entry)
+        return OfferResult.QUEUED
+    }
+
+    /** Completes the active request and promotes the oldest pending request. */
+    fun complete(): Entry<T>? {
+        active = pending.removeFirstOrNull()
+        return active
+    }
 }
