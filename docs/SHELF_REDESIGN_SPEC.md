@@ -111,3 +111,11 @@ The default edge-docked grip is now compact (38 × 82 dp), rather than the previ
 - The quick-note card opens the standalone My Notes editor directly in new-note mode; the header pencil opens the notes list.
 - Menu reorder items retain stable composition identity while moving so a reorder gesture is not cancelled by row re-indexing.
 
+
+
+## Drag-reorder hardening — 2026-12-14
+
+- Centralized menu reordering in `ShelfMenuOrderPolicy.move(order, id, delta)`; the Settings drag gesture now delegates to the same deterministic policy used by tests.
+- Added regression coverage for upward/downward movement, top/bottom clamping, unknown IDs, and preservation of all menu actions (including hidden actions).
+- This removes duplicated inline list-mutation logic and gives the drag interaction a testable reorder contract.
+- Status: source and tests committed; hosted CI execution is pending. This does not prove physical touch interaction or process-restart persistence on a device.
