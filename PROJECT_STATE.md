@@ -51,6 +51,14 @@ Implemented in source:
 - Updated `docs/SHELF_REDESIGN_SPEC.md`, `IMPLEMENTATION_STATUS.md`, and `ROADMAP.md` with the exact scope and acceptance gates.
 - GitHub Actions run `49391216738` (run 551) is now queued/pending for settled PR head `56a1dee20ca68d1fe45e8e3bd11a2dfd40beda87`; no test/build success is claimed for this change yet. Earlier run `49391037236` was cancelled during concurrent branch updates.
 
-## Next bounded action
+## Latest validation result
 
-Check run `49391037236` to terminal status and inspect failed steps/logs if needed. If it passes, retain physical interaction/restart validation as an explicit device gate. Keep PR #1 Draft/unmerged until the deferred device acceptance is completed. Update this file only when verified project truth changes.
+
+### CI failure and compile correction — 2026-12-14
+- Run `49391216738` reached Android compilation and failed at `SettingsActivity.kt:704` because `ShelfMenuOrderPolicy` was referenced without importing it from `com.bfbai.superhub.service`.
+- Added the missing import in commit `da2468ce6ddad5cf17d629be4189c890ea055ccc`.
+- XML validation and Android SDK/JDK setup passed in the failed run; Debug compilation failed, so Release, Unit Tests, and artifact upload were skipped.
+- A fresh CI run on the corrected exact head has not yet been observed. Do not mark this batch green until that run passes.
+
+## Next bounded action
+Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be4189c890ea055ccc`; inspect compiler/test output. If green, continue source audits and retain physical-device acceptance as an explicit gate.
