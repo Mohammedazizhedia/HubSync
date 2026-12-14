@@ -8,6 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +57,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -150,7 +164,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
     var editing by remember { mutableStateOf<PersonalNote?>(null) }
     var creating by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
+    var bodyField by remember { mutableStateOf(TextFieldValue("")) }
     var pendingDelete by remember { mutableStateOf<PersonalNote?>(null) }
     var pendingDeviceShare by remember { mutableStateOf<PersonalNote?>(null) }
     var undoNote by remember { mutableStateOf<PersonalNote?>(null) }
@@ -160,7 +174,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
         if (startNewNote) {
             creating = true
             title = ""
-            body = ""
+            bodyField = TextFieldValue("")
         }
     }
     BackHandler(enabled = editing != null || creating) {
@@ -229,8 +243,8 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                     navigationIcon = { IconButton(onClick = { editing = null; creating = false }) { Icon(Icons.Default.ArrowBack, null) } },
                     actions = {
                         IconButton(onClick = {
-                            val saved = (current ?: PersonalNote()).copy(title = title, body = body)
-                            if (title.isBlank() && body.isBlank()) {
+                            val saved = (current ?: PersonalNote()).copy(title = title, body = bodyField.text)
+                            if (title.isBlank() && bodyField.text.isBlank()) {
                                 Toast.makeText(context, tr("اكتب عنوانًا أو محتوى أولًا", "Enter a title or note first"), Toast.LENGTH_SHORT).show()
                             } else scope.launch {
                                 if (PersonalNotesRepository.upsert(saved)) {
@@ -243,17 +257,38 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                 )
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                OutlinedTextField(
-                    value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
-                    label = { Text(tr("العنوان", "Title")) }, singleLine = true
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = body, onValueChange = { body = it }, modifier = Modifier.fillMaxSize(),
-                    label = { Text(tr("اكتب ملاحظتك هنا", "Write your note")) },
-                    minLines = 8
-                )
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(tr("عنوان الملاحظة", "NOTE TITLE"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text(tr("اكتب عنوانًا واضحًا", "Give your note a clear title")) },
+                            singleLine = true, shape = RoundedCornerShape(13.dp))
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+                ) {
+                    Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        Text(tr("تنسيق سريع", "QUICK FORMATTING"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        NoteFormattingToolbar(value = bodyField, onValueChange = { bodyField = it }, borderColor = MaterialTheme.colorScheme.outline)
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().weight(1f).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)
+                ) {
+                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                        Text(tr("محتوى الملاحظة", "NOTE BODY"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(value = bodyField, onValueChange = { bodyField = it }, modifier = Modifier.fillMaxSize(),
+                            placeholder = { Text(tr("اكتب أفكارك هنا…", "Write your thoughts here…")) },
+                            minLines = 8, shape = RoundedCornerShape(14.dp))
+                    }
+                }
             }
         }
         return
@@ -306,10 +341,12 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                     items(filtered, key = { it.id }) { note ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                title = note.title; body = note.body; editing = note
+                                title = note.title; bodyField = TextFieldValue(note.body); editing = note
                             },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors()
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
+                            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                         ) {
                             Column(Modifier.padding(14.dp)) {
                                 Row(Modifier.fillMaxWidth()) {
@@ -327,7 +364,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                                     }) { Icon(Icons.Default.Share, tr("مشاركة", "Share")) }
                                     IconButton(onClick = { pendingDelete = note }) { Icon(Icons.Default.Delete, tr("حذف", "Delete")) }
                                 }
-                                Text(note.body, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                Text(notePreview(note.body), maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     tr("إنشاء: ", "Created: ") +
