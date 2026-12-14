@@ -5,8 +5,6 @@ import android.content.Context
 import android.util.AtomicFile
 import com.bfbai.superhub.service.ShelfItem
 import com.google.gson.Gson
-import com.google.gson.JsonParser
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -41,7 +39,7 @@ class HistoryManager(context: Context) {
             try {
                 output = atomicFile.startWrite()
                 val snapshot = HistoryFileSnapshot(items = items, tombstones = tombstones)
-                output.write(gson.toJson(snapshot).toByteArray(Charsets.UTF_8))
+                output.write(HistoryFileSnapshotCodec.encode(snapshot, gson).toByteArray(Charsets.UTF_8))
                 atomicFile.finishWrite(output)
                 true
             } catch (e: CancellationException) {
@@ -69,17 +67,9 @@ class HistoryManager(context: Context) {
             } else {
                 try {
                     val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val root = JsonParser.parseString(json)
-                    if (root.isJsonArray) {
-                        // V1 and earlier stored a bare ShelfItem array. Preserve it as local-only
-                        // legacy data until the user explicitly reviews a backfill candidate.
-                        val type = object : TypeToken<List<ShelfItem>>() {}.type
-                        HistoryFileSnapshot(items = gson.fromJson<List<ShelfItem>>(root, type) ?: emptyList())
-                    } else if (root.isJsonObject) {
-                        gson.fromJson(root, HistoryFileSnapshot::class.java) ?: HistoryFileSnapshot()
-                    } else {
-                        HistoryFileSnapshot()
-                    }
+                    // V1 and earlier stored a bare ShelfItem array. The codec keeps those
+                    // records unprovenanced so they remain local until explicit review.
+                    HistoryFileSnapshotCodec.decode(json, gson)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: FileNotFoundException) {
