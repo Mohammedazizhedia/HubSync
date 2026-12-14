@@ -1,0 +1,246 @@
+// Built with BFB.AI
+package com.bfbai.superhub.ui
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bfbai.superhub.service.ThemeEngine
+import com.bfbai.superhub.service.tr
+import com.bfbai.superhub.utils.PersonalNote
+import com.bfbai.superhub.utils.PersonalNotesRepository
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class NotesActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ThemeEngine.init(this)
+        PersonalNotesRepository.init(this)
+        setContent { AppRoot { PersonalNotesScreen { finish() } } }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PersonalNotesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val notes by PersonalNotesRepository.notes.collectAsState()
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<PersonalNote?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<PersonalNote?>(null) }
+    var undoNote by remember { mutableStateOf<PersonalNote?>(null) }
+
+    LaunchedEffect(Unit) { PersonalNotesRepository.load() }
+    BackHandler(enabled = editing != null || creating) {
+        editing = null
+        creating = false
+    }
+
+    val filtered = remember(notes, query) {
+        val q = query.trim()
+        if (q.isEmpty()) notes else notes.filter {
+            it.title.contains(q, ignoreCase = true) || it.body.contains(q, ignoreCase = true)
+        }
+    }
+
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(tr("حذف الملاحظة؟", "Delete note?")) },
+            text = { Text(tr("تقدر تسترجعها فورًا بعد الحذف.", "You can restore it immediately after deletion.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val item = pendingDelete
+                    pendingDelete = null
+                    if (item != null) scope.launch {
+                        undoNote = PersonalNotesRepository.delete(item.id)
+                        if (undoNote != null) {
+                            val result = snackbar.showSnackbar(tr("تم حذف الملاحظة", "Note deleted"), tr("تراجع", "Undo"))
+                            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                undoNote?.let { PersonalNotesRepository.restore(it) }
+                            }
+                            undoNote = null
+                        }
+                    }
+                }) { Text(tr("حذف", "Delete")) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(tr("إلغاء", "Cancel")) } }
+        )
+    }
+
+    if (editing != null || creating) {
+        val current = editing
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(if (creating) tr("ملاحظة جديدة", "New note") else tr("تعديل الملاحظة", "Edit note")) },
+                    navigationIcon = { IconButton(onClick = { editing = null; creating = false }) { Icon(Icons.Default.ArrowBack, null) } },
+                    actions = {
+                        IconButton(onClick = {
+                            val saved = (current ?: PersonalNote()).copy(title = title, body = body)
+                            if (title.isBlank() && body.isBlank()) {
+                                Toast.makeText(context, tr("اكتب عنوانًا أو محتوى أولًا", "Enter a title or note first"), Toast.LENGTH_SHORT).show()
+                            } else scope.launch {
+                                if (PersonalNotesRepository.upsert(saved)) {
+                                    editing = null
+                                    creating = false
+                                } else Toast.makeText(context, tr("تعذر حفظ الملاحظة", "Could not save note"), Toast.LENGTH_LONG).show()
+                            }
+                        }) { Text(tr("حفظ", "Save")) }
+                    }
+                )
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                OutlinedTextField(
+                    value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(tr("العنوان", "Title")) }, singleLine = true
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = body, onValueChange = { body = it }, modifier = Modifier.fillMaxSize(),
+                    label = { Text(tr("اكتب ملاحظتك هنا", "Write your note")) },
+                    minLines = 8
+                )
+            }
+        }
+        return
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(tr("ملاحظاتي", "My Notes")) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) } },
+                actions = {
+                    IconButton(
+                        enabled = notes.isNotEmpty(),
+                        onClick = {
+                            val payload = notes.joinToString("\n\n──────────\n\n") {
+                                (it.title.ifBlank { tr("بدون عنوان", "Untitled") } + "\n" + it.body).trim()
+                            }
+                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, tr("ملاحظاتي", "My Notes"))
+                                putExtra(Intent.EXTRA_TEXT, payload)
+                            }, tr("مشاركة الملاحظات", "Share notes")))
+                        }
+                    ) { Icon(Icons.Default.Share, tr("مشاركة الكل", "Share all")) }
+                }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = {
+                title = ""; body = ""; editing = null; creating = true
+            }) { Icon(Icons.Default.NoteAdd, tr("ملاحظة جديدة", "New note")) }
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(tr("ابحث في الملاحظات", "Search notes")) },
+                leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true
+            )
+            Spacer(Modifier.height(12.dp))
+            if (filtered.isEmpty()) {
+                Text(
+                    if (notes.isEmpty()) tr("لسه مفيش ملاحظات. ابدأ بملاحظة جديدة.", "No notes yet. Create your first note.")
+                    else tr("لا توجد نتائج مطابقة.", "No matching notes."),
+                    modifier = Modifier.padding(vertical = 24.dp), fontSize = 15.sp
+                )
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(filtered, key = { it.id }) { note ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                title = note.title; body = note.body; editing = note
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors()
+                        ) {
+                            Column(Modifier.padding(14.dp)) {
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text(note.title.ifBlank { tr("بدون عنوان", "Untitled") }, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    IconButton(onClick = {
+                                        val text = (note.title + "\n\n" + note.body).trim()
+                                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, note.title.ifBlank { tr("ملاحظة من HubSync", "HubSync note") })
+                                            putExtra(Intent.EXTRA_TEXT, text)
+                                        }, tr("مشاركة الملاحظة", "Share note")))
+                                    }) { Icon(Icons.Default.Share, tr("مشاركة", "Share")) }
+                                    IconButton(onClick = { pendingDelete = note }) { Icon(Icons.Default.Delete, tr("حذف", "Delete")) }
+                                }
+                                Text(note.body, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).format(Date(note.modifiedAt)),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
