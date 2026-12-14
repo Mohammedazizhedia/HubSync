@@ -241,3 +241,17 @@ Latest code commit: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`. Documentation up
 - [ ] Complete deterministic clipboard burst/overlap/queue saturation tests and physical-device acceptance checklist (deferred by user).
 
 **Batch A gate:** still OPEN. Batch B must not start until the remaining legacy review/send path, automated clipboard queue tests, and deferred physical acceptance are complete. The completed tombstone and retention work is a closed subtask, not closure of Batch A.
+
+
+### Batch A — CI checkpoint after FIFO test correction — 2026-12-14
+
+- [x] Replace the queue tests' incorrect completion model: the first request is already active; each `complete()` returns only the next promoted request.
+- [x] Verify five distinct requests drain in FIFO order under the production bounded queue.
+- [x] Verify saturation rejects the next request without changing the order of accepted requests.
+- [x] CI run `49239291657` (run 428), commit `915307b20666954f5fa19aed4cf6e6c24b4233e6`: Debug APK, persistent-signed Release APK, and all unit tests passed; artifact rename and both uploads succeeded.
+- [x] Confirm artifacts: Debug `HubSync-v1.0.4-build331-debug` (ID `16729045601`); Release `HubSync-v1.0.4-build331-release` (ID `16729310112`). Both are available and not expired.
+- [ ] Reproduce five rapid real code-block copies on a physical device and verify exactly-once FIFO persistence. Device validation remains deferred until user requests it.
+- [ ] Review capture-token/completion ownership in service and close any remaining rejected-poll edge cases.
+- [ ] Design and implement explicit, consent-based legacy-history review/backfill with durable idempotency; no automatic legacy send.
+
+**Status:** source tests and hosted CI pass. Batch A remains OPEN: physical-device acceptance and safe explicit legacy backfill are not complete. Do not start Batch B.
