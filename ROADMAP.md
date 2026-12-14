@@ -180,3 +180,14 @@ Detailed requirements and acceptance criteria are recorded in `docs/USER_FEEDBAC
 - [ ] Repeat open/close cycles on phone and tablet and verify menu responsiveness.
 
 **Status:** user-reported; not yet source-diagnosed or implemented. Keep this in Batch C with menu ordering, visibility, and recovery work.
+
+### Batch A — rejected and privacy-blocked poll suppression — 2026-12-14
+
+- [x] Distinguish sensitive-flag, unsupported-MIME, and unusable-text rejection causes through fixed safe reason codes; clipboard content is never included in diagnostics.
+- [x] Suppress repeated identical rejected snapshots while allowing distinct payloads that reuse the same platform timestamp.
+- [x] Suppress repeated identical source-policy-blocked snapshots in memory only; preserve privacy decisions and allow a distinct payload with a reused timestamp.
+- [x] Add JVM policy tests for rejected-snapshot repeats, timestamp reuse, and privacy-blocked snapshot identity.
+- [ ] Add deterministic tests for five distinct rapid copies, overlapping listener/Accessibility callbacks, active-versus-queued requests, and queue saturation.
+- [ ] Reproduce the reported rapid code-block-copy loss scenario on a physical device before changing FIFO queue behavior.
+
+Validation boundary: CI run 49183494220 passed Debug APK, persistent-signed Release APK, and the then-current JVM test suite on commit e015b4efabeab109d20d1f8a3faccc0d02399a17. The subsequent privacy-blocked-poll source/test patch is commit c011f2602bbda5f107f05d15bc0292136ab18aa4; its CI result is pending. Do not close Batch A or start Batch B until burst/overlap tests and physical reproduction are complete.
