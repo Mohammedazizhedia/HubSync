@@ -207,3 +207,18 @@ Current source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Batch A remains
 - User instruction: defer all hands-on phone/tablet acceptance tests until a later session; keep them recorded as pending and do not block continued source-level work solely on device access.
 - Deferred device checklist: (1) five distinct rapid code-block copies saved exactly once and in FIFO order; (2) duplicate listener/Accessibility callback overlap; (3) queue saturation and recovery; (4) source-app privacy exclusion is not bypassed; (5) pairing/sync delivery across two physical devices.
 - Continue automated JVM/CI validation and safe legacy-history design now. Before declaring Batch A fully production-verified, revisit this checklist and record device model, app build, steps, and observed results. No physical-device result is implied by this scheduling note.
+
+### Batch A — legacy history safety foundation — 2026-12-14
+
+- [x] Add capture-time provenance to newly captured local text and image records; mark remote rows local-only.
+- [x] Restrict automatic outbound sync to records with explicit capture-time approval; keep legacy/unprovenanced records local.
+- [x] Introduce a versioned history envelope with backward-compatible reading of the prior JSON-array format.
+- [x] Persist opaque deletion tombstones and restore them at startup; Undo removes the corresponding tombstone.
+- [x] Expose legacy rows as review candidates without enabling automatic replay.
+- [x] Add JVM tests for legacy migration, versioned snapshot round-trip, tombstone digest behavior, and sync eligibility.
+- [ ] Add repository-level tests for delete/undo/restart tombstone persistence and shared image-path safety.
+- [ ] Implement explicit user review/selection and a dedicated one-time send path for approved legacy rows; do not use the ordinary capture watcher.
+- [ ] Run the previously deferred physical-device acceptance checklist when devices are available.
+
+Safety design: `docs/LEGACY_SYNC_BACKFILL_SAFETY.md`.
+Latest code commit: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`. Documentation updates are being committed now; CI for the resulting head must pass before this source batch is accepted.
