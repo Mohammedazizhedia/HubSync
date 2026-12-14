@@ -19,6 +19,21 @@ import org.json.JSONObject
  * سجل واحد لكل الإعدادات: شاشة الإعدادات بتقرا وتكتب بالمفتاح، والرف بيتحدث فوراً.
  * قيم ShelfStyle بتتحفظ هنا، وقيم ShelfBehavior بتتحفظ في ملفها هي.
  */
+internal object ShelfClosedGeometryPolicy {
+    fun size(
+        hidden: Boolean,
+        freePosition: Boolean,
+        squareEnabled: Boolean,
+        squareDp: Float,
+        edgeWidthDp: Float,
+        edgeHeightDp: Float
+    ): Pair<Float, Float> = when {
+        hidden -> 12f to edgeHeightDp
+        freePosition && squareEnabled -> squareDp to squareDp
+        else -> edgeWidthDp to edgeHeightDp
+    }
+}
+
 internal object ShelfMenuOrderPolicy {
     val defaultOrder = listOf("groups", "cleanup", "history", "private", "pair")
     private val allowed = defaultOrder.toSet()
