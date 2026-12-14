@@ -44,3 +44,28 @@ internal object HistorySyncEligibility {
     fun shouldAutoSync(captureEligible: Boolean?, remote: Boolean, active: Boolean, privateMode: Boolean): Boolean =
         captureEligible == true && !remote && active && !privateMode
 }
+
+
+/** Thread-safe in-memory ledger whose opaque keys are persisted in HistoryFileSnapshot. */
+internal class HistoryTombstoneLedger {
+    private val lock = Any()
+    private val keys = LinkedHashSet<String>()
+
+    fun replace(snapshot: Set<String>) = synchronized(lock) {
+        keys.clear()
+        keys.addAll(snapshot)
+    }
+
+    fun snapshot(): Set<String> = synchronized(lock) { keys.toSet() }
+
+    fun markDeleted(items: Iterable<ShelfItem>) = synchronized(lock) {
+        items.forEach { keys.add(HistoryTombstoneKey.of(it)) }
+    }
+
+    fun restore(items: Iterable<ShelfItem>) = synchronized(lock) {
+        items.forEach { keys.remove(HistoryTombstoneKey.of(it)) }
+    }
+
+    fun contains(item: ShelfItem): Boolean =
+        synchronized(lock) { HistoryTombstoneKey.of(item) in keys }
+}
