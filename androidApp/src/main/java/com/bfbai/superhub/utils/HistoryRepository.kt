@@ -545,7 +545,7 @@ object HistoryRepository {
         _items.update { list ->
             normalize(
                 list.map { i ->
-                    if (targets.any { same(i, it) }) i.copy(groupId = id, groupName = nm) else i
+                    if (targets.any { same(i, it) }) i.copy(groupId = id, groupName = nm, groupNote = null) else i
                 }
             )
         }
@@ -561,11 +561,14 @@ object HistoryRepository {
             val tgt = list.firstOrNull { same(it, target) } ?: return@update list
             val gid = tgt.groupId ?: newGroupId()
             val name = tgt.groupName
+            val note = if (tgt.groupId == null) null else list.firstOrNull {
+                it.groupId == tgt.groupId && !it.groupNote.isNullOrBlank()
+            }?.groupNote
             normalize(
                 list.map { i ->
                     when {
-                        same(i, cur) -> i.copy(groupId = gid, groupName = name)
-                        same(i, tgt) && tgt.groupId == null -> i.copy(groupId = gid, groupName = null)
+                        same(i, cur) -> i.copy(groupId = gid, groupName = name, groupNote = note)
+                        same(i, tgt) && tgt.groupId == null -> i.copy(groupId = gid, groupName = null, groupNote = null)
                         else -> i
                     }
                 }
@@ -577,9 +580,10 @@ object HistoryRepository {
     fun addToGroup(targets: List<ShelfItem>, groupId: String, groupName: String?) {
         if (targets.isEmpty() || groupId.isBlank()) return
         _items.update { list ->
+            val note = list.firstOrNull { it.groupId == groupId && !it.groupNote.isNullOrBlank() }?.groupNote
             normalize(
                 list.map { item ->
-                    if (targets.any { same(item, it) }) item.copy(groupId = groupId, groupName = groupName)
+                    if (targets.any { same(item, it) }) item.copy(groupId = groupId, groupName = groupName, groupNote = note)
                     else item
                 }
             )
