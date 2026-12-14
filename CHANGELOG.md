@@ -501,3 +501,7 @@
 - Recorded inbound text receive events and Relay receipt publication separately from end-to-end delivery verification.
 - Diagnosed why an ignored clipboard snapshot can be polled repeatedly: its null text/URI fields do not satisfy the current duplicate guard when a previous `lastCaptured` value is non-null.
 - No runtime behavior changed. Reason-specific safe diagnostics, timestamp-reuse-safe suppression, and deterministic regression tests remain pending.
+
+## 2026-12-14 — Overflow menu dismissal defect reported
+- Recorded the user-reported issue that the opened menu/list does not close as expected.
+- Added expected dismissal behavior and phone/tablet acceptance checks to the feedback plan. No code behavior changed.
