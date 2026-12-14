@@ -572,3 +572,10 @@
 - Explicitly labels this as historical/recent activity rather than live connectivity; no false online status is inferred from history.
 - Rejects malformed peer IDs from display attribution while preserving the existing sync content path.
 - Batch B remains open for a trustworthy live paired-device roster and its lifecycle tests.
+
+
+## 2026-12-14 — LAN discovery names
+
+- Added optional DNS-SD TXT metadata for the local device display name, preserving the existing service name and transport format.
+- Exposed resolved peers with validated IDs, sanitized names, and deterministic per-device color in Sync settings; remove peers on NSD loss or LAN shutdown.
+- Clearly distinguishes local-network discoverability from an active connection or transfer; recent Relay peers remain listed separately.

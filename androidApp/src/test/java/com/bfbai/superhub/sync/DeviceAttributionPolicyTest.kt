@@ -14,6 +14,12 @@ class DeviceAttributionPolicyTest {
     }
 
     @Test
+    fun deviceIdExtractedFromDnsSdServiceSuffixIsValidated() {
+        assertEquals("a1b2c3d4", DeviceAttributionPolicy.sanitizeDeviceId("hubsync-room-a1b2c3d4".substringAfterLast('-')))
+        assertEquals(null, DeviceAttributionPolicy.sanitizeDeviceId("hubsync-room-device".substringAfterLast('-')))
+    }
+
+    @Test
     fun rejectsMalformedUntrustedDeviceIdsForDisplayAttribution() {
         assertEquals("a1b2c3d4", DeviceAttributionPolicy.sanitizeDeviceId("a1b2c3d4"))
         assertEquals(null, DeviceAttributionPolicy.sanitizeDeviceId("../private"))

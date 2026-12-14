@@ -68,6 +68,8 @@ internal data class PendingRelayReceipt(
     val createdAtMillis: Long
 )
 
+internal data class LanPeerInfo(val deviceId: String, val displayName: String)
+
 /** إعدادات المزامنة (محلية على الجهاز، وسر الربط مشفّر بـ Keystore) */
 object SyncPrefs {
     private var p: SharedPreferences? = null
@@ -633,6 +635,13 @@ object SyncManager {
     private val inFlightIds = ConcurrentHashMap.newKeySet<String>()
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
+    private val peerNames = ConcurrentHashMap<String, LanPeerInfo>()
+    private val _lanPeers = MutableStateFlow<List<LanPeerInfo>>(emptyList())
+    val lanPeers: StateFlow<List<LanPeerInfo>> = _lanPeers.asStateFlow()
+
+    private fun publishLanPeers() {
+        _lanPeers.value = peerNames.values.sortedBy { it.deviceId }
+    }
 
     private fun rememberSeenId(id: String) {
         synchronized(seenIds) {
@@ -1272,6 +1281,8 @@ object SyncManager {
             regListener = null
             nsd = null
             peers.clear()
+            peerNames.clear()
+            publishLanPeers()
             synchronized(resolveQ) { resolveQ.clear(); resolving = false }
             refresh()
         }
@@ -1324,6 +1335,8 @@ object SyncManager {
             info.serviceName = "hubsync-$tag-$me"
             info.serviceType = "_hubsync._tcp."
             info.port = ss.localPort
+            // Optional TXT metadata: old clients ignore it; new clients can display a friendly name.
+            info.setAttribute("dn", DeviceAttributionPolicy.sanitizeDeviceName(SyncPrefs.deviceName).toByteArray(Charsets.UTF_8))
 
             val reg = object : NsdManager.RegistrationListener {
                 private fun current() = started && generation == lifecycleGeneration && nsd === mgr && server === ss
@@ -1360,6 +1373,8 @@ object SyncManager {
                 override fun onServiceLost(si: NsdServiceInfo) {
                     if (!current()) return
                     peers.remove(si.serviceName)
+                    peerNames.remove(si.serviceName)
+                    publishLanPeers()
                     refresh()
                 }
             }
@@ -1408,6 +1423,15 @@ object SyncManager {
                         val h = s.host?.hostAddress
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
+                            val peerId = DeviceAttributionPolicy.sanitizeDeviceId(s.serviceName.substringAfterLast('-'))
+                            if (peerId != null) {
+                                val advertisedName = s.attributes?.get("dn")?.toString(Charsets.UTF_8)
+                                peerNames[s.serviceName] = LanPeerInfo(
+                                    peerId,
+                                    DeviceAttributionPolicy.sanitizeDeviceName(advertisedName, "Device ${peerId.take(6)}")
+                                )
+                                publishLanPeers()
+                            }
                             DiagLog.d("sync", "peer found ${s.serviceName}")
                             // The first discovered peer drains messages queued while LAN had
                             // no destination. sendLan fans out to the currently known peer set.

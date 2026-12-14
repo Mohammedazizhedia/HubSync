@@ -177,6 +177,7 @@ fun SyncContent() {
     SyncPrefs.init(ctx)
 
     val status by SyncManager.status.collectAsState()
+    val lanPeers by SyncManager.lanPeers.collectAsState()
     val historyItems by HistoryRepository.items.collectAsState()
     val recentSharedDevices = remember(historyItems) {
         historyItems.filter { !it.remoteDeviceId.isNullOrBlank() }
@@ -242,6 +243,29 @@ fun SyncContent() {
         fontSize = 12.sp,
         modifier = Modifier.padding(vertical = 4.dp)
     )
+
+    if (lanPeers.isNotEmpty()) {
+        Text(
+            t("أجهزة متاحة على نفس الشبكة", "Devices available on this network"),
+            color = p.text, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+        )
+        lanPeers.forEach { peer ->
+            Text(
+                "●  ${peer.displayName}  ·  ${peer.deviceId.take(8)}",
+                color = androidx.compose.ui.graphics.Color.hsl(
+                    DeviceAttributionPolicy.hueForDevice(peer.deviceId).toFloat(), 0.68f, 0.52f
+                ),
+                fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            )
+        }
+        Text(
+            t("تظهر الأجهزة التي أعلن عنها اكتشاف الشبكة المحلية؛ لا يعني ذلك وجود نقل جارٍ الآن.", "These devices are discoverable on the local network; this does not mean a transfer is active."),
+            color = p.sub, fontSize = 10.sp,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+    }
 
     if (recentSharedDevices.isNotEmpty()) {
         Text(

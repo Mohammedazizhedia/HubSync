@@ -415,3 +415,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Added incoming sender attribution to history, Shared card/filter UI, and stable per-device colors.
 - This follow-up adds a recent-sharing-device list in Sync settings, with sanitized display IDs/names and counts. It explicitly does not claim devices are currently online.
 - Batch B remains open until a trustworthy live/paired roster is connected to the active pairing/transport path and its lifecycle is tested.
+
+
+## 2026-12-14 — Batch B: LAN discovery device names
+
+- Extended the existing DNS-SD advertisement with an optional short UTF-8 `dn` TXT attribute; old peers ignore it, and new peers fall back to a stable device-ID label when it is absent.
+- Exposed resolved LAN peers through a read-only StateFlow and showed their sanitized names and stable color/ID in Sync settings. Peer loss and transport shutdown remove entries from the visible roster.
+- UI wording is intentionally “available on this network”, not “connected” or “actively transferring”. Relay-only devices remain in the separate recent-sharing list.
+- Hosted CI for the exact resulting commit is required before treating this batch as validated.
