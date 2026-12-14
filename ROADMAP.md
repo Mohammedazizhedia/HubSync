@@ -384,3 +384,14 @@ Sharing is explicit per note; automatic note sync remains disabled.
 - Verify installed launcher appearance while preserving app ID and signing identity.
 
 **Release gate:** all four user-reported failures must pass their individual acceptance tests. Build success alone does not close them.
+
+## Corrective implementation increment — 2026-12-14 (IN PROGRESS)
+
+Implemented in source on the corrective branch:
+- Added a one-tap pencil shortcut in the shelf header that opens standalone **ملاحظاتي**, while retaining its first-position overflow-menu entry. Group notes remain separate.
+- Reordered the overflow menu: My Notes, History & Search, Pair Device, Groups & Multi-select, then grouped Content Management, Privacy & Security, Status, Settings, and Close actions.
+- Clipboard event-edge capture no longer performs a second delayed clipboard read after Accessibility copy/selection events. Those events now attribute the source; the clipboard-change listener is the authoritative immediate immutable snapshot path.
+- Clipboard queue payload identity now includes the system clipboard timestamp, so identical text copied again at a distinct timestamp is not collapsed as a duplicate. Service queue headroom is set to `Int.MAX_VALUE` to avoid the previous finite pending-request cap under ordinary rapid bursts.
+- The default launcher adaptive icon now references the existing HubSync network-mark vector (`ic_hubmark_fg`) rather than the old three-bar foreground. Package ID and alias identity are unchanged.
+
+**Still open:** verify build/tests on the latest exact HEAD; physical-device rapid-burst verification; verify launcher artwork after installation; full drag/drop menu customization is not included in this increment. Do not mark any of those as passed without evidence.
