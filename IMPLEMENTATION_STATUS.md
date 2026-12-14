@@ -479,3 +479,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Source commits: `d7a470e8bab3a05ecd3a6ce537c618a3134b4b9f`, `610e3ec81759ce1006ca9a1901d37b7f66201b9b`, `5313c683cde65f91d00f72fc85f45205a27b0ee0`.
 - **Status: implementation committed; exact-head CI pending.** Do not close task 2 until Debug, signed Release, Unit Tests, naming, and both artifact uploads pass on the final documented head.
 - Shelf Note remains a separate feature; History model and storage were not extended.
+
+
+## Standalone Notes / ملاحظاتي — request captured (2026-12-14)
+
+- Recorded a separate personal-notes feature, explicitly independent from the existing group-note workflow.
+- Planned workflows: dedicated list/editor, create, view, edit, durable save, title/body search, timestamps, and recoverable delete/Undo.
+- Notes are local-only in this scope and excluded from clipboard history, ShelfItem/HistoryRepository, group operations, Shared classification, LAN/Relay sync, and current backup/export paths.
+- Acceptance criteria and engineering guardrails: `docs/STANDALONE_NOTES_SPEC.md`.
+- **Status:** requirements only. No source changes, tests, builds, CI pass, or device validation are claimed.
