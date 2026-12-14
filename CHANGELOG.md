@@ -584,3 +584,10 @@
 
 
 - Corrected the LAN peer StateFlow visibility to remain internal and used the Android SDK's `setAttribute(String, String)` API for DNS-SD TXT values, while continuing to decode resolved TXT attributes as UTF-8 bytes.
+
+## 2026-12-14 — Batch B lifecycle and classification tests
+
+- Extracted LAN peer roster lifecycle into a thread-safe, service-keyed component used by runtime discovery, loss, and shutdown paths.
+- Centralized DNS-SD peer-ID resolution with validated TXT preference and legacy service-name fallback.
+- Unified Shared badge/filter classification and added JVM tests for lifecycle, compatibility, invalid IDs, and blank/missing remote identity.
+- Validation pending for the resulting branch head; no test/build success is claimed for this change set.
