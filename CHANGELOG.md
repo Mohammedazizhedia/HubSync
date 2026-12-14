@@ -686,3 +686,5 @@
 
 - Extracted closed shelf sizing into a pure policy and added JVM tests for edge, free-position square, opt-out, and hidden states. Execution is pending.
 
+- CI note: run 49366202539 was cancelled before runner assignment on an earlier checkpoint; no build/test result or artifact was produced.
+
