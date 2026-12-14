@@ -26,6 +26,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.TextUtils
+import android.text.TextWatcher
+import android.widget.EditText
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
@@ -2063,16 +2065,18 @@ class ShelfController(
     // ---------- القايمة وسجل التشخيص ----------
 
     private fun showCustomMenu() {
-        showMenuPanel(
-            tr("HubSync · القائمة", "HubSync · Menu"),
-            listOf(
-                ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Group & multiselect"), { showGroupsMenu() }),
-                ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Cleanup and undo"), { showCleanupMenu() }),
-                ShelfMenuEntry("⌕  " + tr("السجل والرف", "History & shelf"), { openScreen(HistoryActivity::class.java) }),
-                ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device"), { openScreen(PairingActivity::class.java) })
-            )
+        val actions = mapOf(
+            "groups" to ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Group & multiselect"), { showGroupsMenu() }),
+            "cleanup" to ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Cleanup and undo"), { showCleanupMenu() }),
+            "history" to ShelfMenuEntry("⌕  " + tr("السجل والرف", "History & shelf"), { openScreen(HistoryActivity::class.java) }),
+            "private" to ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
+            "pair" to ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device"), { openScreen(PairingActivity::class.java) })
         )
+        val entries = ShelfSettings.menuOrder()
+            .filter { ShelfSettings.menuActionVisible(it) }
+            .mapNotNull { actions[it] }
+            .ifEmpty { listOf(ShelfMenuEntry(tr("لا توجد عناصر ظاهرة. غيّر إعدادات القائمة.", "No visible actions. Change menu settings."))) }
+        showMenuPanel(tr("HubSync · القائمة", "HubSync · Menu"), entries)
     }
 
     private fun showGroupsMenu() {
@@ -2147,6 +2151,37 @@ class ShelfController(
         }
         menu.addView(dividerTop)
 
+        val searchBox = EditText(ctx).apply {
+            hint = tr("بحث في القائمة", "Search menu")
+            textSize = 13f
+            setSingleLine(true)
+            setTextColor(ShelfStyle.textColor)
+            setHintTextColor(ShelfStyle.subTextColor)
+            setPadding(px(10), px(7), px(10), px(7))
+            val searchBg = GradientDrawable().apply {
+                cornerRadius = 10 * dp
+                setColor(withAlpha(ShelfStyle.accent, 0x12))
+                setStroke(px(1), ShelfStyle.panelStroke)
+            }
+            background = searchBg
+            visibility = if (ShelfSettings.menuSearchVisible()) View.VISIBLE else View.GONE
+        }
+        if (ShelfSettings.menuSearchVisible()) {
+            val searchParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(42))
+            searchParams.setMargins(px(6), px(8), px(6), px(6))
+            menu.addView(searchBox, searchParams)
+        }
+        val filterableRows = ArrayList<Pair<View, String>>()
+        val filterableDividers = ArrayList<Triple<View, String, String>>()
+        val noMatches = TextView(ctx).apply {
+            text = tr("لا توجد نتائج", "No matching actions")
+            textSize = 12f
+            setTextColor(ShelfStyle.subTextColor)
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(px(8), px(14), px(8), px(14))
+        }
+
         for ((index, entry) in entries.withIndex()) {
             if (entry.section) {
                 val section = TextView(ctx).apply {
@@ -2172,13 +2207,38 @@ class ShelfController(
                     }
                 }
                 menu.addView(row)
+                filterableRows.add(row to entry.label)
             }
             if (index < entries.lastIndex && !entry.section && !entries[index + 1].section) {
-                menu.addView(View(ctx).apply {
+                val divider = View(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
                     setBackgroundColor(withAlpha(ShelfStyle.accent, 0x20))
-                })
+                }
+                menu.addView(divider)
+                filterableDividers.add(Triple(divider, entry.label, entries[index + 1].label))
             }
+        }
+        menu.addView(noMatches)
+        if (ShelfSettings.menuSearchVisible()) {
+            searchBox.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val query = s?.toString()?.trim().orEmpty()
+                    var visibleCount = 0
+                    for ((view, label) in filterableRows) {
+                        val visible = query.isEmpty() || label.contains(query, ignoreCase = true)
+                        view.visibility = if (visible) View.VISIBLE else View.GONE
+                        if (visible) visibleCount++
+                    }
+                    for ((view, beforeLabel, afterLabel) in filterableDividers) {
+                        val beforeVisible = query.isEmpty() || beforeLabel.contains(query, ignoreCase = true)
+                        val afterVisible = query.isEmpty() || afterLabel.contains(query, ignoreCase = true)
+                        view.visibility = if (beforeVisible && afterVisible) View.VISIBLE else View.GONE
+                    }
+                    noMatches.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
         }
 
         val maxH = (lp.height - px(70)).coerceAtLeast(px(160))
