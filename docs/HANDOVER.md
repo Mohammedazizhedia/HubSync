@@ -49,3 +49,11 @@ Implemented in source:
 - Preserve `com.bfbai.superhub`, signing identity, preference keys, user notes, History, groups, clipboard privacy, and sync identity.
 - Never expose clipboard payloads in logs, commits, or tests.
 - Keep PR Draft until exact-head CI and device acceptance pass.
+
+## Follow-up source increment — 2026-12-14
+
+- Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
+- Menu reorder rows now use stable Compose identity keyed by action ID so drag movement does not cancel the active gesture.
+- Tapping the quick-note card launches NotesActivity directly into new-note mode; the header pencil still opens the normal notes list.
+- CI run `49367163902` is running against earlier code checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug succeeded, signed Release is in progress, Unit Tests are pending. Re-run on the exact latest head after this increment.
+
