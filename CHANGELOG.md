@@ -706,3 +706,12 @@
 
 ### Unreleased — 2026-12-14
 - Corrected a missing SettingsActivity import discovered by CI while compiling the shelf menu reorder hardening. Fresh exact-head CI remains pending.
+
+
+## Unreleased — 2026-12-14 — Notes and Floating Shelf depth
+
+- Added separate elevated title/body surfaces and a formatting toolbar to standalone My Notes.
+- Added bold, italic, underline, bullet-list, and restrained text-color formatting; saved-note previews render the formatting markers.
+- Restyled saved notes as rounded elevated cards with a subtle outline.
+- Added Settings controls for floating-shelf 3D treatment, elevation depth, and corner rounding; applied the appearance to shelf tiles, quick note, item/image cards, and groups.
+- Build, automated tests, artifact upload, and physical-device validation are pending for this increment. Earlier CI run 557 does not include these commits.
