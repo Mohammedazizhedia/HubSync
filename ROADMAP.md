@@ -201,3 +201,9 @@ Validation boundary: CI run 49183494220 passed Debug APK, persistent-signed Rele
 - [ ] Close legacy-history backfill safety design and durable tombstone/capture-time provenance before enabling any historical replay.
 
 Current source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Batch A remains open; do not proceed to Batch B until automated and physical-device acceptance gates are satisfied.
+
+### Physical-device validation scheduling — 2026-12-14
+
+- User instruction: defer all hands-on phone/tablet acceptance tests until a later session; keep them recorded as pending and do not block continued source-level work solely on device access.
+- Deferred device checklist: (1) five distinct rapid code-block copies saved exactly once and in FIFO order; (2) duplicate listener/Accessibility callback overlap; (3) queue saturation and recovery; (4) source-app privacy exclusion is not bypassed; (5) pairing/sync delivery across two physical devices.
+- Continue automated JVM/CI validation and safe legacy-history design now. Before declaring Batch A fully production-verified, revisit this checklist and record device model, app build, steps, and observed results. No physical-device result is implied by this scheduling note.
