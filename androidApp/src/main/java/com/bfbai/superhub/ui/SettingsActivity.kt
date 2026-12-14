@@ -676,7 +676,8 @@ private fun MenuActionOrderEditor() {
     )
     Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
         order.forEachIndexed { index, id ->
-            Row(
+            key(id) {
+                Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
@@ -718,6 +719,7 @@ private fun MenuActionOrderEditor() {
                 Spacer(Modifier.width(10.dp))
                 Text(labels[id] ?: id, color = p.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Text((index + 1).toString(), color = p.sub, fontSize = 12.sp)
+                }
             }
         }
     }
