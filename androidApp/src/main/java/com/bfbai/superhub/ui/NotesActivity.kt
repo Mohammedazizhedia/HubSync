@@ -68,17 +68,25 @@ import java.util.Date
 import java.util.Locale
 
 class NotesActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_CREATE_NOTE = "com.bfbai.superhub.extra.CREATE_NOTE"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
         PersonalNotesRepository.init(this)
-        setContent { AppRoot { PersonalNotesScreen { finish() } } }
+        setContent {
+            AppRoot {
+                PersonalNotesScreen({ finish() }, intent.getBooleanExtra(EXTRA_CREATE_NOTE, false))
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PersonalNotesScreen(onBack: () -> Unit) {
+private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = false) {
     val context = LocalContext.current
     val notes by PersonalNotesRepository.notes.collectAsState()
     val scope = rememberCoroutineScope()
@@ -93,6 +101,13 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
     var undoNote by remember { mutableStateOf<PersonalNote?>(null) }
 
     LaunchedEffect(Unit) { PersonalNotesRepository.load() }
+    LaunchedEffect(startNewNote) {
+        if (startNewNote) {
+            creating = true
+            title = ""
+            body = ""
+        }
+    }
     BackHandler(enabled = editing != null || creating) {
         editing = null
         creating = false
