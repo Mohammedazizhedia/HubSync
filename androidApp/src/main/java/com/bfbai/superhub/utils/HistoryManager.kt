@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.AtomicFile
 import com.bfbai.superhub.service.ShelfItem
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,12 +35,13 @@ class HistoryManager(context: Context) {
      * Writes a complete snapshot atomically.
      * Returns false on failure instead of silently acknowledging an unsaved history.
      */
-    suspend fun saveHistory(items: List<ShelfItem>): Boolean = withContext(Dispatchers.IO) {
+    suspend fun saveHistory(items: List<ShelfItem>, tombstones: Set<String> = emptySet()): Boolean = withContext(Dispatchers.IO) {
         lock.withLock {
             var output: FileOutputStream? = null
             try {
                 output = atomicFile.startWrite()
-                output.write(gson.toJson(items).toByteArray(Charsets.UTF_8))
+                val snapshot = HistoryFileSnapshot(items = items, tombstones = tombstones)
+                output.write(gson.toJson(snapshot).toByteArray(Charsets.UTF_8))
                 atomicFile.finishWrite(output)
                 true
             } catch (e: CancellationException) {
@@ -59,21 +61,29 @@ class HistoryManager(context: Context) {
         }
     }
 
-    suspend fun loadHistory(): List<ShelfItem> = withContext(Dispatchers.IO) {
+    suspend fun loadSnapshot(): HistoryFileSnapshot = withContext(Dispatchers.IO) {
         lock.withLock {
             val backup = File(file.path + ".bak")
             if (!file.exists() && !backup.exists()) {
-                emptyList()
+                HistoryFileSnapshot()
             } else {
                 try {
                     val json = atomicFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val type = object : TypeToken<List<ShelfItem>>() {}.type
-                    val list: List<ShelfItem>? = gson.fromJson(json, type)
-                    list ?: emptyList()
+                    val root = JsonParser.parseString(json)
+                    if (root.isJsonArray) {
+                        // V1 and earlier stored a bare ShelfItem array. Preserve it as local-only
+                        // legacy data until the user explicitly reviews a backfill candidate.
+                        val type = object : TypeToken<List<ShelfItem>>() {}.type
+                        HistoryFileSnapshot(items = gson.fromJson<List<ShelfItem>>(root, type) ?: emptyList())
+                    } else if (root.isJsonObject) {
+                        gson.fromJson(root, HistoryFileSnapshot::class.java) ?: HistoryFileSnapshot()
+                    } else {
+                        HistoryFileSnapshot()
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: FileNotFoundException) {
-                    emptyList()
+                    HistoryFileSnapshot()
                 } catch (e: Exception) {
                     e.printStackTrace()
                     // Keep a copy of malformed data before a later successful save replaces it.
@@ -81,11 +91,14 @@ class HistoryManager(context: Context) {
                         if (file.exists()) file.copyTo(File(dir, CORRUPT_NAME), overwrite = true)
                     } catch (_: Exception) {
                     }
-                    emptyList()
+                    HistoryFileSnapshot()
                 }
             }
         }
     }
+
+    /** Backward-compatible read API. */
+    suspend fun loadHistory(): List<ShelfItem> = loadSnapshot().items
 
     suspend fun clearHistory() {
         withContext(Dispatchers.IO) {
