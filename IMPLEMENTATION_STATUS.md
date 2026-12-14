@@ -423,3 +423,6 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Exposed resolved LAN peers through a read-only StateFlow and showed their sanitized names and stable color/ID in Sync settings. Peer loss and transport shutdown remove entries from the visible roster.
 - UI wording is intentionally “available on this network”, not “connected” or “actively transferring”. Relay-only devices remain in the separate recent-sharing list.
 - Hosted CI for the exact resulting commit is required before treating this batch as validated.
+
+
+- Follow-up hardening: advertise the stable peer ID explicitly in the DNS-SD TXT record (while retaining service-name fallback), and clear the published peer roster on every transport shutdown path.

@@ -889,6 +889,8 @@ object SyncManager {
         regListener = null
         nsd = null
         peers.clear()
+        peerNames.clear()
+        publishLanPeers()
         synchronized(resolveQ) { resolveQ.clear(); resolving = false }
         relayState = "-"
     }
@@ -1337,6 +1339,7 @@ object SyncManager {
             info.port = ss.localPort
             // Optional TXT metadata: old clients ignore it; new clients can display a friendly name.
             info.setAttribute("dn", DeviceAttributionPolicy.sanitizeDeviceName(SyncPrefs.deviceName).toByteArray(Charsets.UTF_8))
+            info.setAttribute("di", SyncPrefs.deviceId.toByteArray(Charsets.UTF_8))
 
             val reg = object : NsdManager.RegistrationListener {
                 private fun current() = started && generation == lifecycleGeneration && nsd === mgr && server === ss
@@ -1423,7 +1426,9 @@ object SyncManager {
                         val h = s.host?.hostAddress
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
-                            val peerId = DeviceAttributionPolicy.sanitizeDeviceId(s.serviceName.substringAfterLast('-'))
+                            val advertisedId = s.attributes?.get("di")?.toString(Charsets.UTF_8)
+                            val peerId = DeviceAttributionPolicy.sanitizeDeviceId(advertisedId)
+                                ?: DeviceAttributionPolicy.sanitizeDeviceId(s.serviceName.substringAfterLast('-'))
                             if (peerId != null) {
                                 val advertisedName = s.attributes?.get("dn")?.toString(Charsets.UTF_8)
                                 peerNames[s.serviceName] = LanPeerInfo(

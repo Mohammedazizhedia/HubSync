@@ -579,3 +579,5 @@
 - Added optional DNS-SD TXT metadata for the local device display name, preserving the existing service name and transport format.
 - Exposed resolved peers with validated IDs, sanitized names, and deterministic per-device color in Sync settings; remove peers on NSD loss or LAN shutdown.
 - Clearly distinguishes local-network discoverability from an active connection or transfer; recent Relay peers remain listed separately.
+
+- Added explicit stable device-ID TXT metadata with backward-compatible service-name fallback; ensured transport shutdown clears the visible peer list as well as the internal address map.
