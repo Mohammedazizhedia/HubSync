@@ -331,3 +331,9 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - The generic ignored message is emitted for multiple distinct classification outcomes in `readClipSnap()`: Android sensitive flag, unsupported/non-text MIME, or no usable nonblank coerced text. The `text/plain` diagnostic alone does not distinguish these cases. No evidence yet establishes which condition caused the Samsung rejection.
 - Next implementation gate: introduce safe reason-specific classification diagnostics without logging clipboard contents; add rejected-snapshot repeat suppression that remains correct under timestamp reuse and distinct rapid copies; add deterministic tests for timestamp reuse, repeated identical rejected snapshots, and listener/Accessibility overlap. Do not weaken sensitive-content filtering.
 - Validation: source inspection plus user-supplied device logs only. No source implementation, tests, build, CI, or new physical-device verification was performed in this checkpoint.
+
+## Overflow menu does not dismiss — user report (2026-12-14)
+
+- User reports that the menu/list opens but does not close.
+- Added to Batch C as a functional defect: verify outside-tap, Back, and action-selection dismissal paths as applicable; ensure the menu does not block the shelf or trigger underlying actions during dismissal.
+- No source diagnosis or implementation change has been made for this defect yet. Phone/tablet regression verification remains required.
