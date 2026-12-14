@@ -613,3 +613,10 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Added regression coverage for upward/downward movement, top/bottom clamping, unknown IDs, and preservation of all menu actions (including hidden actions).
 - This removes duplicated inline list-mutation logic and gives the drag interaction a testable reorder contract.
 - Status: source and tests committed; hosted CI execution is pending. This does not prove physical touch interaction or process-restart persistence on a device.
+
+
+### CI failure and compile correction — 2026-12-14
+- Run `49391216738` reached Android compilation and failed at `SettingsActivity.kt:704` because `ShelfMenuOrderPolicy` was referenced without importing it from `com.bfbai.superhub.service`.
+- Added the missing import in commit `da2468ce6ddad5cf17d629be4189c890ea055ccc`.
+- XML validation and Android SDK/JDK setup passed in the failed run; Debug compilation failed, so Release, Unit Tests, and artifact upload were skipped.
+- A fresh CI run on the corrected exact head has not yet been observed. Do not mark this batch green until that run passes.
