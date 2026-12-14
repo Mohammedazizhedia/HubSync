@@ -96,3 +96,20 @@ This document records the user's latest hands-on feedback. These are requested c
 - **Required behavior:** the menu must be dismissible reliably through the standard dismissal paths supported by the UI (outside tap, Back, and choosing an action where appropriate). It must not remain stuck open or block interaction with the shelf.
 - **Acceptance:** open the menu, dismiss it using each supported path, reopen it, and verify the menu state remains responsive across repeated cycles on phone and tablet. Confirm action execution still works and dismissal does not accidentally trigger an underlying shelf action.
 - Track this under **Batch C — Menu + notes**. This is a reported defect, not yet diagnosed or fixed.
+
+
+## Build 331 acceptance failures reported by user — 2026-12-14
+
+The user installed/tested Release build 331 and reported these items are still not delivered:
+
+1. **Standalone general notes are not discoverable/present in the expected shelf workflow.** The NotesActivity exists and is reachable from Settings, but this does not satisfy the expected convenient entry in the Floating Shelf. Add an obvious standalone Notes entry at the first/second overflow-menu position and a note surface above the group list. Keep these personal notes independent of group notes and clipboard History; preserve local privacy and explicit-only sharing.
+2. **Overflow menu ordering/customization is not applied as requested.** Implement the canonical default order already specified in this document, plus drag-and-drop reordering, persistent order, visibility controls, and exact Reset-to-default behavior. Do not remove essential recovery/navigation actions.
+3. **Launcher icon appearance is unchanged.** Current manifest points to the existing `@mipmap/ic_hubsync` launcher icon and alternate aliases; changing the selectable icon option list alone is not an artwork update. Replace/update the actual launcher artwork only against the previously approved HubSync/BFB.AI icon direction; do not substitute Azkar artwork or alter package identity.
+4. **Rapid consecutive clipboard copies still lose items.** Treat this as a P0 data-loss defect. Re-audit the entire event-to-snapshot path, not just queue capacity. A FIFO queue cannot recover intermediate clipboard values if multiple callbacks read the newest system clipboard value, or if accessibility click handling waits a fixed delay before reading. Capture immutable snapshots as close as possible to each copy event, correlate each trigger with its own clipboard change, preserve FIFO order, and never silently drop on queue saturation. Keep privacy filtering and source attribution intact.
+
+### Acceptance gate for the next corrective release
+- Standalone notes are reachable from the shelf without navigating through a group or Settings; existing group notes remain unchanged.
+- Menu first-run and Reset order exactly match the canonical list above; user reorder/visibility survives process restart.
+- Installed launcher icon visibly changes to the approved artwork on supported launchers; package ID and signing identity remain unchanged.
+- A rapid burst of at least 5 distinct code blocks copied within sub-second intervals is captured exactly once each, in original order, with correct source attribution where available; repeat with app switching and paired-device sync. No accepted request is silently discarded. Automated deterministic tests and physical-device burst evidence are required.
+- Build 331 is not considered acceptance evidence for these four items.
