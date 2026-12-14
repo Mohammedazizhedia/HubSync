@@ -420,3 +420,28 @@ Implemented in source on the corrective branch:
 
 **Status:** approved and documented only. No code implementation or validation for Track F is claimed yet. Do not close a task on appearance-only source edits; close only after its stated acceptance evidence.
 
+### Track F — source implementation checkpoint (2026-12-14)
+
+**Source work authored:**
+- [x] Closed edge grip and free-position near-square tile geometry; preserves the user's manually chosen position and does not auto-center.
+- [x] Shelf-only icon resource `ic_tile_shelf`, item count, and free-position "Drag or view" cue; distinct from launcher artwork.
+- [x] Header controls: Groups dropdown, My Notes, Settings, Close X.
+- [x] Removed Settings, Close Shelf, and Diagnostics from overflow; Diagnostics already exists in Settings → Troubleshooting.
+- [x] Approved five-action overflow order and compact configurable menu width.
+- [x] Persistent menu order/visibility/master visibility/search visibility and header control preferences, with Reset.
+- [x] Long-press drag reorder UI in Settings.
+- [x] Search field inside menu, including temporary window focus to accept keyboard input.
+- [x] Configurable square Drag here target and matching linear icon.
+- [x] Quick-note preview/entry above shelf content, using standalone PersonalNotesRepository rather than group-note or clipboard storage.
+- [x] Added menu-order policy unit tests.
+
+**Still open / acceptance not passed:**
+- [ ] Confirm the chosen `ic_tile_shelf` asset is the exact first approved shelf-handle design visually; do not confuse it with launcher artwork.
+- [ ] Run Gradle compile and all JVM tests after the complete source batch.
+- [ ] Obtain exact-head GitHub Actions Debug, signed Release, unit-test and artifact evidence.
+- [ ] Test menu reorder, search typing, hidden-menu recovery, reset, and persistence after process restart.
+- [ ] Test all three shelf states, Drag here acceptance/rejection, note access, and touch targets on phone and tablet.
+- [ ] Confirm quick-note card UX and no regressions to group notes, standalone notes, History, privacy, clipboard, or sync.
+
+**Current source checkpoint:** latest recorded code commit `3303b3be072c058d849c0c614e78a86d5ca51a9f`. The latest code has not been built or device-tested. Track F remains OPEN.
+
