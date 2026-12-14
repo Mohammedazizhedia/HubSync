@@ -617,3 +617,12 @@
 - Audited History search: it matches text, source, and group name; All plus six category filters remain unchanged. Shared sender names are displayed but not searchable; adding sender-name matching with regression tests is the next task.
 - Confirmed the History model/repository/UI currently have no note field or note workflow. The separate shelf Note requirement remains open; no History persistence semantics were altered.
 - Physical-device menu interaction remains deferred.
+
+
+## 2026-12-14 — History search includes shared sender
+
+- Extended History search to match the sender/device display name already shown on Shared cards.
+- Preserved matching against item text, source, and group name, plus all existing filters, sorting, and item actions.
+- Extracted a pure search policy and added four JVM regression tests for sender matching, prior fields, case-insensitivity, whitespace handling, and absent metadata.
+- Source commits: `d7a470e8bab3a05ecd3a6ce537c618a3134b4b9f`, `610e3ec81759ce1006ca9a1901d37b7f66201b9b`, `5313c683cde65f91d00f72fc85f45205a27b0ee0`.
+- Validation pending on the final branch head; no build/test success is claimed for this change yet.
