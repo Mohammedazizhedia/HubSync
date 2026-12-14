@@ -345,3 +345,11 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - User reports that the menu/list opens but does not close.
 - Added to Batch C as a functional defect: verify outside-tap, Back, and action-selection dismissal paths as applicable; ensure the menu does not block the shelf or trigger underlying actions during dismissal.
 - No source diagnosis or implementation change has been made for this defect yet. Phone/tablet regression verification remains required.
+
+## Clipboard poll privacy-block suppression — 2026-12-14
+
+- Added exact in-memory snapshot identity for source-policy-blocked clipboard items (timestamp + text/URI payload). Repeated polling of the same excluded snapshot is suppressed without logging or persisting clipboard content.
+- A different text/image payload that reuses Android's coarse timestamp remains eligible; this preserves the timestamp-reuse behavior already covered by ClipboardPollPolicy.
+- Applied the suppression consistently to polling, clipboard-listener rejection, and the pre-focus privacy guard. Existing privacy decisions are unchanged; this only prevents repeated processing of an already-rejected snapshot.
+- Added four JVM policy tests for same-snapshot suppression, distinct text/image payloads reusing a timestamp, and non-positive timestamps.
+- Source commit: c011f2602bbda5f107f05d15bc0292136ab18aa4. CI for this commit is pending; no test/build pass is claimed for this newest change. Physical rapid-copy and two-device tests remain open.
