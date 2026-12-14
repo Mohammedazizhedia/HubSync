@@ -337,4 +337,15 @@ Acceptance gate:
 
 Detailed acceptance criteria: `docs/STANDALONE_NOTES_SPEC.md`.
 
-**Status:** requirements recorded; no implementation, build, test, or device validation is claimed yet. This is a new standalone feature track, not a replacement for the existing group-note task and not a reason to reopen completed work.
+**Status update — implementation checkpoint (2026-12-14):**
+- [x] Added an isolated `PersonalNote` model and `PersonalNotesRepository` using a dedicated AtomicFile JSON store under app-private files; no ShelfItem/HistoryRepository reuse.
+- [x] Added a dedicated NotesActivity list/editor, title/body search, timestamps, delete confirmation with immediate Undo, single-note sharing, and share-all through Android Sharesheet.
+- [x] Added a main Settings entry point and registered the non-exported NotesActivity.
+- [x] Added JVM policy/serialization tests for case-insensitive search, stable ordering, JSON round-trip, and timestamp semantics.
+- [ ] Add focused repository CRUD/failure/restart tests and verify Undo edge cases.
+- [ ] Review source/API compatibility and exact-head CI: Debug, signed Release, Unit Tests, artifacts.
+- [ ] Physical-device verification remains separate and unclaimed.
+
+**Sharing boundary:** Android Sharesheet export is implemented as an explicit text/plain user action. Direct HubSync-to-HubSync note transfer is deferred because the current transport receive path is clipboard-history oriented; note payloads must not be sent through that path or appear in History. This is a separate protocol task requiring a typed message, authenticated receive/storage routing, deduplication, and delivery tests.
+
+This is a new standalone feature track, not a replacement for existing group notes and not a reason to reopen completed work. This is a new standalone feature track, not a replacement for the existing group-note task and not a reason to reopen completed work.
