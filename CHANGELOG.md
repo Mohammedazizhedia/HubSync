@@ -653,3 +653,12 @@
 ## 2026-12-14 — Build 331 user acceptance feedback
 - User reported standalone general notes are not discoverable in the shelf, requested menu ordering still has not been applied, launcher icon artwork appears unchanged, and rapid consecutive clipboard copies still lose items at sub-second intervals.
 - Opened a corrective P0 clipboard burst investigation and P1 shelf-notes/menu/icon work. Build 331 CI success is not treated as proof of these user-facing acceptance criteria.
+
+## 2026-12-14 — Corrective HubSync usability and clipboard increment
+- Added direct shelf-header access to standalone My Notes and placed it first in the overflow menu.
+- Reordered menu actions into primary navigation and secondary management/privacy/status sections.
+- Removed delayed clipboard reads triggered by Accessibility copy/selection events; clipboard-change callback remains the immediate snapshot source.
+- Added clipboard timestamp to in-flight payload identity so identical text copied again as a new system clipboard event is not deduplicated.
+- Increased the service queue pending limit to `Int.MAX_VALUE` to avoid finite queue-capacity drops during normal burst use.
+- Switched the default adaptive launcher foreground to the existing HubSync network-mark artwork.
+- Build/device validation remains pending; no claim of fixed physical-device burst capture is made.
