@@ -188,7 +188,7 @@ private fun HCard(
                 ) {
                     Text(kindLabel(kind), color = kc, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                if (item.remoteDeviceId != null) {
+                if (DeviceAttributionPolicy.isShared(item.remoteDeviceId)) {
                     Text(t("مشاركة", "Shared"), color = kc, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
                     item.remoteDeviceName?.takeIf { it.isNotBlank() }?.let { sender -> Text("· $sender", color = p.sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
@@ -259,7 +259,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                 "codes" -> k == ItemKind.OTP
                 "images" -> i.imagePath != null
                 "pinned" -> i.isPinned
-                "shared" -> i.remoteDeviceId != null
+                "shared" -> DeviceAttributionPolicy.isShared(i.remoteDeviceId)
                 else -> true
             }
             val okQ = q.isEmpty() || i.text.contains(q, true) || i.source.contains(q, true) ||
