@@ -16,6 +16,7 @@ import android.util.Base64
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.utils.DiagLog
 import com.bfbai.superhub.utils.HistoryRepository
+import com.bfbai.superhub.utils.HistorySyncEligibility
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
 import com.bfbai.superhub.utils.SecureStore
