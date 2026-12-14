@@ -127,6 +127,11 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity
+            android:name=".ui.NotesActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <activity
             android:name=".ui.ShareReceiverActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="true"
