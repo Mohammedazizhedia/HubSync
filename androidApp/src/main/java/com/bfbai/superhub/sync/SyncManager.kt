@@ -637,7 +637,7 @@ object SyncManager {
     private val peers = ConcurrentHashMap<String, String>()
     private val peerNames = ConcurrentHashMap<String, LanPeerInfo>()
     private val _lanPeers = MutableStateFlow<List<LanPeerInfo>>(emptyList())
-    val lanPeers: StateFlow<List<LanPeerInfo>> = _lanPeers.asStateFlow()
+    internal val lanPeers: StateFlow<List<LanPeerInfo>> = _lanPeers.asStateFlow()
 
     private fun publishLanPeers() {
         _lanPeers.value = peerNames.values.sortedBy { it.deviceId }
@@ -1338,8 +1338,8 @@ object SyncManager {
             info.serviceType = "_hubsync._tcp."
             info.port = ss.localPort
             // Optional TXT metadata: old clients ignore it; new clients can display a friendly name.
-            info.setAttribute("dn", DeviceAttributionPolicy.sanitizeDeviceName(SyncPrefs.deviceName).toByteArray(Charsets.UTF_8))
-            info.setAttribute("di", SyncPrefs.deviceId.toByteArray(Charsets.UTF_8))
+            info.setAttribute("dn", DeviceAttributionPolicy.sanitizeDeviceName(SyncPrefs.deviceName))
+            info.setAttribute("di", SyncPrefs.deviceId)
 
             val reg = object : NsdManager.RegistrationListener {
                 private fun current() = started && generation == lifecycleGeneration && nsd === mgr && server === ss

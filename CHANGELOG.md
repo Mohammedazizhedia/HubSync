@@ -581,3 +581,6 @@
 - Clearly distinguishes local-network discoverability from an active connection or transfer; recent Relay peers remain listed separately.
 
 - Added explicit stable device-ID TXT metadata with backward-compatible service-name fallback; ensured transport shutdown clears the visible peer list as well as the internal address map.
+
+
+- Corrected the LAN peer StateFlow visibility to remain internal and used the Android SDK's `setAttribute(String, String)` API for DNS-SD TXT values, while continuing to decode resolved TXT attributes as UTF-8 bytes.

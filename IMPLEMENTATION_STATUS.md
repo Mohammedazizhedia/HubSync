@@ -426,3 +426,6 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 
 
 - Follow-up hardening: advertise the stable peer ID explicitly in the DNS-SD TXT record (while retaining service-name fallback), and clear the published peer roster on every transport shutdown path.
+
+
+- CI run `49245525266` on `4fa3753320a8bda7516c0928c15cb0914b3cdd0e` caught two compile errors: public exposure of an internal peer type and passing byte arrays to the String overload of Android `NsdServiceInfo.setAttribute`. Both are corrected in the following commit; no artifact or test success is claimed for run 442.
