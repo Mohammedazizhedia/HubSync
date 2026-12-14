@@ -53,6 +53,7 @@ import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
 import com.bfbai.superhub.utils.ShelfBehavior
+import com.bfbai.superhub.utils.ShelfMenuDismissPolicy
 import com.bfbai.superhub.utils.SmartDetector
 import com.bfbai.superhub.utils.SourceIcons
 import com.bfbai.superhub.utils.Thumbs
@@ -786,7 +787,24 @@ class ShelfController(
                     return true
                 }
 
-                if (customMenu != null || diagLayer != null) return false
+                // A tap on the open shelf surface outside the menu dismisses it.
+                // Menu rows receive their own touch events and remain interactive.
+                val openMenu = customMenu
+                if (openMenu != null) {
+                    if (event.action == MotionEvent.ACTION_DOWN) {
+                        val menuBounds = Rect()
+                        openMenu.getHitRect(menuBounds)
+                        if (ShelfMenuDismissPolicy.shouldDismissMenu(
+                                menuVisible = true,
+                                touchInsideMenu = menuBounds.contains(event.x.toInt(), event.y.toInt())
+                            )
+                        ) {
+                            hideCustomMenu()
+                        }
+                    }
+                    return true
+                }
+                if (diagLayer != null) return false
                 if (mode == Mode.DROP) return true
 
                 when (event.action) {
