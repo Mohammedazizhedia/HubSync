@@ -113,3 +113,19 @@ The user installed/tested Release build 331 and reported these items are still n
 - Installed launcher icon visibly changes to the approved artwork on supported launchers; package ID and signing identity remain unchanged.
 - A rapid burst of at least 5 distinct code blocks copied within sub-second intervals is captured exactly once each, in original order, with correct source attribution where available; repeat with app switching and paired-device sync. No accepted request is silently discarded. Automated deterministic tests and physical-device burst evidence are required.
 - Build 331 is not considered acceptance evidence for these four items.
+
+## Approved Floating Shelf redesign — 2026-12-14
+
+The user approved the complete three-state shelf redesign and requested implementation. The detailed canonical specification is `docs/SHELF_REDESIGN_SPEC.md`.
+
+Final clarifications:
+- Do not change the shelf's default position or auto-move it to the screen center.
+- A closed shelf docked to an edge uses a refined compact side grip.
+- A closed shelf manually positioned away from the edges changes shape to a near-square floating tile; its position remains user-controlled and persistent.
+- The open shelf remains the full workspace.
+- Header order is Groups dropdown, My Notes pencil, Settings, Close X. Settings and Close are removed from the overflow menu.
+- The overflow menu defaults to Group & multiselect, Cleanup and undo, History & shelf, Private mode, Pair device. It is narrower and configurable.
+- Restore the first approved icon for the shelf handle itself, not the external launcher icon. Locate the exact earlier shelf asset/reference before changing it.
+- The Drag here target becomes a near-square outlined surface with a matching linear icon; retain MIME and privacy validation.
+- The user approved the visual direction; code implementation and verification are still open until supported by source/tests/CI/device evidence.
+
