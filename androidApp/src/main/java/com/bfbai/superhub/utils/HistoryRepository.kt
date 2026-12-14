@@ -187,6 +187,11 @@ object HistoryRepository {
             val kept = if (cutoff > 0L) {
                 val old = all.filter { !it.isPinned && it.timestamp < cutoff }
                 val retained = all.filter { it.isPinned || it.timestamp >= cutoff }
+                // Persist expiry decisions as tombstones so a crash before the debounced
+                // snapshot write cannot resurrect expired text rows on the next launch.
+                synchronized(deletionTombstones) {
+                    old.forEach { deletionTombstones.add(HistoryTombstoneKey.of(it)) }
+                }
                 HistoryRetentionPolicy.imagePathsToDelete(old, retained).forEach(ImageStore::delete)
                 retained
             } else {
