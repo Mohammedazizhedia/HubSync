@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ClipboardCaptureQueuePolicyTest {
-    private fun key(text: String) = ClipboardPayloadKey(text, null, false)
+    private fun key(text: String, timestamp: Long = 1L) = ClipboardPayloadKey(text, null, false, timestamp)
 
     @Test
     fun fiveDistinctRapidCodeBlocksAreStartedAndCompletedInFifoOrder() {
@@ -51,6 +51,14 @@ class ClipboardCaptureQueuePolicyTest {
         val queue = ClipboardCaptureQueue<String>(maxPending = 256)
         queue.offer("old", key("old"))
         assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer("new", key("new")))
+    }
+
+    @Test
+    fun sameTextCopiedAgainAtDifferentClipboardTimestampIsNotDeduplicated() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 256)
+        assertEquals(ClipboardCaptureQueue.OfferResult.STARTED, queue.offer("same", key("same", 100L)))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer("same again", key("same", 101L)))
+        assertEquals("same again", queue.complete()?.request)
     }
 
     @Test
