@@ -59,7 +59,7 @@ class HistoryManager(context: Context) {
         }
     }
 
-    suspend fun loadSnapshot(): HistoryFileSnapshot = withContext(Dispatchers.IO) {
+    internal suspend fun loadSnapshot(): HistoryFileSnapshot = withContext(Dispatchers.IO) {
         lock.withLock {
             val backup = File(file.path + ".bak")
             if (!file.exists() && !backup.exists()) {
