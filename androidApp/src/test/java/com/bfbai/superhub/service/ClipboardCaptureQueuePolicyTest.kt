@@ -2,6 +2,7 @@ package com.bfbai.superhub.service
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,41 +10,65 @@ class ClipboardCaptureQueuePolicyTest {
     private fun key(text: String) = ClipboardPayloadKey(text, null, false)
 
     @Test
-    fun fiveDistinctRapidCodeBlocksRemainInFifoOrder() {
-        val queue = ArrayList<ClipboardPayloadKey>()
+    fun fiveDistinctRapidCodeBlocksAreStartedAndCompletedInFifoOrder() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 256)
         val copies = listOf("code-1", "code-2", "code-3", "code-4", "code-5")
-        copies.forEach { copy ->
-            val candidate = key(copy)
-            if (!ClipboardCaptureQueuePolicy.isDuplicate(candidate, null, queue)) queue.add(candidate)
+        assertEquals(ClipboardCaptureQueue.OfferResult.STARTED, queue.offer(copies[0], key(copies[0])))
+        copies.drop(1).forEach {
+            assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer(it, key(it)))
         }
-        assertEquals(copies, queue.mapNotNull { it.text })
+        val delivered = ArrayList<String>()
+        var active = queue.complete()
+        while (active != null) {
+            delivered.add(active.request)
+            active = queue.complete()
+        }
+        assertEquals(copies, delivered)
+        assertFalse(queue.isActive)
+        assertEquals(0, queue.pendingCount)
     }
 
     @Test
-    fun duplicateListenerAndAccessibilityPayloadIsDeduplicatedWhenQueued() {
-        val queued = listOf(key("same code"))
-        assertTrue(ClipboardCaptureQueuePolicy.isDuplicate(key("same code"), null, queued))
+    fun duplicateListenerAndAccessibilityPayloadIsDeduplicatedWhileActive() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 256)
+        assertEquals(ClipboardCaptureQueue.OfferResult.STARTED, queue.offer("same", key("same")))
+        assertEquals(ClipboardCaptureQueue.OfferResult.DUPLICATE, queue.offer("same callback", key("same")))
     }
 
     @Test
-    fun duplicateOfActiveRequestIsNotQueuedAgain() {
-        assertTrue(ClipboardCaptureQueuePolicy.isDuplicate(key("active"), key("active"), emptyList()))
+    fun duplicatePayloadIsDeduplicatedWhileQueued() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 256)
+        queue.offer("active", key("active"))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer("queued", key("queued")))
+        assertEquals(ClipboardCaptureQueue.OfferResult.DUPLICATE, queue.offer("duplicate", key("queued")))
     }
 
     @Test
-    fun differentPayloadWithSamePlatformTimestampIdentityIsNotDuplicate() {
-        assertFalse(ClipboardCaptureQueuePolicy.isDuplicate(key("new code"), key("old code"), listOf(key("queued code"))))
+    fun distinctPayloadWithReusedTimestampIdentityRemainsQueued() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 256)
+        queue.offer("old", key("old"))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer("new", key("new")))
     }
 
     @Test
-    fun queueCapacityRejectsOnlyWhenFull() {
-        assertTrue(ClipboardCaptureQueuePolicy.hasPendingCapacity(254, 256))
-        assertFalse(ClipboardCaptureQueuePolicy.hasPendingCapacity(256, 256))
-        assertFalse(ClipboardCaptureQueuePolicy.hasPendingCapacity(0, 0))
+    fun queueSaturationRejectsNewRequestWithoutChangingFifo() {
+        val queue = ClipboardCaptureQueue<Int>(maxPending = 2)
+        assertEquals(ClipboardCaptureQueue.OfferResult.STARTED, queue.offer(1, key("one")))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer(2, key("two")))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer(3, key("three")))
+        assertEquals(ClipboardCaptureQueue.OfferResult.FULL, queue.offer(4, key("four")))
+        assertEquals(2, queue.pendingCount)
+        assertEquals(1, queue.complete()?.request)
+        assertEquals(2, queue.complete()?.request)
+        assertEquals(3, queue.complete()?.request)
+        assertNull(queue.complete())
     }
 
     @Test
-    fun negativeQueueStateFailsClosed() {
-        assertFalse(ClipboardCaptureQueuePolicy.hasPendingCapacity(-1, 256))
+    fun requestsWithoutSnapshotStillOccupyQueueCapacity() {
+        val queue = ClipboardCaptureQueue<String>(maxPending = 1)
+        assertEquals(ClipboardCaptureQueue.OfferResult.STARTED, queue.offer("focus-fallback", null))
+        assertEquals(ClipboardCaptureQueue.OfferResult.QUEUED, queue.offer("next-fallback", null))
+        assertEquals(ClipboardCaptureQueue.OfferResult.FULL, queue.offer("overflow", null))
     }
 }
