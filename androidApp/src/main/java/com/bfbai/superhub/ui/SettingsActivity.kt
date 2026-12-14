@@ -26,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +78,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -93,6 +95,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -655,6 +658,67 @@ private fun SelectedAppRow(pkg: String, allow: Boolean) {
     }
 }
 
+
+@Composable
+private fun MenuActionOrderEditor() {
+    val tick = ShelfSettings.changes.collectAsState().value
+    val order = remember(tick) { mutableStateListOf<String>().apply { addAll(ShelfSettings.menuOrder()) } }
+    val draggingId = remember { mutableStateOf<String?>(null) }
+    val p = LocalPal.current
+    val density = LocalContext.current.resources.displayMetrics.density
+    val stepPx = 54f * density
+    val labels = mapOf(
+        "groups" to t("المجموعات والتحديد المتعدد", "Group & multiselect"),
+        "cleanup" to t("التنظيف والتراجع", "Cleanup and undo"),
+        "history" to t("السجل والرف", "History & shelf"),
+        "private" to t("الوضع الخاص", "Private mode"),
+        "pair" to t("ربط جهاز", "Pair device")
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+        order.forEachIndexed { index, id ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (draggingId.value == id) p.accent.copy(alpha = 0.18f) else p.card2)
+                    .border(1.dp, if (draggingId.value == id) p.accent else p.stroke, RoundedCornerShape(10.dp))
+                    .pointerInput(id) {
+                        var accumulated = 0f
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { draggingId.value = id; accumulated = 0f },
+                            onDragEnd = {
+                                draggingId.value = null
+                                ShelfSettings.setMenuOrder(order.toList())
+                            },
+                            onDragCancel = { draggingId.value = null },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                accumulated += amount.y
+                                val steps = (accumulated / stepPx).toInt()
+                                if (steps != 0) {
+                                    val from = order.indexOf(id)
+                                    val to = (from + steps).coerceIn(0, order.lastIndex)
+                                    if (from >= 0 && to != from) {
+                                        val moved = order.removeAt(from)
+                                        order.add(to, moved)
+                                    }
+                                    accumulated -= steps * stepPx
+                                }
+                            }
+                        )
+                    }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Menu, t("اسحب لإعادة الترتيب", "Drag to reorder"), tint = p.sub)
+                Spacer(Modifier.width(10.dp))
+                Text(labels[id] ?: id, color = p.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text((index + 1).toString(), color = p.sub, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
 @Composable
 private fun SelectedApps(allow: Boolean) {
     val p = LocalPal.current
@@ -980,8 +1044,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("ارتفاع الرف المفتوح", "Open height"), "expandedHeightDp", 300f, 900f) { "${it.toInt()} dp" }
                 Sl(t("عرض الرف المفتوح", "Open width"), "expandedWidthDp", 220f, 380f) { "${it.toInt()} dp" }
                 Sl(t("ارتفاع المعاينة", "Preview height"), "peekHeightDp", 120f, 380f) { "${it.toInt()} dp" }
-                Sl(t("عرض الشريط", "Bar width"), "closedWidthDp", 14f, 44f) { "${it.toInt()} dp" }
-                Sl(t("ارتفاع الشريط", "Bar height"), "closedHeightDp", 80f, 280f) { "${it.toInt()} dp" }
+                Sl(t("عرض المقبض الجانبي", "Edge grip width"), "closedWidthDp", 14f, 44f) { "${it.toInt()} dp" }
+                Sl(t("ارتفاع المقبض الجانبي", "Edge grip height"), "closedHeightDp", 80f, 280f) { "${it.toInt()} dp" }
+                Sw(t("مربع عند تحريك الرف بعيدًا عن الحافة", "Use a square tile away from screen edges"), "freeClosedSquareEnabled")
+                Sl(t("حجم المربع العائم", "Free-position square size"), "freeClosedSquareDp", 64f, 112f) { "${it.toInt()} dp" }
                 Sl(t("قرب الحافة اللي بيلتصق عندها", "Snap distance"), "snapThresholdDp", 8f, 72f) { "${it.toInt()} dp" }
                 Sw(t("يروح لأقرب جنب بعد فترة", "Drift to nearest edge"), "idleDrift")
                 Sl(t("المدة قبل ما يروح جنب", "Drift delay"), "idleDriftSec", 2f, 30f) { "${it.toInt()} s" }
@@ -989,6 +1055,52 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("ضبابية الخلفية", "Background blur"), "blurEnabled", t("أندرويد 12+ ولو الجهاز بيدعمها", "Android 12+ if supported"))
                 Sl(t("شدة الضبابية", "Blur strength"), "blurRadiusDp", 4f, 60f) { "${it.toInt()} dp" }
             }
+            }
+
+            // ---- القائمة ورأس الرف ----
+            if (showSection("menu", listOf("القائمة", "menu", "ترتيب", "إظهار", "إخفاء", "بحث", "groups", "notes"))) {
+                SectionCard(t("القائمة ورأس الرف", "Menu & shelf header"), Icons.Default.Menu) {
+                    SwitchLine(
+                        t("إظهار قائمة الإجراءات", "Show action menu"),
+                        t("يمكنك إخفاؤها بالكامل؛ زر الإعدادات يظل ظاهرًا لاستعادتها.", "Hide the whole menu; Settings remains available to restore it."),
+                        ShelfSettings.menuVisible()
+                    ) { ShelfSettings.setMenuVisible(it) }
+                    SwitchLine(
+                        t("إظهار البحث داخل القائمة", "Show menu search"),
+                        null,
+                        ShelfSettings.menuSearchVisible()
+                    ) { ShelfSettings.setMenuSearchVisible(it) }
+                    Sl(t("عرض القائمة", "Menu width"), "menuWidthDp", 180f, 260f) { "${it.toInt()} dp" }
+                    Label(t("ترتيب عناصر القائمة — اسحب المقبض", "Menu order — drag the handle"))
+                    MenuActionOrderEditor()
+                    Label(t("إظهار أو إخفاء عناصر القائمة", "Show or hide menu actions"))
+                    for (id in ShelfSettings.menuOrder()) {
+                        val label = when (id) {
+                            "groups" -> t("المجموعات والتحديد المتعدد", "Group & multiselect")
+                            "cleanup" -> t("التنظيف والتراجع", "Cleanup and undo")
+                            "history" -> t("السجل والرف", "History & shelf")
+                            "private" -> t("الوضع الخاص", "Private mode")
+                            else -> t("ربط جهاز", "Pair device")
+                        }
+                        SwitchLine(label, null, ShelfSettings.menuActionVisible(id)) {
+                            ShelfSettings.setMenuActionVisible(id, it)
+                        }
+                    }
+                    Label(t("أزرار رأس الرف", "Shelf header controls"))
+                    for ((id, label) in listOf(
+                        "groups" to t("زر المجموعات", "Groups button"),
+                        "notes" to t("زر ملاحظاتي", "My Notes button"),
+                        "close" to t("زر الإغلاق X", "Close X button")
+                    )) {
+                        SwitchLine(label, null, ShelfSettings.headerControlVisible(id)) {
+                            ShelfSettings.setHeaderControlVisible(id, it)
+                        }
+                    }
+                    Note(t("زر الإعدادات لا يمكن إخفاؤه حتى تظل قادرًا على استعادة القائمة. إعادة الضبط لا تمس الملاحظات أو السجل.", "Settings cannot be hidden, so menu recovery always remains available. Reset does not affect notes or history."))
+                    Btn(t("إعادة ترتيب وظهور القائمة للوضع الافتراضي", "Reset menu order and visibility")) {
+                        ShelfSettings.resetMenuDefaults()
+                    }
+                }
             }
 
             // ---- الحركات ----
@@ -1015,8 +1127,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             SectionCard(t("السحب والإفلات", "Drag & drop"), Icons.Default.Share) {
                 Sw(t("السحب من أي تطبيق يظهر منطقة الإفلات", "Dragging from apps shows the drop zone"), "dragWakesShelf")
                 Sw(t("السحب داخل الرف يضم الكارت لمجموعة", "Drag inside the shelf to group"), "dragToGroup")
-                Sl(t("عرض منطقة الإفلات", "Drop zone width"), "dropZoneWidthDp", 60f, 220f) { "${it.toInt()} dp" }
-                Sl(t("ارتفاع منطقة الإفلات", "Drop zone height"), "dropZoneHeightDp", 120f, 420f) { "${it.toInt()} dp" }
+                Sw(t("منطقة إفلات مربعة", "Use a square drop target"), "dropZoneSquareEnabled")
+                Sl(t("حجم منطقة الإفلات المربعة", "Square drop target size"), "dropZoneSquareDp", 112f, 200f) { "${it.toInt()} dp" }
+                Sl(t("عرض منطقة الإفلات المستطيلة", "Rectangular drop zone width"), "dropZoneWidthDp", 60f, 220f) { "${it.toInt()} dp" }
+                Sl(t("ارتفاع منطقة الإفلات المستطيلة", "Rectangular drop zone height"), "dropZoneHeightDp", 120f, 420f) { "${it.toInt()} dp" }
                 Note(t("سحب الصور محتاج صلاحية الصور. المشاركة (Share) هي الأضمن.", "Dragging images needs the Photos permission. Share is the most reliable."))
             }
             }
