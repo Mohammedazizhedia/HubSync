@@ -44,6 +44,13 @@ Implemented in source:
 - The original first-approved shelf glyph still requires visual confirmation against the earlier reference; do not substitute the launcher icon.
 - Additional user-feedback batches remain open in `ROADMAP.md`, including rapid clipboard burst reproduction, safe legacy-history backfill, device attribution/Shared group, import warning aggregation, and pairing theme/QR polish.
 
+## Latest bounded change — menu drag reorder
+
+- Commit `573bbd3306054534f2ef676162581836a268ef42` centralizes reordering in `ShelfMenuOrderPolicy.move(order, id, delta)`; SettingsActivity now uses this pure policy for long-press drag movement.
+- Added tests for upward/downward movement, boundary clamping, unknown IDs, and retaining all actions (including hidden actions).
+- Updated `docs/SHELF_REDESIGN_SPEC.md`, `IMPLEMENTATION_STATUS.md`, and `ROADMAP.md` with the exact scope and acceptance gates.
+- GitHub Actions run `49391037236` (run 548) was created for the new source/test commit and was pending at the last check; no test/build success is claimed for this change yet.
+
 ## Next bounded action
 
-Continue source-level audit and regression-test coverage for the approved shelf/menu implementation, without changing user data or destabilizing clipboard/sync behavior. Keep PR #1 Draft/unmerged until the deferred device acceptance is completed. Update this file only when verified project truth changes.
+Check run `49391037236` to terminal status and inspect failed steps/logs if needed. If it passes, retain physical interaction/restart validation as an explicit device gate. Keep PR #1 Draft/unmerged until the deferred device acceptance is completed. Update this file only when verified project truth changes.
