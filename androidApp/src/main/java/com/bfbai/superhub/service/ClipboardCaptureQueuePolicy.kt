@@ -4,7 +4,8 @@ package com.bfbai.superhub.service
 internal data class ClipboardPayloadKey(
     val text: String?,
     val uri: String?,
-    val skipped: Boolean
+    val skipped: Boolean,
+    val timestamp: Long
 )
 
 /**
