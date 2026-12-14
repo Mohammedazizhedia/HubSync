@@ -515,3 +515,17 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Clipboard queue implementation exists (bounded FIFO, 256 pending), but queue order alone does not guarantee one immutable snapshot per system clipboard transition. Event-to-snapshot race and saturation behavior require P0 investigation.
 - Open next corrective batch: (1) clipboard event/snapshot integrity and no silent drops, (2) shelf Notes access + quick-note surface, (3) menu reorder/visibility/reset, (4) actual launcher artwork replacement and installed verification.
 - No source fix or device acceptance is claimed by this status entry.
+
+## Corrective implementation increment — 2026-12-14
+
+**Source changes committed:**
+- `22c234fc6bbc8a84b863dc63b754552130b1a84b` — clipboard queue key includes clipboard timestamp.
+- `9ba6a6168890ca9e5720e9cb564adb646f458763` — removed delayed Accessibility-triggered reads; keep immediate listener snapshots; queue headroom changed to `Int.MAX_VALUE`.
+- `4f0d6982aedb6b970a7fcbc5ff969b6a2284582c` — added regression test for same text copied at distinct timestamps.
+- `70e8aad8b80f29d03d17dd9a698fe38442a3992e` — My Notes added as first overflow item; reordered menu into sections.
+- `f54953ed4ef1f314a02948b90dbae0b5845252ed` — one-tap My Notes shortcut added to shelf header.
+- `c029dcf57c81cdb6580d19f50f0acc5d0d413800` — adaptive launcher foreground switched from old bars to existing HubSync network mark.
+
+**Validation:** XML validation passed in CI run `49320697870` at older source commit `70e8aad8b80f29d03d17dd9a698fe38442a3992e`. Debug build was still running when last checked. This run does not validate the subsequent shelf-header shortcut or launcher resource switch. Latest branch HEAD is `c029dcf57c81cdb6580d19f50f0acc5d0d413800`; exact-HEAD CI is not yet confirmed.
+
+**Not yet verified:** physical rapid-copy burst behavior, installed launcher icon appearance, end-to-end behavior on device.
