@@ -690,7 +690,11 @@ private fun MenuActionOrderEditor() {
                                 draggingId.value = null
                                 ShelfSettings.setMenuOrder(order.toList())
                             },
-                            onDragCancel = { draggingId.value = null },
+                            onDragCancel = {
+                                draggingId.value = null
+                                order.clear()
+                                order.addAll(ShelfSettings.menuOrder())
+                            },
                             onDrag = { change, amount ->
                                 change.consume()
                                 accumulated += amount.y
