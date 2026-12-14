@@ -620,3 +620,11 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Added the missing import in commit `da2468ce6ddad5cf17d629be4189c890ea055ccc`.
 - XML validation and Android SDK/JDK setup passed in the failed run; Debug compilation failed, so Release, Unit Tests, and artifact upload were skipped.
 - A fresh CI run on the corrected exact head has not yet been observed. Do not mark this batch green until that run passes.
+
+
+## 2026-12-14 — Notes + floating shelf 3D visual increment
+
+- Source added for elevated rounded note editor surfaces and saved-note cards, with basic inline formatting actions.
+- Source added for persisted 3D shelf settings (toggle, depth, corner rounding) and elevation on floating tile, quick note, item/image cards, and group cards.
+- Settings UI controls are present under Shelf.
+- Status: **implemented in source, not yet build-validated**. No claim of successful compile, tests, APK, or device rendering. Exact-head CI and physical acceptance are required.
