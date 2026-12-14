@@ -48,3 +48,11 @@
 - Quick-note card now opens the standalone My Notes editor directly in new-note mode; the header pencil still opens the notes list.
 - Workflow `49367163902` on earlier code checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug passed; signed Release is in progress; Unit Tests are pending. This is not yet an exact-current-head result.
 
+### CI verification update
+
+- Run `49367163902` (run 525) completed successfully at commit `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`.
+- Debug APK, signed Release APK, Unit Tests, XML validation, artifact naming, and artifact uploads all passed at that checkpoint.
+- Debug artifact `16797809151`, SHA-256 `2c81fc843fdcb96f365a0a9f1631dc2b2850c78dbb61e49860e59213dcc645e1`.
+- Release artifact `16797248026`, SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`.
+- This run predates source refinements `a17193e`, `63143e6`, and `c31058c`; the exact latest head still needs its own run.
+
