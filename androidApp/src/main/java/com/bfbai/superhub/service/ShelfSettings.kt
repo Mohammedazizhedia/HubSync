@@ -40,6 +40,19 @@ internal object ShelfMenuOrderPolicy {
 
     fun normalize(order: List<String>): List<String> =
         (order.filter { it in allowed } + defaultOrder).distinct()
+
+    /** Move one known action by a signed number of slots; hidden actions retain their place. */
+    fun move(order: List<String>, id: String, delta: Int): List<String> {
+        val normalized = normalize(order)
+        val from = normalized.indexOf(id)
+        if (from < 0 || delta == 0) return normalized
+        val to = (from + delta).coerceIn(0, normalized.lastIndex)
+        if (to == from) return normalized
+        return normalized.toMutableList().also { list ->
+            val moved = list.removeAt(from)
+            list.add(to, moved)
+        }
+    }
 }
 
 object ShelfSettings {
