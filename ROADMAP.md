@@ -349,3 +349,15 @@ Detailed acceptance criteria: `docs/STANDALONE_NOTES_SPEC.md`.
 **Sharing boundary:** Android Sharesheet export is implemented as an explicit text/plain user action. Direct HubSync-to-HubSync note transfer is deferred because the current transport receive path is clipboard-history oriented; note payloads must not be sent through that path or appear in History. This is a separate protocol task requiring a typed message, authenticated receive/storage routing, deduplication, and delivery tests.
 
 This is a new standalone feature track, not a replacement for existing group notes and not a reason to reopen completed work. This is a new standalone feature track, not a replacement for the existing group-note task and not a reason to reopen completed work.
+
+
+### Standalone Notes — explicit device-sharing increment (2026-12-14)
+
+- [x] Added a per-note HubSync device-share action and a dedicated bounded/versioned `note` payload.
+- [x] Receiver saves a new local note through `PersonalNotesRepository`; no History, clipboard, or group-note insertion.
+- [x] Reuses encrypted transport, durable outbox, LAN ACK, Relay receipt, and consumed-message deduplication.
+- [x] Added payload round-trip, size, version, and timestamp validation tests.
+- [ ] Exact-head CI for this increment: Debug, signed Release, Unit Tests, artifacts.
+- [ ] Deeper repository CRUD/failure/restart tests and physical two-device LAN/Relay validation.
+
+Sharing is explicit per note; automatic note sync remains disabled.
