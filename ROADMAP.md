@@ -255,3 +255,33 @@ Latest code commit: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`. Documentation up
 - [ ] Design and implement explicit, consent-based legacy-history review/backfill with durable idempotency; no automatic legacy send.
 
 **Status:** source tests and hosted CI pass. Batch A remains OPEN: physical-device acceptance and safe explicit legacy backfill are not complete. Do not start Batch B.
+
+
+## 2026-12-14 — Batch A closure decision and Batch B opened
+
+**Batch A (source/CI scope) is CLOSED.** The latest source batch at `4f183a510c196dba40516612b8b366c5e5cabbaa` passed GitHub Actions run `49243097535` (run 436): Debug APK, persistent-signed Release APK, all Unit Tests, APK naming, and both artifact uploads succeeded. Artifacts:
+- Debug `HubSync-v1.0.4-build331-debug`, ID `16730965548`, SHA-256 `b0f533a5838a874b6571475b57772c00eb6f383e7e3330b5f57cfcf52979f302`.
+- Release `HubSync-v1.0.4-build331-release`, ID `16730074282`, SHA-256 `fa3531b72637a78496e821aa87d494df53c1c30002ee2f56a4c317fd979d6c49`.
+
+Closed in this batch: rejected/privacy-blocked poll suppression; timestamp-reuse-safe identity; active/pending FIFO deduplication and bounded queue policy; history provenance; versioned history envelope; durable tombstones/Undo; retention/shared-image safety; durable backfill ledger and ACK integration; deterministic JVM queue/history/ledger policy coverage.
+
+**Explicitly not claimed:** physical five-copy acceptance and two-device LAN/Relay acceptance (deferred by user); user-facing legacy review/selection and dedicated one-time backfill send flow (not implemented). Legacy rows remain local and are not automatically replayed. These are carried forward as separately scoped follow-up gates; they do not justify repeating the already-passing source/CI batch.
+
+### Batch B — Device attribution (OPEN)
+
+Objective: expose connected device identity in the UI and make received content clearly attributable.
+
+Implementation tasks:
+- Show stable, human-readable names for paired/connected devices, using existing trusted device identity metadata; do not invent names or change pairing identity.
+- Add the built-in `Shared` / `مشاركة` grouping/classification for received items.
+- Display a stable, distinguishable color marker per paired device; persist mapping by stable device identity, not list position or transient connection order.
+- Preserve existing History IDs, timestamps, groups, attachments, privacy rules, and sync protocol compatibility.
+- Provide safe fallback labels/colors for unknown or revoked peers without implying trust.
+
+Acceptance gate:
+- Unit tests for stable device-name fallback, per-device color determinism, incoming-item attribution, and Shared classification.
+- CI Debug/Release + Unit Tests pass on the exact final commit.
+- Physical phone/tablet verification remains deferred until requested; do not claim it.
+- No Batch C work until B source/CI gate is closed.
+
+**Current action:** start Batch B source tracing immediately; do not repeat Batch A audits or rerun CI 436.

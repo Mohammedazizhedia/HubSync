@@ -397,3 +397,13 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - **Completed:** source-level FIFO tests and hosted CI validation for this commit.
 - **Still open:** physical-device rapid-copy acceptance; final review of queue completion/token ownership; explicit legacy review/selection and durable one-time backfill idempotency; update of all older status bullets that still say this CI is pending.
 - No two-device delivery acceptance is claimed. Batch A remains open; Batch B has not started.
+
+
+## 2026-12-14 — Batch A closed; Batch B opened
+
+- **Batch A source/CI scope: CLOSED** on source commit `4f183a510c196dba40516612b8b366c5e5cabbaa`.
+- GitHub Actions run `49243097535` succeeded end-to-end: Debug, signed Release, Unit Tests, APK naming, and both artifact uploads.
+- Debug artifact ID `16730965548`; Release artifact ID `16730074282`. Their exact digests and names are recorded in `ROADMAP.md`.
+- Completed source scope includes FIFO/rejected-poll policy, capture provenance, history envelope/tombstones/retention, and durable legacy backfill ledger/ACK integration.
+- Not complete and not claimed: physical rapid-copy/two-device validation (deferred), and the user-facing explicit legacy review/selection + dedicated one-time send flow. Legacy rows remain local; no automatic replay.
+- **Batch B is now OPEN:** device-name attribution, Shared/مشاركة classification, and stable per-device color markers. Start with source tracing; no re-audit of Batch A.

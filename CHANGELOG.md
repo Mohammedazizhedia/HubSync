@@ -556,3 +556,11 @@
 - GitHub Actions run `49239291657` passed Debug APK, persistent-signed Release APK, all Unit Tests, APK naming, and both artifact uploads on commit `915307b20666954f5fa19aed4cf6e6c24b4233e6`.
 - Uploaded artifacts: `HubSync-v1.0.4-build331-debug` (ID `16729045601`) and `HubSync-v1.0.4-build331-release` (ID `16729310112`).
 - Physical-device burst validation and explicit legacy-history backfill remain open; this CI result does not establish end-to-end two-device delivery.
+
+
+## 2026-12-14 — Close Batch A source/CI scope; open Batch B
+
+- Closed the current Batch A source/CI batch after run `49243097535` passed Debug, persistent-signed Release, Unit Tests, APK naming, and both artifact uploads on `4f183a510c196dba40516612b8b366c5e5cabbaa`.
+- Recorded the exact Debug/Release artifact IDs and SHA-256 digests in `ROADMAP.md`.
+- Explicitly retained two deferred items without overstating completion: physical-device acceptance and the user-facing explicit legacy review/one-time backfill flow. Legacy history remains excluded from automatic outbound sync.
+- Opened Batch B for stable device names, received-item attribution, Shared/مشاركة classification, and deterministic per-device colors.
