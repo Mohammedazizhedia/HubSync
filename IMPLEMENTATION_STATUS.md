@@ -605,3 +605,11 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Debug artifact `16796409185`, SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
 - Remaining acceptance: visual and interaction validation on actual phone/tablet. No device test is claimed.
 
+
+
+## Drag-reorder hardening — 2026-12-14
+
+- Centralized menu reordering in `ShelfMenuOrderPolicy.move(order, id, delta)`; the Settings drag gesture now delegates to the same deterministic policy used by tests.
+- Added regression coverage for upward/downward movement, top/bottom clamping, unknown IDs, and preservation of all menu actions (including hidden actions).
+- This removes duplicated inline list-mutation logic and gives the drag interaction a testable reorder contract.
+- Status: source and tests committed; hosted CI execution is pending. This does not prove physical touch interaction or process-restart persistence on a device.
