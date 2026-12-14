@@ -19,7 +19,7 @@ internal object HistoryTombstoneKey {
         val payloadIdentity = item.imageHash ?: item.imagePath ?: item.text
         val bytes = "${item.timestamp}|$payloadIdentity".toByteArray(Charsets.UTF_8)
         return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
-            "%02x".format(it)
+            "%02x".format(it.toInt() and 0xff)
         }
     }
 }
