@@ -519,3 +519,9 @@
 - Suppressed repeated polling of identical rejected snapshots while allowing distinct payloads that reuse a platform timestamp.
 - Added source-privacy-blocked snapshot suppression in memory only; existing privacy filtering remains unchanged and no clipboard content is persisted by the suppression marker.
 - Added JVM policy regression coverage. CI for the latest commit is pending; physical-device burst verification remains open.
+
+## 2026-12-14 — Active clipboard request deduplication
+
+- Prevented the same payload from being queued again while an identical capture is already active, in addition to the existing pending-queue duplicate check.
+- Kept distinct payloads independent of coarse/reused Android clipboard timestamps and retained the bounded FIFO queue.
+- Added deterministic JVM policy coverage for five distinct code blocks, overlapping duplicate callbacks, active-versus-queued identity, and queue saturation boundaries. CI and physical-device validation remain pending for this patch.
