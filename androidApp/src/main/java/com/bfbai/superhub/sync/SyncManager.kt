@@ -604,6 +604,7 @@ object SyncManager {
     private var app: Context? = null
     @Volatile
     private var outboxStore: DurableOutboxStore? = null
+    private var backfillLedgerStore: LegacyBackfillLedgerStore? = null
     @Volatile
     private var started = false
     @Volatile
@@ -687,6 +688,7 @@ object SyncManager {
         SyncPrefs.init(ctx)
         app = ctx.applicationContext
         outboxStore = DurableOutboxStore(ctx.applicationContext)
+        backfillLedgerStore = LegacyBackfillLedgerStore(ctx.applicationContext)
         synchronized(consumedIds) {
             consumedIds.clear()
             consumedIds.addAll(SyncPrefs.loadConsumedMessageIds())
@@ -816,8 +818,12 @@ object SyncManager {
                     line = line,
                     messageId = record.messageId,
                     onAcknowledged = {
-                        try { store.transition(record.messageId, OutboxState.DELIVERED) }
-                        catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
+                        if (!commitLegacyBackfillDelivery(record.messageId)) {
+                            DiagLog.d("sync", "legacy backfill recovery receipt retained until ledger commit")
+                        } else {
+                            try { store.transition(record.messageId, OutboxState.DELIVERED) }
+                            catch (e: Exception) { DiagLog.d("sync", "outbox LAN recovery receipt failed: ${e.javaClass.simpleName}") }
+                        }
                     },
                     onUnconfirmed = {
                         if (!SyncPrefs.relay || !active()) {
@@ -951,6 +957,18 @@ object SyncManager {
         return SyncCrypto.enc(buf.array())
     }
 
+    /** Commit a legacy backfill delivery marker before allowing the transient outbox row to be removed. */
+    private fun commitLegacyBackfillDelivery(messageId: String): Boolean {
+        if (!messageId.contains(":legacy:")) return true
+        val ledger = backfillLedgerStore ?: return false
+        return try {
+            val entry = ledger.load().firstOrNull { it.messageId == messageId } ?: return false
+            ledger.markDelivered(entry.itemKey)
+        } catch (e: Exception) {
+            DiagLog.d("sync", "legacy backfill delivery ledger unavailable: ${e.javaClass.simpleName}")
+            false
+        }
+    }
     private fun dispatch(
         kind: String, source: String, ts: Long, body: ByteArray, ext: String?,
         generation: Long = lifecycleGeneration
@@ -997,8 +1015,12 @@ object SyncManager {
                 messageId = id,
                 onAcknowledged = {
                     // A matching LAN ACK confirms the peer persisted this message.
-                    try { store.transition(id, OutboxState.DELIVERED) }
-                    catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
+                    if (!commitLegacyBackfillDelivery(id)) {
+                        DiagLog.d("sync", "legacy backfill LAN receipt retained until ledger commit")
+                    } else {
+                        try { store.transition(id, OutboxState.DELIVERED) }
+                        catch (e: Exception) { DiagLog.d("sync", "outbox LAN receipt persist failed: ${e.javaClass.simpleName}") }
+                    }
                 },
                 onUnconfirmed = {
                     // Preserve a concurrent Relay publication state.
@@ -1756,6 +1778,10 @@ object SyncManager {
             SyncPrefs.receiptCursor = eventId
             DiagLog.d("sync", "receipt did not match the queued message identity/time")
             return false
+        }
+        if (!commitLegacyBackfillDelivery(receipt.messageId)) {
+            DiagLog.d("sync", "authenticated Relay receipt retained until backfill ledger commit")
+            return true
         }
         if (!store.transition(receipt.messageId, OutboxState.DELIVERED)) {
             DiagLog.d("sync", "could not persist authenticated Relay delivery receipt")
