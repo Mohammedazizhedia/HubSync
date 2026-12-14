@@ -4,7 +4,7 @@
 **Repository:** https://github.com/Mohammedazizhedia/HubSync  
 **Active branch:** `fix/privacy-disclosure-sync-v1`  
 **Pull request:** #1 — Draft, open, unmerged  
-**Latest branch head:** `96009589bbd97bcf9e3eb464738985a53e26069c` (continuity/documentation commits after the validated source commit)
+**Latest branch head:** `24c7a8a26b24865552c241fea3e99f8c28261d98` (project-state compaction; source code unchanged)
 
 ## Identity and preservation constraints
 
