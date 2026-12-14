@@ -90,3 +90,9 @@ This document records the user's latest hands-on feedback. These are requested c
 - Provide **Reset to defaults** for visibility and ordering. Reset restores the canonical default menu order and default visibility without deleting notes, shelf content, groups, or other user data.
 - Make the essential/optional distinction clear in the customization UI so users understand why some actions cannot be hidden.
 - Acceptance: with the overflow menu hidden and optional actions disabled, Settings and all essential recovery/navigation paths remain reachable; reset restores defaults without data loss.
+
+### Overflow menu dismissal defect — 2026-12-14
+- **Observed defect:** after opening the overflow menu/list, it does not close when expected.
+- **Required behavior:** the menu must be dismissible reliably through the standard dismissal paths supported by the UI (outside tap, Back, and choosing an action where appropriate). It must not remain stuck open or block interaction with the shelf.
+- **Acceptance:** open the menu, dismiss it using each supported path, reopen it, and verify the menu state remains responsive across repeated cycles on phone and tablet. Confirm action execution still works and dismissal does not accidentally trigger an underlying shelf action.
+- Track this under **Batch C — Menu + notes**. This is a reported defect, not yet diagnosed or fixed.
