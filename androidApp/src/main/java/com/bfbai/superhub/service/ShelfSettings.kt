@@ -39,6 +39,9 @@ object ShelfSettings {
     private var tileIconKey: String = "shelf"
     private var visualPresetKey: String = "classic"
 
+    private val defaultMenuOrder = listOf("groups", "cleanup", "history", "private", "pair")
+    private val menuActionIds = defaultMenuOrder.toSet()
+
     // قيم افتراضية من ShelfStyle نفسه (قبل أي تحميل)
     private fun n(key: String, read: () -> Float, write: (Float) -> Unit) {
         nums.add(Num(key, read(), read, write, true))
@@ -83,6 +86,9 @@ object ShelfSettings {
         n("blurRadiusDp", { ShelfStyle.blurRadiusDp }, { ShelfStyle.blurRadiusDp = it })
         n("closedWidthDp", { ShelfStyle.closedWidthDp }, { ShelfStyle.closedWidthDp = it })
         n("closedHeightDp", { ShelfStyle.closedHeightDp }, { ShelfStyle.closedHeightDp = it })
+        n("freeClosedSquareDp", { ShelfStyle.freeClosedSquareDp }, { ShelfStyle.freeClosedSquareDp = it })
+        n("menuWidthDp", { ShelfStyle.menuWidthDp }, { ShelfStyle.menuWidthDp = it })
+        n("dropZoneSquareDp", { ShelfStyle.dropZoneSquareDp }, { ShelfStyle.dropZoneSquareDp = it })
         n("expandedWidthDp", { ShelfStyle.expandedWidthDp }, { ShelfStyle.expandedWidthDp = it })
         n("expandedHeightDp", { ShelfStyle.expandedHeightDp }, { ShelfStyle.expandedHeightDp = it })
         n("peekHeightDp", { ShelfStyle.peekHeightDp }, { ShelfStyle.peekHeightDp = it })
@@ -138,6 +144,8 @@ object ShelfSettings {
         f("rotateTextColors", { ShelfStyle.rotateTextColors }, { ShelfStyle.rotateTextColors = it })
         f("boldText", { ShelfStyle.boldText }, { ShelfStyle.boldText = it })
         f("blurEnabled", { ShelfStyle.blurEnabled }, { ShelfStyle.blurEnabled = it })
+        f("freeClosedSquareEnabled", { ShelfStyle.freeClosedSquareEnabled }, { ShelfStyle.freeClosedSquareEnabled = it })
+        f("dropZoneSquareEnabled", { ShelfStyle.dropZoneSquareEnabled }, { ShelfStyle.dropZoneSquareEnabled = it })
         f("dragWakesShelf", { ShelfStyle.dragWakesShelf }, { ShelfStyle.dragWakesShelf = it })
         f("throwEnabled", { ShelfStyle.throwEnabled }, { ShelfStyle.throwEnabled = it })
         f("debug", { ShelfStyle.debug }, { ShelfStyle.debug = it })
@@ -211,6 +219,64 @@ object ShelfSettings {
     }
 
     fun notifyChanged() = bump()
+
+    // ---------- إعدادات القائمة ورأس الرف ----------
+    fun menuOrder(): List<String> {
+        val saved = prefs?.getString("shelf_menu_order", null)
+            ?.split(',')?.map { it.trim() }?.filter { it in menuActionIds }
+            ?: emptyList()
+        return (saved + defaultMenuOrder).distinct()
+    }
+
+    fun setMenuOrder(order: List<String>) {
+        val normalized = (order.filter { it in menuActionIds } + defaultMenuOrder).distinct()
+        prefs?.edit()?.putString("shelf_menu_order", normalized.joinToString(","))?.apply()
+        bump()
+    }
+
+    fun menuVisible(): Boolean = prefs?.getBoolean("shelf_menu_visible", true) ?: true
+    fun setMenuVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_menu_visible", visible)?.apply()
+        bump()
+    }
+
+    fun menuActionVisible(id: String): Boolean =
+        if (id !in menuActionIds) false else prefs?.getBoolean("shelf_menu_action_$id", true) ?: true
+
+    fun setMenuActionVisible(id: String, visible: Boolean) {
+        if (id !in menuActionIds) return
+        prefs?.edit()?.putBoolean("shelf_menu_action_$id", visible)?.apply()
+        bump()
+    }
+
+    fun menuSearchVisible(): Boolean = prefs?.getBoolean("shelf_menu_search_visible", true) ?: true
+    fun setMenuSearchVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_menu_search_visible", visible)?.apply()
+        bump()
+    }
+
+    fun headerControlVisible(id: String): Boolean = when (id) {
+        "settings" -> true // recovery route is intentionally never hideable
+        "groups", "notes", "close" -> prefs?.getBoolean("shelf_header_$id", true) ?: true
+        else -> false
+    }
+
+    fun setHeaderControlVisible(id: String, visible: Boolean) {
+        if (id !in setOf("groups", "notes", "close")) return
+        prefs?.edit()?.putBoolean("shelf_header_$id", visible)?.apply()
+        bump()
+    }
+
+    fun resetMenuDefaults() {
+        val ed = prefs?.edit() ?: return
+        ed.remove("shelf_menu_order")
+        ed.remove("shelf_menu_visible")
+        ed.remove("shelf_menu_search_visible")
+        for (id in menuActionIds) ed.remove("shelf_menu_action_$id")
+        for (id in listOf("groups", "notes", "close")) ed.remove("shelf_header_$id")
+        ed.apply()
+        bump()
+    }
 
     // ---------- قراءة ----------
     fun num(key: String): Float {
