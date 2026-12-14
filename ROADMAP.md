@@ -230,3 +230,14 @@ Latest code commit: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`. Documentation up
 - Automatic age-based cleanup now applies the same shared-image protection and records expiry tombstones before the debounced snapshot save, preventing expired text rows from reappearing after an early crash.
 - Added JVM coverage for tombstoned-row exclusion, shared-image ownership, and deletion after the last reference is removed.
 - CI for the newest code revision is pending; do not mark this batch verified until the run on the current branch head succeeds.
+
+
+### Batch A — repository tombstone lifecycle coverage — 2026-12-14
+- [x] Encapsulate deletion tombstone mutations in a thread-safe ledger used by startup restore, deletion, Undo, and snapshot persistence.
+- [x] Add snapshot-reload tests proving a deleted row remains excluded after restart and Undo restores the row while removing its tombstone.
+- [x] Retain shared image files while any retained history row still references the same path; add policy tests for shared and last-reference deletion.
+- [ ] Confirm the new ledger integration and tests on the latest CI run.
+- [ ] Add/finish a user-facing legacy review and selection flow with a dedicated one-time send operation; keep ordinary auto-sync restricted to capture-provenanced local rows.
+- [ ] Complete deterministic clipboard burst/overlap/queue saturation tests and physical-device acceptance checklist (deferred by user).
+
+**Batch A gate:** still OPEN. Batch B must not start until the remaining legacy review/send path, automated clipboard queue tests, and deferred physical acceptance are complete. The completed tombstone and retention work is a closed subtask, not closure of Batch A.
