@@ -17,6 +17,7 @@ class HistoryFileSnapshotTest {
         assertEquals(1, decoded.items.size)
         assertEquals("legacy text", decoded.items.single().text)
         assertNull(decoded.items.single().captureEligible)
+        assertNull(decoded.items.single().groupNote)
         assertTrue(decoded.tombstones.isEmpty())
     }
 
@@ -28,6 +29,17 @@ class HistoryFileSnapshotTest {
         assertEquals(2, decoded.schemaVersion)
         assertEquals(true, decoded.items.single().captureEligible)
         assertEquals(setOf("opaque-hash"), decoded.tombstones)
+    }
+
+    @Test
+    fun groupNoteSurvivesSnapshotRoundTripWithoutChangingClipboardText() {
+        val item = ShelfItem("payload", "Chrome", 98L, groupId = "g1", groupName = "Work", groupNote = "Review later")
+        val decoded = HistoryFileSnapshotCodec.decode(
+            HistoryFileSnapshotCodec.encode(HistoryFileSnapshot(items = listOf(item)))
+        )
+        assertEquals("payload", decoded.items.single().text)
+        assertEquals("Review later", decoded.items.single().groupNote)
+        assertEquals("Work", decoded.items.single().groupName)
     }
 
     @Test
