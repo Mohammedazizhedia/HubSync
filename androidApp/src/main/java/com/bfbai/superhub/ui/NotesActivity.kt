@@ -89,7 +89,7 @@ private fun NoteFormattingToolbar(value: TextFieldValue, onValueChange: (TextFie
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "**", "**")) }) { Text("B", fontWeight = FontWeight.Bold) }
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "_", "_")) }) { Text("I", fontStyle = FontStyle.Italic) }
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "__", "__")) }) { Text("U", textDecoration = TextDecoration.Underline) }
-        TextButton(onClick = { onValueChange(addNoteBullets(value)) }) { Text("•  \${tr("قائمة", "List")}") }
+        TextButton(onClick = { onValueChange(addNoteBullets(value)) }) { Text("•  ${tr("قائمة", "List")}") }
         colors.forEach { hex ->
             Box(Modifier.padding(top = 10.dp).size(24.dp)
                 .background(Color(android.graphics.Color.parseColor("#$hex")), CircleShape)
@@ -129,7 +129,7 @@ private fun notePreview(markup: String): AnnotatedString = buildAnnotatedString 
             match.groups[1] != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(match.groupValues[1]) }
             match.groups[2] != null -> withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(match.groupValues[2]) }
             match.groups[3] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(match.groupValues[3]) }
-            else -> withStyle(SpanStyle(color = Color(android.graphics.Color.parseColor("#\${match.groupValues[4]}")))) { append(match.groupValues[5]) }
+            else -> withStyle(SpanStyle(color = Color(android.graphics.Color.parseColor("#${match.groupValues[4]}")))) { append(match.groupValues[5]) }
         }
         cursor = match.range.last + 1
     }
