@@ -562,3 +562,10 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 
 **Validation:** GitHub provider reads confirm the edited source, settings, vector, and test files exist on the branch. No exact-head workflow run, Gradle build, unit-test execution, APK, or physical-device validation has been confirmed. The exact first icon visual match, drag reorder behavior, settings persistence, menu keyboard interaction, and phone/tablet layout remain acceptance items.
 
+### Additional shelf source/test increment
+
+- Added `ShelfClosedGeometryPolicy` as a pure policy used by `ShelfController.sizeFor(Mode.BAR)`.
+- Added four JVM test cases covering edge grip, free-position square, square option disabled, and hidden touch sliver.
+- Latest source/test commit: `16a5e46e62952f570f16392f9ab37fc76f067bda`.
+- These tests are authored but have not yet been executed.
+
