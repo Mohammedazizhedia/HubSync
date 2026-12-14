@@ -525,3 +525,11 @@
 - Prevented the same payload from being queued again while an identical capture is already active, in addition to the existing pending-queue duplicate check.
 - Kept distinct payloads independent of coarse/reused Android clipboard timestamps and retained the bounded FIFO queue.
 - Added deterministic JVM policy coverage for five distinct code blocks, overlapping duplicate callbacks, active-versus-queued identity, and queue saturation boundaries. CI and physical-device validation remain pending for this patch.
+
+## 2026-12-14 — Legacy history sync safety foundation
+
+- Added capture-time sync provenance to history records; unprovenanced legacy rows and remote rows are excluded from automatic outbound sync.
+- Added backward-compatible migration from the old JSON-array history file to a versioned snapshot envelope.
+- Added opaque persistent deletion tombstones, Undo restoration, and safe startup cleanup for image paths shared by retained rows.
+- Added JVM coverage for legacy migration, snapshot serialization, tombstone identity, and outbound eligibility gates.
+- Historical backfill remains disabled pending a user-facing review/selection flow. Current CI is pending; physical-device tests are deferred.
