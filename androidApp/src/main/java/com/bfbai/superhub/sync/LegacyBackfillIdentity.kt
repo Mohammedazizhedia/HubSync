@@ -26,6 +26,6 @@ internal object LegacyBackfillIdentity {
     fun messageId(deviceId: String, itemKey: String): String? {
         if (deviceId.isBlank() || deviceId.any { it <= '\u001f' || it == '\u007f' }) return null
         if (!itemKey.matches(Regex("[a-f0-9]{64}"))) return null
-        return "$deviceId:legacy:$itemKey".takeIf(SyncMessagePolicy::isValidLanMessageId)
+        return "$deviceId:legacy:$itemKey".takeIf { SyncMessagePolicy.isValidLanMessageId(it) }
     }
 }
