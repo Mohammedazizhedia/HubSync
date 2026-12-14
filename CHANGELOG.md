@@ -547,3 +547,12 @@
 - Centralized tombstone restore, snapshot, deletion, and Undo operations in a thread-safe ledger.
 - Added restart/snapshot regression tests for deletion persistence and Undo restoration.
 - Kept legacy rows local by default; no automatic historical replay was enabled.
+
+
+## 2026-12-14 — Pass FIFO regression tests and hosted CI (run 428)
+
+- Corrected the FIFO queue test harness to reflect production semantics: the initial request is active at offer time, and `complete()` promotes only the next pending request.
+- Verified five distinct rapid requests drain in FIFO order and queue saturation rejects overflow without reordering accepted requests.
+- GitHub Actions run `49239291657` passed Debug APK, persistent-signed Release APK, all Unit Tests, APK naming, and both artifact uploads on commit `915307b20666954f5fa19aed4cf6e6c24b4233e6`.
+- Uploaded artifacts: `HubSync-v1.0.4-build331-debug` (ID `16729045601`) and `HubSync-v1.0.4-build331-release` (ID `16729310112`).
+- Physical-device burst validation and explicit legacy-history backfill remain open; this CI result does not establish end-to-end two-device delivery.
