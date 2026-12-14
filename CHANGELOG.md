@@ -648,3 +648,8 @@
 - Added a dedicated receive route into standalone local notes, with new local note identity and no clipboard/history/group-note insertion.
 - Reused encrypted transport, durable outbox, and delivery acknowledgements; automatic note sync remains disabled.
 - Added transfer payload validation tests. Exact-head CI and physical two-device validation pending.
+
+
+## 2026-12-14 — Build 331 user acceptance feedback
+- User reported standalone general notes are not discoverable in the shelf, requested menu ordering still has not been applied, launcher icon artwork appears unchanged, and rapid consecutive clipboard copies still lose items at sub-second intervals.
+- Opened a corrective P0 clipboard burst investigation and P1 shelf-notes/menu/icon work. Build 331 CI success is not treated as proof of these user-facing acceptance criteria.
