@@ -150,8 +150,8 @@ object ShelfStyle {
     var blurEnabled: Boolean = true
     var blurRadiusDp: Float = 28f
 
-    var closedWidthDp: Float = 24f
-    var closedHeightDp: Float = 150f
+    var closedWidthDp: Float = 38f
+    var closedHeightDp: Float = 82f
     var freeClosedSquareDp: Float = 78f
     var freeClosedSquareEnabled: Boolean = true
     var menuWidthDp: Float = 210f
