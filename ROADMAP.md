@@ -395,3 +395,28 @@ Implemented in source on the corrective branch:
 - The default launcher adaptive icon now references the existing HubSync network-mark vector (`ic_hubmark_fg`) rather than the old three-bar foreground. Package ID and alias identity are unchanged.
 
 **Still open:** verify build/tests on the latest exact HEAD; physical-device rapid-burst verification; verify launcher artwork after installation; full drag/drop menu customization is not included in this increment. Do not mark any of those as passed without evidence.
+
+## Approved Floating Shelf redesign — execution track (2026-12-14)
+
+**Approval received:** the user approved the proposed visual direction and requested implementation. Canonical detailed requirements and acceptance tests: `docs/SHELF_REDESIGN_SPEC.md`.
+
+### Track F — Floating Shelf and menu redesign (OPEN)
+
+- [ ] Identify the exact first approved shelf-handle icon from repository assets/history; this is the in-shelf floating handle icon, not the Android launcher icon.
+- [ ] Implement the three presentation states: refined edge-docked closed grip; near-square closed tile only when the user has manually positioned it away from screen edges; open workspace.
+- [ ] Preserve the user's current/default position and persisted drag coordinates; do not auto-center or relocate the shelf.
+- [ ] Add the near-square centered/free-position tile with icon, count, and concise "Drag or view" cue; keep it draggable and tappable.
+- [ ] Implement header order: Groups dropdown, My Notes pencil, Settings, Close X. Remove Settings and Close Shelf from overflow.
+- [ ] Apply the five-item default overflow order: Group & multiselect; Cleanup and undo; History & shelf; Private mode; Pair device.
+- [ ] Reduce menu width/density without reducing touch target or accessibility quality.
+- [ ] Add persistent menu drag/drop ordering, independent action visibility, master visibility with Settings recovery, search visibility, and Reset to defaults.
+- [ ] Move App status & diagnostics into the appropriate in-app section.
+- [ ] Refine the external Drag here drop surface to near-square with linear icon and clear drag states; preserve MIME and privacy validation.
+- [ ] Keep quick-note surface, standalone My Notes, and existing per-group notes as distinct data/workflows.
+- [ ] Add automated tests for position/state geometry, preference persistence, menu ordering/visibility/reset, and drag/drop policies.
+- [ ] Run exact-head Debug, signed Release, Unit Tests, and artifact checks; then perform phone/tablet visual and interaction validation.
+
+**Execution order:** icon/reference and geometry audit → closed/open visual states → header/menu structure → configurable persistent menu and working reorder → drop-target polish → exact-head CI → physical-device acceptance.
+
+**Status:** approved and documented only. No code implementation or validation for Track F is claimed yet. Do not close a task on appearance-only source edits; close only after its stated acceptance evidence.
+
