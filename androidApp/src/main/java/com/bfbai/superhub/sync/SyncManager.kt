@@ -892,10 +892,12 @@ object SyncManager {
                 val now = System.currentTimeMillis()
                 for (item in list) {
                     if (!seenKeys.add(HistoryRepository.keyOf(item))) continue
-                    if (HistoryRepository.isRemote(item)) continue
-                    // Never auto-send pre-migration rows: null means no capture-time privacy proof.
-                    if (item.captureEligible != true) continue
-                    if (!active() || PrivacyPolicy.isPrivateMode()) continue
+                    if (!HistorySyncEligibility.shouldAutoSync(
+                            captureEligible = item.captureEligible,
+                            remote = HistoryRepository.isRemote(item),
+                            active = active(),
+                            privateMode = PrivacyPolicy.isPrivateMode()
+                        )) continue
 
                     val generation = lifecycleGeneration
                     if (!started || !active()) continue
