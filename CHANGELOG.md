@@ -540,3 +540,10 @@
 - Prevented deletion of image files still referenced by retained history entries during startup tombstone cleanup and age-based expiry.
 - Persisted age-expiry tombstones before the debounced save to prevent expired text history from reappearing after a crash.
 - Added JVM tests for tombstone filtering and shared image-path lifetime.
+
+
+## 2026-12-14 — History tombstone lifecycle hardening
+
+- Centralized tombstone restore, snapshot, deletion, and Undo operations in a thread-safe ledger.
+- Added restart/snapshot regression tests for deletion persistence and Undo restoration.
+- Kept legacy rows local by default; no automatic historical replay was enabled.
