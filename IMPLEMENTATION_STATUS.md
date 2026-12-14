@@ -543,3 +543,22 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - **Status: approved/specification recorded; implementation not yet started or verified.** No build, test, CI, or device acceptance is claimed for this redesign.
 - Next bounded action: inspect shelf icon assets/history and the current `ShelfController` geometry/interaction paths, then implement the closed-state geometry without altering saved positioning.
 
+## Floating Shelf redesign — source implementation checkpoint (2026-12-14)
+
+**Approved specification:** `docs/SHELF_REDESIGN_SPEC.md`.
+
+Source work authored on `fix/privacy-disclosure-sync-v1`:
+- `ShelfController.kt`: edge-docked narrow grip vs. free-position near-square closed tile; uses the shelf-specific `ic_tile_shelf` vector, count, and "Drag or view" hint. Drag resize preserves the tile center and does not change the user's default position or auto-center.
+- Added Groups dropdown, My Notes pencil, Settings, and Close X in the open header. Settings/Close are absent from the overflow menu.
+- Overflow menu now defaults to Group & multiselect → Cleanup and undo → History & shelf → Private mode → Pair device. App status/diagnostics removed from overflow; the app already has Settings → Troubleshooting with copy/clear diagnostics and service controls.
+- Menu width is configurable. Menu search is toggleable and now temporarily enables window focus so the keyboard can be used.
+- `ShelfSettings.kt`: persistent menu ordering, per-action visibility, master visibility, search visibility, header-control visibility, quick-note visibility, and reset APIs.
+- `SettingsActivity.kt`: long-press drag reorder editor, visibility controls, reset, menu width, closed free-position square size/toggle, drop-target square size/toggle, and quick-note visibility.
+- Added a configurable square Drag here target and linear vector asset `ic_drag_here.xml`; existing MIME/privacy checks remain in the external drag path.
+- Added a quick-note card above shelf content backed by `PersonalNotesRepository`, separate from per-group notes and clipboard History.
+- Added `ShelfMenuOrderPolicyTest.kt` for canonical order, partial custom order completion, and duplicate/unknown-ID normalization.
+
+**Latest source commit:** `3303b3be072c058d849c0c614e78a86d5ca51a9f`.
+
+**Validation:** GitHub provider reads confirm the edited source, settings, vector, and test files exist on the branch. No exact-head workflow run, Gradle build, unit-test execution, APK, or physical-device validation has been confirmed. The exact first icon visual match, drag reorder behavior, settings persistence, menu keyboard interaction, and phone/tablet layout remain acceptance items.
+
