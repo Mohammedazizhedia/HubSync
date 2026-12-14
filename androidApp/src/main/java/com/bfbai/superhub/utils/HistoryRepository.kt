@@ -175,13 +175,10 @@ object HistoryRepository {
                 deletionTombstones.clear()
                 deletionTombstones.addAll(stored.tombstones)
             }
-            val deleted = stored.items.filter(::isTombstoned)
-            val notDeleted = stored.items.filterNot(::isTombstoned)
-            val retainedImagePaths = notDeleted.mapNotNull { it.imagePath }.toSet()
-            for (item in deleted) {
-                val path = item.imagePath
-                if (path != null && path !in retainedImagePaths) ImageStore.delete(path)
-            }
+            val partition = HistoryRetentionPolicy.partition(stored.items, stored.tombstones)
+            val deleted = partition.deleted
+            val notDeleted = partition.retained
+            HistoryRetentionPolicy.imagePathsToDelete(deleted, notDeleted).forEach(ImageStore::delete)
             val all = notDeleted.asSequence()
                 .filterNot { isGarbage(it.text) }
                 .filter { it.imagePath == null || File(it.imagePath).exists() }
@@ -189,11 +186,9 @@ object HistoryRepository {
 
             val kept = if (cutoff > 0L) {
                 val old = all.filter { !it.isPinned && it.timestamp < cutoff }
-                for (o in old) {
-                    val p = o.imagePath
-                    if (p != null) ImageStore.delete(p)
-                }
-                all.filter { it.isPinned || it.timestamp >= cutoff }
+                val retained = all.filter { it.isPinned || it.timestamp >= cutoff }
+                HistoryRetentionPolicy.imagePathsToDelete(old, retained).forEach(ImageStore::delete)
+                retained
             } else {
                 all
             }
