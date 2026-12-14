@@ -55,6 +55,8 @@ import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
+import com.bfbai.superhub.utils.PersonalNote
+import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.ShelfBehavior
 import com.bfbai.superhub.utils.ShelfMenuDismissPolicy
 import com.bfbai.superhub.utils.SmartDetector
@@ -66,6 +68,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -498,6 +501,7 @@ class ShelfController(
     private var snapAnim: ValueAnimator? = null
 
     private var dragSource: ShelfItem? = null
+    private var latestPersonalNote: PersonalNote? = null
 
     var onShownChanged: ((Boolean) -> Unit)? = null
     var appNameProvider: (() -> String)? = null
@@ -593,6 +597,14 @@ class ShelfController(
         ShelfSettings.init(ctx)
         PrivacyPolicy.init(ctx)
         HistoryRepository.init(ctx)
+        PersonalNotesRepository.init(ctx)
+        scope.launch { runCatching { PersonalNotesRepository.load() } }
+        PersonalNotesRepository.notes
+            .onEach { notes ->
+                latestPersonalNote = notes.firstOrNull()
+                if (mode == Mode.OPEN) render()
+            }
+            .launchIn(scope)
 
         val sp = ShelfBehavior.loadPosition()
         if (sp != null) {
@@ -1867,10 +1879,65 @@ class ShelfController(
         }
     }
 
+    private fun buildQuickNoteCard(): View {
+        val note = latestPersonalNote
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(12), px(9), px(10), px(9))
+            layoutParams = cardLayoutParams(false)
+            val bg = GradientDrawable().apply {
+                cornerRadius = 14 * dp
+                setColor(withAlpha(ShelfStyle.accent, 0x16))
+                setStroke(px(1), withAlpha(ShelfStyle.accent, 0x66))
+            }
+            background = bg
+            isClickable = true
+            isFocusable = true
+            contentDescription = tr("ملاحظة سريعة، اضغط لفتح ملاحظاتي", "Quick note, tap to open My Notes")
+            setOnClickListener { openScreen(NotesActivity::class.java) }
+        }
+        val textBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(ctx).apply {
+            text = note?.title?.takeIf { it.isNotBlank() } ?: tr("ملاحظة سريعة", "Quick note")
+            textSize = 12.5f
+            typeface = ShelfStyle.tf(Typeface.BOLD)
+            setTextColor(ShelfStyle.textColor)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val preview = TextView(ctx).apply {
+            text = note?.body?.replace('\\n', ' ')?.trim()?.takeIf { it.isNotBlank() }
+                ?.let { if (it.length > 76) it.take(76) + "…" else it }
+                ?: tr("اضغط هنا لكتابة ملاحظة", "Tap here to write a note")
+            textSize = 10.5f
+            setTextColor(ShelfStyle.subTextColor)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        textBox.addView(title)
+        textBox.addView(preview)
+        card.addView(textBox)
+        val pencil = TextView(ctx).apply {
+            text = "✎"
+            textSize = 19f
+            setTextColor(ShelfStyle.accent)
+            gravity = Gravity.CENTER
+            minWidth = px(36)
+            minHeight = px(36)
+        }
+        card.addView(pencil)
+        return card
+    }
+
     private fun render() {
         otpLabels.clear()
         shownItems.clear()
         list.removeAllViews()
+        if (ShelfSettings.quickNoteVisible()) list.addView(buildQuickNoteCard())
         buildCategoryBar()
         val visibleCount = categoryCount(categoryFilter)
         countTv.text = if (items.isEmpty()) tr("فارغ", "Empty") else
