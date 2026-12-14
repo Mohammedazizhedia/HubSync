@@ -543,6 +543,7 @@ class ShelfController(
     private val undoTv: TextView = TextView(ctx)
     private val dropTv: TextView = TextView(ctx)
     private var customMenu: View? = null
+    private var menuOwnsWindowFocus: Boolean = false
     private var diagLayer: View? = null
 
     private val lp: WindowManager.LayoutParams = WindowManager.LayoutParams(
@@ -2329,12 +2330,25 @@ class ShelfController(
         }
         customMenu = sv
         root.addView(sv)
+        if (ShelfSettings.menuSearchVisible() && (lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
+            lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            menuOwnsWindowFocus = true
+            flushLayout()
+            searchBox.requestFocus()
+        }
     }
 
     private fun hideCustomMenu() {
-        val m = customMenu ?: return
-        root.removeView(m)
-        customMenu = null
+        val m = customMenu
+        if (m != null) {
+            root.removeView(m)
+            customMenu = null
+        }
+        if (menuOwnsWindowFocus) {
+            lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            menuOwnsWindowFocus = false
+            flushLayout()
+        }
     }
 
     private fun showDiag() {
