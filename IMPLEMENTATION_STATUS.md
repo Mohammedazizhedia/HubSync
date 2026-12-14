@@ -370,3 +370,10 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Added JVM tests for legacy-array migration, versioned snapshot round trip, tombstone digest stability/privacy, and sync eligibility policy.
 - Source batch latest code commit before documentation: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`; safety design doc: `docs/LEGACY_SYNC_BACKFILL_SAFETY.md`. CI for the latest source/docs head is pending; no pass is claimed for this batch.
 - Physical phone/tablet tests are deferred per user instruction and remain on the roadmap. No device test is claimed.
+
+
+## 2026-12-14 — Latest history retention implementation
+- Implemented `HistoryRetentionPolicy` and integrated it into startup tombstone filtering and age-based cleanup.
+- Shared image paths are retained whenever at least one live history row still references them.
+- Age-expired rows receive durable opaque tombstones before the delayed snapshot write, closing a crash/restart resurrection window.
+- Added three focused JVM tests. CI for the current branch head is pending; physical-device tests remain deferred by user instruction.

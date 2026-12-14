@@ -533,3 +533,10 @@
 - Added opaque persistent deletion tombstones, Undo restoration, and safe startup cleanup for image paths shared by retained rows.
 - Added JVM coverage for legacy migration, snapshot serialization, tombstone identity, and outbound eligibility gates.
 - Historical backfill remains disabled pending a user-facing review/selection flow. Current CI is pending; physical-device tests are deferred.
+
+
+## 2026-12-14 — History retention safety
+- Extracted a testable history retention policy.
+- Prevented deletion of image files still referenced by retained history entries during startup tombstone cleanup and age-based expiry.
+- Persisted age-expiry tombstones before the debounced save to prevent expired text history from reappearing after a crash.
+- Added JVM tests for tombstone filtering and shared image-path lifetime.

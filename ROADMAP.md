@@ -222,3 +222,11 @@ Current source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Batch A remains
 
 Safety design: `docs/LEGACY_SYNC_BACKFILL_SAFETY.md`.
 Latest code commit: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`. Documentation updates are being committed now; CI for the resulting head must pass before this source batch is accepted.
+
+
+## 2026-12-14 — History retention safety follow-up
+- Added a pure retention policy shared by startup hydration and JVM tests.
+- Startup now excludes tombstoned history rows and deletes an image file only when no retained row still references its path.
+- Automatic age-based cleanup now applies the same shared-image protection and records expiry tombstones before the debounced snapshot save, preventing expired text rows from reappearing after an early crash.
+- Added JVM coverage for tombstoned-row exclusion, shared-image ownership, and deletion after the last reference is removed.
+- CI for the newest code revision is pending; do not mark this batch verified until the run on the current branch head succeeds.
