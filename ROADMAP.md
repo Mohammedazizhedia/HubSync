@@ -361,3 +361,26 @@ This is a new standalone feature track, not a replacement for existing group not
 - [ ] Deeper repository CRUD/failure/restart tests and physical two-device LAN/Relay validation.
 
 Sharing is explicit per note; automatic note sync remains disabled.
+
+
+## Corrective work opened from Build 331 user verification — 2026-12-14
+
+**Current branch HEAD at intake:** `997174dd3dea6593985718cb9fd77eb61646d4d8` (Build 331 CI succeeded, but user acceptance failed for four visible behaviors).
+
+### P0 — Rapid clipboard burst data-loss repair (OPEN)
+- Reproduce and trace each copy trigger through Accessibility events, clipboard listener, snapshot creation, queue, persistence, and sync.
+- Fix the event-to-snapshot race; FIFO ordering after enqueue is insufficient if intermediate clipboard values were already overwritten before snapshotting.
+- Remove silent loss at queue saturation; expose bounded backpressure/recovery diagnostics without logging clipboard contents.
+- Add deterministic burst tests and physical-device test instructions/evidence.
+
+### P1 — Shelf notes and menu completion (OPEN)
+- Surface standalone **ملاحظاتي** directly from the shelf and near the top of the overflow menu; show the quick-note panel above groups as specified.
+- Keep standalone notes separate from existing group notes and History.
+- Implement canonical menu order, drag/drop reorder, visibility settings, and reset.
+
+### P1 — Actual launcher artwork update (OPEN)
+- Audit all launcher aliases and adaptive-icon resources.
+- Apply the approved HubSync/BFB.AI artwork to the actual launcher resources, not only the icon selector metadata.
+- Verify installed launcher appearance while preserving app ID and signing identity.
+
+**Release gate:** all four user-reported failures must pass their individual acceptance tests. Build success alone does not close them.
