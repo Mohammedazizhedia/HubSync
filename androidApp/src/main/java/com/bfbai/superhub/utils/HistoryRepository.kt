@@ -71,8 +71,7 @@ object HistoryRepository {
     // عناصر وصلت من جهاز تاني (ما بتتبعتش تاني)
     private val remoteKeys: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())
     // Opaque SHA-256 deletion identities; values never contain clipboard text or image paths.
-    private val deletionTombstones: MutableSet<String> =
-        java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private val deletionTombstones = HistoryTombstoneLedger()
 
     // آخر 64 نص و64 صورة المستخدم مسحهم: الالتقاط السلبي بيتجاهلهم
     private val dismissedTexts = ArrayDeque<String>()
@@ -171,10 +170,7 @@ object HistoryRepository {
         val cutoff = if (days > 0) System.currentTimeMillis() - days * 86_400_000L else 0L
         scope.launch {
             val stored = manager.loadSnapshot()
-            synchronized(deletionTombstones) {
-                deletionTombstones.clear()
-                deletionTombstones.addAll(stored.tombstones)
-            }
+            deletionTombstones.replace(stored.tombstones)
             val partition = HistoryRetentionPolicy.partition(stored.items, stored.tombstones)
             val deleted = partition.deleted
             val notDeleted = partition.retained
@@ -189,9 +185,7 @@ object HistoryRepository {
                 val retained = all.filter { it.isPinned || it.timestamp >= cutoff }
                 // Persist expiry decisions as tombstones so a crash before the debounced
                 // snapshot write cannot resurrect expired text rows on the next launch.
-                synchronized(deletionTombstones) {
-                    old.forEach { deletionTombstones.add(HistoryTombstoneKey.of(it)) }
-                }
+                deletionTombstones.markDeleted(old)
                 HistoryRetentionPolicy.imagePathsToDelete(old, retained).forEach(ImageStore::delete)
                 retained
             } else {
@@ -218,7 +212,7 @@ object HistoryRepository {
     private suspend fun persistCurrent(): Boolean {
         val manager = historyManager ?: return false
         return persistenceLock.withLock {
-            val tombstones = synchronized(deletionTombstones) { deletionTombstones.toSet() }
+            val tombstones = deletionTombstones.snapshot()
             manager.saveHistory(_items.value, tombstones)
         }
     }
@@ -234,8 +228,7 @@ object HistoryRepository {
 
     fun isRemote(i: ShelfItem): Boolean = remoteKeys.contains(keyOf(i))
 
-    private fun isTombstoned(item: ShelfItem): Boolean =
-        synchronized(deletionTombstones) { HistoryTombstoneKey.of(item) in deletionTombstones }
+    private fun isTombstoned(item: ShelfItem): Boolean = deletionTombstones.contains(item)
 
     /** Legacy rows have no capture-time privacy proof and must be reviewed explicitly. */
     fun legacyBackfillCandidates(): List<ShelfItem> =
@@ -447,9 +440,7 @@ object HistoryRepository {
             undoBuf = removed
             _undo.value = UndoInfo(undoId, removed.size)
         }
-        synchronized(deletionTombstones) {
-            removed.forEach { deletionTombstones.add(HistoryTombstoneKey.of(it)) }
-        }
+        deletionTombstones.markDeleted(removed)
         for (r in removed) {
             if (r.imagePath == null) rememberDismissed(r.text) else r.imageHash?.let { rememberDismissedImage(it) }
         }
@@ -479,9 +470,7 @@ object HistoryRepository {
             if (back.isEmpty()) return
             undoBuf = emptyList()
             _undo.value = null
-            synchronized(deletionTombstones) {
-                back.forEach { deletionTombstones.remove(HistoryTombstoneKey.of(it)) }
-            }
+            deletionTombstones.restore(back)
             for (b in back) {
                 if (b.imagePath == null) forgetDismissed(b.text) else b.imageHash?.let { forgetDismissedImage(it) }
             }
