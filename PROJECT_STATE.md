@@ -40,3 +40,11 @@
 2. Run Debug, signed Release, and Unit Tests at the exact current head; fix any failures.
 3. Validate shelf geometry, header/menu behavior, reorder persistence, search keyboard, quick note, and Drag here on phone/tablet.
 4. Update this state, handover, roadmap, changelog, and release history only with verified results.
+
+## Shelf follow-up checkpoint — 2026-12-14
+
+- Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
+- Stabilized Compose row identity during long-press menu reordering so moving an item does not recreate/cancel its active pointer-input node.
+- Quick-note card now opens the standalone My Notes editor directly in new-note mode; the header pencil still opens the notes list.
+- Workflow `49367163902` on earlier code checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug passed; signed Release is in progress; Unit Tests are pending. This is not yet an exact-current-head result.
+
