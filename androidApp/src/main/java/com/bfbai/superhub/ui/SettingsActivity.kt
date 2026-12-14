@@ -95,7 +95,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -124,6 +123,7 @@ class SettingsActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
+        ShelfSettings.init(this)
         PrivacyPolicy.init(this)
         HistoryRepository.init(this)
         setContent { AppRoot { SettingsScreen { finish() } } }
