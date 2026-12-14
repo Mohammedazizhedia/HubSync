@@ -684,3 +684,5 @@
 - Added menu-order normalization tests.
 - Build, automated test execution, exact-head CI, and physical-device acceptance remain pending.
 
+- Extracted closed shelf sizing into a pure policy and added JVM tests for edge, free-position square, opt-out, and hidden states. Execution is pending.
+
