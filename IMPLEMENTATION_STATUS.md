@@ -360,3 +360,13 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Routed the existing 256-item pending-queue capacity check through a pure policy helper; queue order remains FIFO and distinct payloads are not collapsed by Android timestamp reuse.
 - Added six JVM policy tests covering five distinct code-block payloads in order, duplicate listener/Accessibility payloads, active-request duplicates, distinct payloads, and queue capacity bounds.
 - Source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Tests are authored; CI for the current branch head and physical-device rapid-copy verification remain pending. The tests exercise the policy seam, not Android accessibility timing or a real two-device run.
+
+## Legacy history sync safety foundation — 2026-12-14
+
+- Added nullable capture-time provenance to ShelfItem. Newly captured text/images are marked eligible only after the existing PrivacyPolicy gate; remote rows are marked local-only; older rows remain null/unprovenanced.
+- Outbound watch now requires capture-time eligibility, non-remote origin, active sync, and Private Mode off. This prevents automatic replay of old history after startup or settings changes.
+- Migrated history persistence from a bare JSON array to a versioned envelope while retaining legacy-array reads. Added opaque SHA-256 deletion tombstones, restored at startup; Undo clears the corresponding tombstone. Startup avoids deleting an image path still referenced by another retained row.
+- Added `legacyBackfillCandidates()` as a repository query only. No user-facing review/selection UI or historical send path is enabled yet.
+- Added JVM tests for legacy-array migration, versioned snapshot round trip, tombstone digest stability/privacy, and sync eligibility policy.
+- Source batch latest code commit before documentation: `cd677bea27a49b17a48b70ac904cd69ff2cd69c5`; safety design doc: `docs/LEGACY_SYNC_BACKFILL_SAFETY.md`. CI for the latest source/docs head is pending; no pass is claimed for this batch.
+- Physical phone/tablet tests are deferred per user instruction and remain on the roadmap. No device test is claimed.
