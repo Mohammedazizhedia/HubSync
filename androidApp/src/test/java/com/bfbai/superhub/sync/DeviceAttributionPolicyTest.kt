@@ -34,4 +34,32 @@ class DeviceAttributionPolicyTest {
         assertTrue(first in 0..359)
         assertNotEquals(first, DeviceAttributionPolicy.hueForDevice("f9e8d7c6"))
     }
+    @Test
+    fun dnsSdPrefersValidatedTxtIdAndFallsBackForLegacyPeers() {
+        assertEquals("11223344", DeviceAttributionPolicy.deviceIdFromDnsSd("11223344", "hubsync-room-aabbccdd"))
+        assertEquals("aabbccdd", DeviceAttributionPolicy.deviceIdFromDnsSd(null, "hubsync-room-aabbccdd"))
+        assertEquals(null, DeviceAttributionPolicy.deviceIdFromDnsSd("../bad", "hubsync-room-device"))
+    }
+
+    @Test
+    fun lanPeerRosterAddsRemovesAndClearsWithoutStaleEntries() {
+        val roster = LanPeerRoster()
+        val first = LanPeerInfo("aabbccdd", "Phone")
+        val second = LanPeerInfo("11223344", "Tablet")
+
+        assertEquals(listOf(first), roster.upsert("service-phone", first))
+        assertEquals(2, roster.upsert("service-tablet", second).size)
+        assertEquals(listOf(second), roster.remove("service-phone"))
+        assertEquals(emptyList<LanPeerInfo>(), roster.clear())
+        assertTrue(roster.snapshot().isEmpty())
+    }
+
+    @Test
+    fun sharedClassificationRequiresNonBlankRemoteDeviceIdentity() {
+        assertTrue(DeviceAttributionPolicy.isShared("aabbccdd"))
+        assertEquals(false, DeviceAttributionPolicy.isShared(null))
+        assertEquals(false, DeviceAttributionPolicy.isShared(""))
+        assertEquals(false, DeviceAttributionPolicy.isShared("   "))
+    }
+
 }
