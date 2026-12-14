@@ -33,6 +33,7 @@ class GroupNameActivity : Activity() {
         const val MODE_RENAME = "rename"
         const val MODE_START = "start"
         const val MODE_NAME_NEW = "name_new"
+        const val MODE_NOTE = "note"
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -59,17 +60,21 @@ class GroupNameActivity : Activity() {
         root.background = bg
 
         val title = TextView(this)
-        title.text = if (mode == MODE_START) tr("مجموعة جديدة", "New group") else tr("اسم المجموعة", "Group name")
+        title.text = when (mode) {
+            MODE_START -> tr("مجموعة جديدة", "New group")
+            MODE_NOTE -> tr("ملاحظة المجموعة", "Group note")
+            else -> tr("اسم المجموعة", "Group name")
+        }
         title.textSize = 18f
         title.setTextColor(pal.text)
         title.setTypeface(null, Typeface.BOLD)
         root.addView(title)
 
         val hint = TextView(this)
-        hint.text = if (mode == MODE_START) {
-            tr("أي نسخ جديد هيتحط فيها لحد ما تنهيها. الاسم اختياري.", "Every new copy goes into it until you end it. The name is optional.")
-        } else {
-            tr("الاسم اختياري. ممكن تسيبه فاضي.", "The name is optional. You can leave it empty.")
+        hint.text = when (mode) {
+            MODE_START -> tr("أي نسخ جديد هيتحط فيها لحد ما تنهيها. الاسم اختياري.", "Every new copy goes into it until you end it. The name is optional.")
+            MODE_NOTE -> tr("ملاحظة محلية خاصة بالمجموعة، ولا تتم مزامنتها مع الأجهزة الأخرى.", "A local-only group note; it is not synced to other devices.")
+            else -> tr("الاسم اختياري. ممكن تسيبه فاضي.", "The name is optional. You can leave it empty.")
         }
         hint.textSize = 12f
         hint.setTextColor(pal.sub)
@@ -77,13 +82,16 @@ class GroupNameActivity : Activity() {
         root.addView(hint)
 
         val input = EditText(this)
-        input.hint = tr("اسم المجموعة (اختياري)", "Group name (optional)")
+        input.hint = if (mode == MODE_NOTE) tr("اكتب ملاحظة للمجموعة…", "Write a group note…") else tr("اسم المجموعة (اختياري)", "Group name (optional)")
         input.setHintTextColor(pal.sub)
         input.setTextColor(pal.text)
         input.textSize = 15f
-        input.inputType = InputType.TYPE_CLASS_TEXT
-        input.filters = arrayOf(InputFilter.LengthFilter(40))
-        input.setSingleLine(true)
+        input.inputType = if (mode == MODE_NOTE) {
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        } else InputType.TYPE_CLASS_TEXT
+        input.filters = arrayOf(InputFilter.LengthFilter(if (mode == MODE_NOTE) 240 else 40))
+        input.setSingleLine(mode != MODE_NOTE)
+        if (mode == MODE_NOTE) input.minLines = 3
         input.setPadding(dp(14), dp(12), dp(14), dp(12))
         val ibg = GradientDrawable()
         ibg.cornerRadius = dp(14).toFloat()
@@ -114,6 +122,8 @@ class GroupNameActivity : Activity() {
                     tr("المجموعة بدأت. أي نسخ جديد هيدخلها لحد ما تنهيها من قايمة الرف", "Group started. New copies go into it until you end it from the shelf menu"),
                     Toast.LENGTH_LONG
                 ).show()
+            } else if (groupId != null && mode == MODE_NOTE) {
+                HistoryRepository.setGroupNote(groupId, name)
             } else if (groupId != null) {
                 HistoryRepository.setGroupName(groupId, name)
             }
@@ -150,7 +160,8 @@ class GroupNameActivity : Activity() {
         row.addView(button(if (mode == MODE_START) tr("ابدأ", "Start") else tr("حفظ", "Save"), true) {
             apply(input.text.toString())
         })
-        row.addView(button(tr("بدون اسم", "No name"), false) { apply(null) })
+        if (mode == MODE_NOTE) row.addView(button(tr("مسح الملاحظة", "Clear note"), false) { apply(null) })
+        else row.addView(button(tr("بدون اسم", "No name"), false) { apply(null) })
         row.addView(button(tr("إلغاء", "Cancel"), false) { finish() })
         root.addView(row)
 
