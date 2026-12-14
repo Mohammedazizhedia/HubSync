@@ -454,3 +454,18 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Audit History search while preserving all six filters and existing actions.
 - Review notes-related History interactions without changing data semantics.
 - Exit gate: focused regression tests plus exact-head Debug, signed Release, and Unit Tests.
+
+
+## 2026-12-14 — Batch C task 1 closed; History search audit
+
+- Closed the outside-tap menu-dismissal task on exact source HEAD `4203b18ffd56222e887d3ef72d6b6e71a11e37fe`.
+- CI run `49251103514` / run 453 passed Debug, persistent-signed Release, Unit Tests, APK naming, and both artifact uploads.
+- Added `ShelfMenuDismissPolicy` plus three JVM regression cases for outside/inside/no-menu touches. Menu-row handling and diagnostic-layer behavior remain separate.
+- Debug artifact ID `16733472307`, SHA-256 `6accf399c4dcb948e4c879af8a7347977b3eee8f73f50b12e21dd7c3ac357b44`; Release artifact ID `16732494471`, SHA-256 `f4c9f2cb252998c527167ef07e8b24ce451278eeb0eeb3798048e3c2b1d616c4`.
+- History search audit: query matches text/source/group name; UI exposes All plus six filters (Text, Links, Codes, Images, Pinned, Shared). Existing actions are preserved. Shared sender name is visible but not currently searchable; next task is to add sender-name matching with tests.
+- Notes audit: `ShelfItem`, History UI, and History repository contain no note field or History note workflow. No data schema or persisted semantics changed. The shelf Note requirement is separate and remains pending.
+- Device-level outside-tap behavior and repeated open/close cycles remain unverified on physical phone/tablet.
+
+## Next — Batch C task 2 (OPEN)
+- Add sender-name matching to History search while retaining text/source/group matching, all seven chips, sort order, and item actions.
+- Add deterministic search-policy tests and validate the exact resulting branch head with full CI.
