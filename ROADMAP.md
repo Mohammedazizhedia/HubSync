@@ -456,3 +456,11 @@ Latest source checkpoint after these additions: `16a5e46e62952f570f16392f9ab37fc
 
 Workflow run `49366202539` (run 510) on pre-final checkpoint `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` was cancelled before any job was assigned. No test/build logs or artifacts exist. The latest branch head `e60da202f81c9a5533a80542fd0e55195a74a46d` has no run associated. CI/build verification remains OPEN; do not infer pass/fail from the cancelled run.
 
+### Compact edge grip checkpoint
+
+- [x] Set the default edge grip to 38 × 82 dp, replacing the 24 × 150 dp long strip.
+- [x] Migrate only exact untouched legacy dimensions; preserve user-customized sizes and adjust saved position to preserve the tile center.
+- [x] Update geometry policy tests to the compact dimensions.
+
+Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`. Build and test execution remain OPEN.
+
