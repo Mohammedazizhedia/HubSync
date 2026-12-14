@@ -59,6 +59,7 @@ import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.utils.PersonalNote
 import com.bfbai.superhub.utils.PersonalNotesRepository
+import com.bfbai.superhub.utils.PersonalNotesPolicy
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -94,12 +95,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
         creating = false
     }
 
-    val filtered = remember(notes, query) {
-        val q = query.trim()
-        if (q.isEmpty()) notes else notes.filter {
-            it.title.contains(q, ignoreCase = true) || it.body.contains(q, ignoreCase = true)
-        }
-    }
+    val filtered = remember(notes, query) { PersonalNotesPolicy.filterAndSort(notes, query) }
 
     if (pendingDelete != null) {
         AlertDialog(
@@ -233,7 +229,10 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
                                 Text(note.body, maxLines = 3, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).format(Date(note.modifiedAt)),
+                                    tr("إنشاء: ", "Created: ") +
+                                        SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()).format(Date(note.createdAt)) +
+                                        "  •  " + tr("آخر تعديل: ", "Edited: ") +
+                                        SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()).format(Date(note.modifiedAt)),
                                     fontSize = 11.sp
                                 )
                             }
