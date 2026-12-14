@@ -78,7 +78,9 @@ data class ShelfItem(
     val groupId: String? = null,
     val groupName: String? = null,
     val pastedAt: Long = 0L,
-    val sourcePkg: String? = null
+    val sourcePkg: String? = null,
+    // null = legacy/unprovenanced; true = capture passed source privacy checks; false = local-only.
+    val captureEligible: Boolean? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
