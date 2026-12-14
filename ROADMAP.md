@@ -483,3 +483,14 @@ Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
 
 Run `49367163902`; Debug artifact `16797809151`; Release artifact `16797248026`. These are intermediate-checkpoint artifacts, not proof for later commits.
 
+### Track F — exact-head CI gate
+
+- [x] Debug APK built at exact HEAD `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
+- [x] Persistent-signed Release APK built at exact HEAD.
+- [x] Unit Tests passed at exact HEAD.
+- [x] Android resource XML validation, artifact naming, and uploads passed.
+- [ ] Physical-device acceptance on phone and tablet: edge grip, centered square, open workspace, icon, header controls, menu/search, drag reorder persistence, quick note, and Drag here.
+- [ ] After device acceptance, finalize PR review/merge and release decision.
+
+CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `16796409185`.
+
