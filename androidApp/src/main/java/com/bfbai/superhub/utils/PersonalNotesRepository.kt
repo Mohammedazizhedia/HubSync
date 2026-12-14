@@ -25,6 +25,17 @@ data class PersonalNote(
     val modifiedAt: Long = createdAt
 )
 
+
+object PersonalNotesPolicy {
+    fun filterAndSort(notes: List<PersonalNote>, query: String): List<PersonalNote> {
+        val q = query.trim()
+        return notes.asSequence()
+            .filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) || it.body.contains(q, ignoreCase = true) }
+            .sortedWith(compareByDescending<PersonalNote> { it.modifiedAt }.thenBy { it.id })
+            .toList()
+    }
+}
+
 object PersonalNotesRepository {
     private const val FILE_NAME = "hubsync_personal_notes.json"
     private val lock = Mutex()
@@ -49,10 +60,8 @@ object PersonalNotesRepository {
             val loaded = try {
                 val json = file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val type = object : TypeToken<List<PersonalNote>>() {}.type
-                (gson.fromJson<List<PersonalNote>>(json, type) ?: emptyList())
-                    .filter { it.id.isNotBlank() }
-                    .distinctBy { it.id }
-                    .sortedWith(compareByDescending<PersonalNote> { it.modifiedAt }.thenBy { it.id })
+                val decoded = gson.fromJson<List<PersonalNote>>(json, type) ?: emptyList()
+                PersonalNotesPolicy.filterAndSort(decoded.filter { it.id.isNotBlank() }.distinctBy { it.id }, "")
             } catch (e: java.io.FileNotFoundException) {
                 emptyList()
             } catch (e: CancellationException) {
