@@ -529,3 +529,17 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 **Validation:** XML validation passed in CI run `49320697870` at older source commit `70e8aad8b80f29d03d17dd9a698fe38442a3992e`. Debug build was still running when last checked. This run does not validate the subsequent shelf-header shortcut or launcher resource switch. Latest branch HEAD is `c029dcf57c81cdb6580d19f50f0acc5d0d413800`; exact-HEAD CI is not yet confirmed.
 
 **Not yet verified:** physical rapid-copy burst behavior, installed launcher icon appearance, end-to-end behavior on device.
+
+## Approved Floating Shelf redesign — 2026-12-14
+
+- User approved the three-state visual direction and requested execution.
+- Canonical requirements: `docs/SHELF_REDESIGN_SPEC.md`.
+- Confirmed position rule: the shelf is not auto-centered. When closed and docked to an edge it uses a refined side grip; when the user manually positions it away from edges, only its shape changes to a near-square tile. Saved position remains user-controlled.
+- Approved header: Groups dropdown → My Notes pencil → Settings → Close X. Settings and Close are removed from the overflow menu.
+- Approved default overflow actions: Group & multiselect → Cleanup and undo → History & shelf → Private mode → Pair device.
+- Required settings: master menu visibility with Settings recovery, per-action visibility, persistent drag/drop order and Reset, search visibility, and supported header/display controls.
+- Required visual refinements: compact menu width; near-square Drag here target with matching linear icon; preserve privacy/MIME filtering; open workspace with notes/groups/device attribution.
+- Shelf handle icon must return to its first approved design. This is separate from the Android launcher icon. Exact original icon asset/reference still needs source/history identification.
+- **Status: approved/specification recorded; implementation not yet started or verified.** No build, test, CI, or device acceptance is claimed for this redesign.
+- Next bounded action: inspect shelf icon assets/history and the current `ShelfController` geometry/interaction paths, then implement the closed-state geometry without altering saved positioning.
+
