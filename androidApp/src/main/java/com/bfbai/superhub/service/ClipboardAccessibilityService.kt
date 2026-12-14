@@ -556,11 +556,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val name = nameOf(pkg)
         val targetShelf = shelf
         if (targetShelf != null) {
-            targetShelf.add(text, name, true, pkg)
+            targetShelf.add(text, name, true, pkg, captureEligible = true)
         } else {
             // Keep clipboard capture independent from the overlay lifecycle. If the shelf
             // view is temporarily unavailable, save directly to history instead of dropping it.
-            HistoryRepository.add(text, name, pkg)
+            HistoryRepository.add(text, name, pkg, captureEligible = true)
             DiagLog.d("capture", "saved text directly because shelf overlay is unavailable")
         }
         dbg(tr("اتسجل من $name", "Saved from $name"))
@@ -581,7 +581,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     var result: HistoryRepository.ImageInsertResult =
                         HistoryRepository.ImageInsertResult.Rejected
                     repeat(3) { attempt ->
-                        result = HistoryRepository.addImageAndAwait(path, name, pkg)
+                        result = HistoryRepository.addImageAndAwait(path, name, pkg, captureEligible = true)
                         if (result != HistoryRepository.ImageInsertResult.RetryRetained) {
                             return@runBlocking result
                         }
