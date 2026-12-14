@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Search
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.utils.PersonalNote
@@ -87,6 +89,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<PersonalNote?>(null) }
+    var pendingDeviceShare by remember { mutableStateOf<PersonalNote?>(null) }
     var undoNote by remember { mutableStateOf<PersonalNote?>(null) }
 
     LaunchedEffect(Unit) { PersonalNotesRepository.load() }
@@ -96,6 +99,31 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
     }
 
     val filtered = remember(notes, query) { PersonalNotesPolicy.filterAndSort(notes, query) }
+
+    if (pendingDeviceShare != null) {
+        val noteToShare = pendingDeviceShare
+        AlertDialog(
+            onDismissRequest = { pendingDeviceShare = null },
+            title = { Text(tr("مشاركة مع أجهزة HubSync", "Share with HubSync devices")) },
+            text = { Text(tr("سيتم إرسال نسخة من هذه الملاحظة إلى الأجهزة المرتبطة والمفعّل عليها الاتصال. لن تُضاف إلى سجل الحافظة.", "A copy will be sent to paired HubSync devices with sync enabled. It will not be added to clipboard history.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDeviceShare = null
+                    val item = noteToShare
+                    if (item != null) {
+                        val accepted = SyncManager.sendPersonalNote(item.title, item.body, item.createdAt, item.modifiedAt)
+                        Toast.makeText(
+                            context,
+                            if (accepted) tr("بدأ إرسال الملاحظة للأجهزة المرتبطة", "Note queued for paired devices")
+                            else tr("فعّل المزامنة وتأكد من ربط جهاز آخر أولًا", "Enable sync and pair another device first"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }) { Text(tr("إرسال", "Send")) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeviceShare = null }) { Text(tr("إلغاء", "Cancel")) } }
+        )
+    }
 
     if (pendingDelete != null) {
         AlertDialog(
@@ -216,6 +244,9 @@ private fun PersonalNotesScreen(onBack: () -> Unit) {
                             Column(Modifier.padding(14.dp)) {
                                 Row(Modifier.fillMaxWidth()) {
                                     Text(note.title.ifBlank { tr("بدون عنوان", "Untitled") }, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    IconButton(onClick = { pendingDeviceShare = note }) {
+                                        Icon(Icons.Default.Devices, tr("مشاركة مع أجهزة HubSync", "Share with HubSync devices"))
+                                    }
                                     IconButton(onClick = {
                                         val text = (note.title + "\n\n" + note.body).trim()
                                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
