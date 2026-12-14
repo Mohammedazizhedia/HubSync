@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.bfbai.superhub.service.ShelfItem
 import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
+import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
@@ -165,7 +166,8 @@ private fun HCard(
     onDelete: () -> Unit
 ) {
     val p = LocalPal.current
-    val kc = kindColor(kind, p.sub)
+    val deviceHue = item.remoteDeviceId?.let { DeviceAttributionPolicy.hueForDevice(it) }
+    val kc = deviceHue?.let { Color.hsl(it.toFloat(), 0.68f, 0.52f) } ?: kindColor(kind, p.sub)
     val shape = RoundedCornerShape(15.dp)
     val tf = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
     Row(
@@ -185,6 +187,10 @@ private fun HCard(
                         .padding(horizontal = 9.dp, vertical = 2.dp)
                 ) {
                     Text(kindLabel(kind), color = kc, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                if (item.remoteDeviceId != null) {
+                    Text(t("مشاركة", "Shared"), color = kc, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                    item.remoteDeviceName?.takeIf { it.isNotBlank() }?.let { sender -> Text("· $sender", color = p.sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 val gn = item.groupName
                 if (!gn.isNullOrBlank()) {
@@ -253,6 +259,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                 "codes" -> k == ItemKind.OTP
                 "images" -> i.imagePath != null
                 "pinned" -> i.isPinned
+                "shared" -> i.remoteDeviceId != null
                 else -> true
             }
             val okQ = q.isEmpty() || i.text.contains(q, true) || i.source.contains(q, true) ||
@@ -353,6 +360,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                 Chip(t("أكواد", "Codes"), filter == "codes") { filter = "codes" }
                 Chip(t("صور", "Images"), filter == "images") { filter = "images" }
                 Chip(t("المثبت", "Pinned"), filter == "pinned") { filter = "pinned" }
+                Chip(t("مشاركة", "Shared"), filter == "shared") { filter = "shared" }
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp),

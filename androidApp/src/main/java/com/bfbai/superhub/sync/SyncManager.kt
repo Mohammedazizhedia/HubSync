@@ -1113,7 +1113,8 @@ object SyncManager {
                     "txt" -> {
                         val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
                             ?: return consumeMessageId(id)
-                        when (HistoryRepository.addRemoteTextAndAwait(text, src)) {
+                        val senderName = DeviceAttributionPolicy.sanitizeDeviceName(h.optString("n"))
+                        when (HistoryRepository.addRemoteTextAndAwait(text, src, senderDeviceId, senderName)) {
                             HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
                             HistoryRepository.TextInsertResult.RETRY -> {
                                 result = SyncReceiveOutcome.RETRY
@@ -1144,7 +1145,10 @@ object SyncManager {
                             }
                             is RemoteImageSaveResult.Saved -> {
                                 val insertResult = try {
-                                    HistoryRepository.addImageAndAwait(saved.path, src, null, true)
+                                    HistoryRepository.addImageAndAwait(
+                                        path = saved.path, source = src, remote = true,
+                                        remoteDeviceId = senderDeviceId, remoteDeviceName = senderName
+                                    )
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {

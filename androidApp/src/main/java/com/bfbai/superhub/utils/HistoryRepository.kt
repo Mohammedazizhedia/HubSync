@@ -308,7 +308,7 @@ object HistoryRepository {
     /** Adds text and reports whether it passed repository validation. */
     fun addIfAccepted(
         text: String, source: String, pkg: String? = null, remote: Boolean = false,
-        captureEligible: Boolean? = null
+        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null
     ): Boolean {
         val t = text.trim()
         if (t.isEmpty() || isGarbage(t)) return false
@@ -321,10 +321,12 @@ object HistoryRepository {
                 timestamp = nextTs(),
                 isPinned = old?.isPinned ?: false,
                 sourcePkg = pkg,
-                captureEligible = if (remote) false else captureEligible
+                captureEligible = if (remote) false else captureEligible,
+                remoteDeviceId = remoteDeviceId,
+                remoteDeviceName = remoteDeviceName
             )
             if (remote) remoteKeys.add(keyOf(item))
-            normalize(placeNew(rest, item))
+            normalize(if (remote) listOf(item) + rest else placeNew(rest, item))
         }
         return true
     }
@@ -337,10 +339,11 @@ object HistoryRepository {
     }
 
     /** Wait for initial history hydration before accepting remote text, then acknowledge only durable writes. */
-    suspend fun addRemoteTextAndAwait(text: String, source: String): TextInsertResult =
-        withContext(Dispatchers.IO) {
+    suspend fun addRemoteTextAndAwait(
+        text: String, source: String, remoteDeviceId: String? = null, remoteDeviceName: String? = null
+    ): TextInsertResult = withContext(Dispatchers.IO) {
             if (!_loaded.value) _loaded.first { it }
-            if (!addIfAccepted(text, source, null, true, false)) {
+            if (!addIfAccepted(text, source, null, true, false, remoteDeviceId, remoteDeviceName)) {
                 TextInsertResult.REJECTED
             } else if (persistCurrent()) {
                 TextInsertResult.PERSISTED
@@ -355,7 +358,7 @@ object HistoryRepository {
      */
     suspend fun addImageAndAwait(
         path: String, source: String, pkg: String? = null, remote: Boolean = false,
-        captureEligible: Boolean? = null
+        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null
     ): ImageInsertResult = withContext(Dispatchers.IO) {
         if (historyManager == null) return@withContext ImageInsertResult.Rejected
         // Do not persist an image snapshot before startup history has been loaded;
@@ -383,10 +386,12 @@ object HistoryRepository {
                         groupId = null,
                         groupName = null,
                         pastedAt = 0L,
-                        captureEligible = if (remote) false else captureEligible ?: reusableExisting.captureEligible
+                        captureEligible = if (remote) false else captureEligible ?: reusableExisting.captureEligible,
+                        remoteDeviceId = remoteDeviceId ?: reusableExisting.remoteDeviceId,
+                        remoteDeviceName = remoteDeviceName ?: reusableExisting.remoteDeviceName
                     )
                     if (remote) remoteKeys.add(keyOf(bumped))
-                    normalize(placeNew(rest, bumped))
+                    normalize(if (remote) listOf(bumped) + rest else placeNew(rest, bumped))
                 }
             } else {
                 _items.update { list ->
@@ -399,10 +404,12 @@ object HistoryRepository {
                         imagePath = path,
                         imageHash = hash,
                         sourcePkg = pkg,
-                        captureEligible = if (remote) false else captureEligible
+                        captureEligible = if (remote) false else captureEligible,
+                        remoteDeviceId = remoteDeviceId,
+                        remoteDeviceName = remoteDeviceName
                     )
                     if (remote) remoteKeys.add(keyOf(item))
-                    normalize(placeNew(rest, item))
+                    normalize(if (remote) listOf(item) + rest else placeNew(rest, item))
                 }
             }
         }

@@ -80,7 +80,9 @@ data class ShelfItem(
     val pastedAt: Long = 0L,
     val sourcePkg: String? = null,
     // null = legacy/unprovenanced; true = capture passed source privacy checks; false = local-only.
-    val captureEligible: Boolean? = null
+    val captureEligible: Boolean? = null,
+    val remoteDeviceId: String? = null,
+    val remoteDeviceName: String? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
