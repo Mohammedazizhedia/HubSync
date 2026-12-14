@@ -1897,7 +1897,7 @@ class ShelfController(
             isClickable = true
             isFocusable = true
             contentDescription = tr("ملاحظة سريعة، اضغط لفتح ملاحظاتي", "Quick note, tap to open My Notes")
-            setOnClickListener { openScreen(NotesActivity::class.java) }
+            setOnClickListener { openQuickNoteEditor() }
         }
         val textBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -2130,6 +2130,18 @@ class ShelfController(
             ctx.startActivity(intent)
         } catch (e: Exception) {
             toast(tr("افتح التطبيق من الأيقونة", "Open the app from its icon"))
+        }
+    }
+
+    private fun openQuickNoteEditor() {
+        setMode(Mode.BAR)
+        val intent = Intent(ctx, NotesActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(NotesActivity.EXTRA_CREATE_NOTE, true)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: Exception) {
+            toast(tr("تعذر فتح الملاحظات", "Could not open My Notes"))
         }
     }
 
