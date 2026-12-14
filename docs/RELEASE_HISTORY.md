@@ -14,3 +14,13 @@
 - Workflow run `49366202539` on an earlier intermediate checkpoint was cancelled before runner assignment; no jobs/logs/artifacts were produced.
 - Workflow run `49367163902` was pending at the documented current head when this history was created; no job had been assigned yet.
 - No new APK or release is claimed. Keep version/build unchanged until the new source passes exact-head CI and device acceptance.
+
+## 1.0.4 / build 331 — Floating Shelf intermediate source checkpoint
+
+- Commit: `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`.
+- Workflow run `49367163902` (run 525) completed successfully: Debug, signed Release, Unit Tests, XML validation, artifact naming, and uploads.
+- Debug artifact ID `16797809151`; SHA-256 `2c81fc843fdcb96f365a0a9f1631dc2b2850c78dbb61e49860e59213dcc645e1`.
+- Release artifact ID `16797248026`; SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`.
+- These artifacts verify the b206 checkpoint only. Later source refinements for stable drag-row identity and direct quick-note creation were committed afterward and require a new exact-head run.
+- No new version was created or distributed.
+
