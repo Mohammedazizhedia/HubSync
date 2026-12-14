@@ -1,0 +1,45 @@
+# Standalone Notes — Product and Engineering Specification
+
+Status: **Approved request / queued for implementation**  
+Requested: 2026-12-14  
+Scope: HubSync Android app
+
+## Product boundary
+- This is a standalone personal-notes feature named **My Notes / ملاحظاتي**.
+- It is independent of Floating Shelf groups and the existing group-note field/workflow.
+- Do not change, migrate, reuse, or remove existing group notes.
+- Notes are private to this installation and local-only in this delivery. They must not enter clipboard history, Shared classification, LAN/Relay sync, or group operations.
+
+## User workflows
+1. Open **ملاحظاتي** from a clear, stable entry point in the main app; also expose a convenient shortcut from the Floating Shelf menu if it does not compromise menu recovery or existing action ordering.
+2. View all notes in a dedicated list, newest edited first.
+3. Create a note with a title and free-form body; title may be optional if the UI provides a readable preview.
+4. Open any note, review it, edit it, and save changes reliably.
+5. Search notes by title and body.
+6. Delete a note with a recoverable confirmation/Undo path; do not silently discard content.
+7. Show useful created/last-edited timestamps and an empty state with a clear create action.
+
+## MVP acceptance criteria
+- A dedicated Notes screen and editor; no navigation through a group is required.
+- Durable local persistence across app process death and device restart.
+- Atomic/transaction-safe writes; interrupted saves must not corrupt the whole notes collection.
+- Stable note IDs; edits update modified time without changing creation time.
+- Search is case-insensitive and whitespace-safe; empty query shows all notes.
+- Deterministic ordering by modified time, with stable tie-breaking.
+- Delete/Undo and restart behavior are covered by tests.
+- RTL Arabic and LTR English layouts; follows the app's current theme and accessibility sizing.
+- Existing History, group-note, clipboard capture, menu, and sync behavior remain unchanged.
+- No network permission, cloud account, or sync protocol change is introduced for notes.
+- No claims of device validation until tested on a real device.
+
+## Engineering guardrails
+- Inspect current navigation, theme, persistence, and manifest registration at the implementation checkpoint before editing.
+- Use a dedicated Notes model/repository/storage namespace; do not store notes as ShelfItem or HistoryRepository records.
+- Keep notes excluded from automatic backup/export and all sync pathways unless a separate future user-approved scope explicitly changes that policy.
+- Preserve application ID, signing identity, existing user data, and existing note/group data semantics.
+- Add focused unit tests for serialization, CRUD, ordering, search, deletion/Undo, and legacy/empty storage.
+- Close only after exact-head CI Debug, signed Release, and Unit Tests pass; physical-device verification is tracked separately.
+
+## Out of scope for this first delivery
+- Cloud sync, sharing, collaboration, attachments, handwriting, reminders, folders/tags, rich-text formatting, and cross-device restore.
+- Changes to existing group notes.
