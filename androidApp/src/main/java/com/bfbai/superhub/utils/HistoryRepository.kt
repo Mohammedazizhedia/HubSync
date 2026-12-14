@@ -197,6 +197,14 @@ object HistoryRepository {
                 val known = current.map { it.text + "|" + it.timestamp }.toSet()
                 current + saved.filter { (it.text + "|" + it.timestamp) !in known }
             }
+            // Do not expose the repository as loaded until the migrated/retained
+            // snapshot (including startup expiry tombstones) is durably written.
+            // Keep retrying on transient storage failures; the old snapshot remains
+            // recoverable until the new AtomicFile snapshot succeeds.
+            while (!persistCurrent()) {
+                DiagLog.d("history", "initial snapshot persistence failed; retrying before load")
+                delay(1_000)
+            }
             _loaded.value = true
             _items.collectLatest { list ->
                 delay(300)
