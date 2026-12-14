@@ -301,3 +301,22 @@ Acceptance gate:
 - Source commits: `cc588e8640d772d467d8c22c1a02a7c48b001d68`, `25128d832d15ba8de8e3e8b2e1a155daaf91cb0e`, `da61eddb60a5b2bc3956024b0f9a593ea929914b`, `10edbf07419836946970b81c6fd7827f83f94ee5`.
 - **Validation pending:** the current head has not yet produced a CI run/status through the connected GitHub workflow interface. Do not count these tests as passed until the exact head passes Debug, signed Release, and Unit Tests.
 - Batch B remains OPEN. LAN roster is discovery-only, not an active-transfer or global paired-device roster; physical phone/tablet testing remains deferred.
+
+
+## 2026-12-14 — Batch B CLOSED; Batch C authorized
+
+**Batch B — Device attribution: CLOSED (source + hosted CI gate).** Exact branch HEAD: `94cd33c34b32774ff6dda389b44240f71ebe0aaf`.
+
+- GitHub Actions run `49248363405` (run 449), event `pull_request`, completed successfully on this exact SHA.
+- Verified successful steps: Debug APK build; persistent-signed Release APK build; Unit Tests; artifact naming; Debug and Release artifact uploads.
+- Debug artifact: `HubSync-v1.0.4-build331-debug`, ID `16733200857`, SHA-256 `a773f94006cf256f4895e5f690a6a602891f091b56f6688ecb6008635a25b14c`.
+- Release artifact: `HubSync-v1.0.4-build331-release`, ID `16733101227`, SHA-256 `f9ea54f9cf8926f1b93a785442ea2bd2098312d6fd009ccfea8f51d4a5b26f80`.
+- Closed implementation: incoming sender attribution; Shared badge/filter; deterministic per-device hue; separate recent-sharing and LAN-discoverable device lists; validated DNS-SD TXT device ID with legacy service-name fallback; thread-safe LAN peer roster lifecycle; centralized Shared classification; JVM lifecycle/compatibility/classification tests.
+- **Not claimed:** physical phone/tablet validation, active transfer state, or a global trusted/paired roster. LAN list means discoverable on the same network only; recent history is not live connectivity.
+
+**Batch C — History interaction polish (NEXT / OPEN):**
+1. Fix overflow-menu/list dismissal behavior with an explicit state/interaction regression test.
+2. Audit and complete History search behavior without changing existing six filters or item actions.
+3. Review notes-related History interactions and preserve existing data semantics.
+
+**Batch C exit gate:** focused regression tests + exact-head Debug, signed Release, and Unit Tests. No unrelated feature expansion; preserve IDs, timestamps, attachments, privacy gates, and sync protocol.
