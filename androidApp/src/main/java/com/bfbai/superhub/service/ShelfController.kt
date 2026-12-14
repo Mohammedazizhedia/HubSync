@@ -1119,14 +1119,14 @@ class ShelfController(
     private fun sizeFor(m: Mode): IntArray {
         val sh = screenH()
         return when (m) {
-            Mode.BAR -> when {
-                userHidden -> intArrayOf(px(12), px(ShelfStyle.closedHeightDp))
-                ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR -> {
-                    val side = px(ShelfStyle.freeClosedSquareDp)
-                    intArrayOf(side, side)
-                }
-                else -> intArrayOf(px(ShelfStyle.closedWidthDp), px(ShelfStyle.closedHeightDp))
-            }
+            Mode.BAR -> ShelfClosedGeometryPolicy.size(
+                hidden = userHidden,
+                freePosition = !snapL && !snapR,
+                squareEnabled = ShelfStyle.freeClosedSquareEnabled,
+                squareDp = ShelfStyle.freeClosedSquareDp,
+                edgeWidthDp = ShelfStyle.closedWidthDp,
+                edgeHeightDp = ShelfStyle.closedHeightDp
+            ).let { intArrayOf(px(it.first), px(it.second)) }
             Mode.PEEK -> intArrayOf(
                 px(ShelfStyle.expandedWidthDp),
                 px(ShelfStyle.peekHeightDp).coerceAtMost((sh * 0.5f).toInt())
