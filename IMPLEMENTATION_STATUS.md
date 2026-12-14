@@ -590,3 +590,10 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
 - CI run `49367163902` on earlier checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug passed, signed Release in progress, Unit Tests pending. Exact-current-head verification remains open.
 
+### CI result — intermediate shelf checkpoint
+
+- Run `49367163902` (run 525) passed at `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug, signed Release, Unit Tests, XML validation, artifact naming and uploads all succeeded.
+- Debug artifact `16797809151` (SHA-256 `2c81fc843fdcb96f365a0a9f1631dc2b2850c78dbb61e49860e59213dcc645e1`).
+- Release artifact `16797248026` (SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`).
+- The run predates later source commits `a17193e`, `63143e6`, and `c31058c`; it is not exact-latest-head verification. Re-run the workflow after those changes.
+
