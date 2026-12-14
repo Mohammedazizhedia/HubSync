@@ -690,3 +690,5 @@
 
 - Compact the default edge-docked shelf grip to 38 × 82 dp; migrate only untouched legacy defaults and preserve custom sizing/position.
 
+- Stabilized menu reorder item identity during drag and made the quick-note card open a new standalone note directly.
+
