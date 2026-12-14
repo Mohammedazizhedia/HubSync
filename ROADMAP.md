@@ -291,3 +291,13 @@ Acceptance gate:
 **Remaining before Batch B closure:** verify peer roster lifecycle and Shared classification tests; confirm DNS-SD TXT compatibility on the final CI build. The current list means devices advertised/discoverable on the same LAN, not an active transfer or global internet-connected roster. Relay-only peers remain represented by recent shared history. Do not infer online status from old history rows. Physical phone/tablet verification remains deferred.
 
 **Current action:** publish a friendly device name in the existing LAN DNS-SD TXT record and expose resolved LAN peers as discoverable-on-network, while keeping recent Relay/history peers separate.
+
+## 2026-12-14 — Batch B testable lifecycle checkpoint
+
+- Extracted the DNS-SD peer roster into a deterministic, thread-safe `LanPeerRoster` used by `SyncManager`; discovery upserts by service name, service loss removes the corresponding peer, and both transport shutdown paths clear the roster.
+- Centralized DNS-SD identity resolution: prefer a validated explicit `di` TXT ID, then fall back to the legacy service-name suffix. Friendly `dn` remains display-only.
+- Centralized Shared classification and applied the same policy to the History badge and Shared filter, requiring a nonblank persisted remote device ID.
+- Added JVM tests for peer add/remove/clear lifecycle, TXT-ID preference and legacy fallback, malformed-ID rejection, and Shared classification.
+- Source commits: `cc588e8640d772d467d8c22c1a02a7c48b001d68`, `25128d832d15ba8de8e3e8b2e1a155daaf91cb0e`, `da61eddb60a5b2bc3956024b0f9a593ea929914b`, `10edbf07419836946970b81c6fd7827f83f94ee5`.
+- **Validation pending:** the current head has not yet produced a CI run/status through the connected GitHub workflow interface. Do not count these tests as passed until the exact head passes Debug, signed Release, and Unit Tests.
+- Batch B remains OPEN. LAN roster is discovery-only, not an active-transfer or global paired-device roster; physical phone/tablet testing remains deferred.
