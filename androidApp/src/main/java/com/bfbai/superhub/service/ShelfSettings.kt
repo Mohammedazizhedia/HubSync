@@ -19,6 +19,14 @@ import org.json.JSONObject
  * سجل واحد لكل الإعدادات: شاشة الإعدادات بتقرا وتكتب بالمفتاح، والرف بيتحدث فوراً.
  * قيم ShelfStyle بتتحفظ هنا، وقيم ShelfBehavior بتتحفظ في ملفها هي.
  */
+internal object ShelfMenuOrderPolicy {
+    val defaultOrder = listOf("groups", "cleanup", "history", "private", "pair")
+    private val allowed = defaultOrder.toSet()
+
+    fun normalize(order: List<String>): List<String> =
+        (order.filter { it in allowed } + defaultOrder).distinct()
+}
+
 object ShelfSettings {
 
     private class Num(val key: String, val def: Float, val read: () -> Float, val write: (Float) -> Unit, val stored: Boolean)
@@ -39,7 +47,7 @@ object ShelfSettings {
     private var tileIconKey: String = "shelf"
     private var visualPresetKey: String = "classic"
 
-    private val defaultMenuOrder = listOf("groups", "cleanup", "history", "private", "pair")
+    private val defaultMenuOrder = ShelfMenuOrderPolicy.defaultOrder
     private val menuActionIds = defaultMenuOrder.toSet()
 
     // قيم افتراضية من ShelfStyle نفسه (قبل أي تحميل)
@@ -225,11 +233,11 @@ object ShelfSettings {
         val saved = prefs?.getString("shelf_menu_order", null)
             ?.split(',')?.map { it.trim() }?.filter { it in menuActionIds }
             ?: emptyList()
-        return (saved + defaultMenuOrder).distinct()
+        return ShelfMenuOrderPolicy.normalize(saved)
     }
 
     fun setMenuOrder(order: List<String>) {
-        val normalized = (order.filter { it in menuActionIds } + defaultMenuOrder).distinct()
+        val normalized = ShelfMenuOrderPolicy.normalize(order)
         prefs?.edit()?.putString("shelf_menu_order", normalized.joinToString(","))?.apply()
         bump()
     }
