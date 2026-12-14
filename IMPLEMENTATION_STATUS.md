@@ -438,3 +438,19 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Added JVM coverage for roster lifecycle, DNS-SD compatibility/fallback, malformed IDs, and Shared classification.
 - Latest source head: `10edbf07419836946970b81c6fd7827f83f94ee5`.
 - CI for this exact head is not yet visible/confirmed; tests are authored, not reported as passed. Batch B remains OPEN pending exact-head CI. Physical device validation remains deferred.
+
+
+## 2026-12-14 — Batch B closed on exact-head CI
+
+- **Batch B status: CLOSED (source + hosted CI).** Exact branch HEAD: `94cd33c34b32774ff6dda389b44240f71ebe0aaf`.
+- GitHub Actions run `49248363405` / run 449 passed on the exact SHA: Debug build, persistent-signed Release build, Unit Tests, APK naming, and both artifact uploads.
+- Debug artifact: `HubSync-v1.0.4-build331-debug` (ID `16733200857`, SHA-256 `a773f94006cf256f4895e5f690a6a602891f091b56f6688ecb6008635a25b14c`).
+- Release artifact: `HubSync-v1.0.4-build331-release` (ID `16733101227`, SHA-256 `f9ea54f9cf8926f1b93a785442ea2bd2098312d6fd009ccfea8f51d4a5b26f80`).
+- Batch B includes sender attribution, Shared badge/filter, stable device hue, distinct recent-history and LAN-discovery lists, validated DNS-SD ID compatibility, thread-safe peer roster lifecycle, and JVM coverage for lifecycle/fallback/classification.
+- Physical-device validation remains deferred. No active-transfer or global trusted-device roster is claimed.
+
+## Next — Batch C (OPEN)
+- Fix overflow-menu/list dismissal behavior and add a regression test.
+- Audit History search while preserving all six filters and existing actions.
+- Review notes-related History interactions without changing data semantics.
+- Exit gate: focused regression tests plus exact-head Debug, signed Release, and Unit Tests.
