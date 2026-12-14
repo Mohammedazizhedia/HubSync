@@ -591,3 +591,17 @@
 - Centralized DNS-SD peer-ID resolution with validated TXT preference and legacy service-name fallback.
 - Unified Shared badge/filter classification and added JVM tests for lifecycle, compatibility, invalid IDs, and blank/missing remote identity.
 - Validation pending for the resulting branch head; no test/build success is claimed for this change set.
+
+
+## 2026-12-14 — Batch B validated and closed
+
+- Closed Batch B on exact branch HEAD `94cd33c34b32774ff6dda389b44240f71ebe0aaf` after GitHub Actions run `49248363405` (run 449) passed Debug, persistent-signed Release, Unit Tests, APK naming, and both uploads.
+- Debug artifact `HubSync-v1.0.4-build331-debug` (ID `16733200857`, SHA-256 `a773f94006cf256f4895e5f690a6a602891f091b56f6688ecb6008635a25b14c`).
+- Release artifact `HubSync-v1.0.4-build331-release` (ID `16733101227`, SHA-256 `f9ea54f9cf8926f1b93a785442ea2bd2098312d6fd009ccfea8f51d4a5b26f80`).
+- Batch B source scope includes sender attribution, Shared classification, stable per-device hue, LAN discovery metadata and lifecycle, backward-compatible DNS-SD identity fallback, and deterministic JVM tests.
+- Physical-device validation remains deferred; no active transfer or global trusted-device roster is claimed.
+
+## Next — Batch C
+- Fix overflow-menu/list dismissal behavior with regression coverage.
+- Audit History search while preserving existing filters and actions.
+- Review notes-related History interactions without changing persisted data semantics.
