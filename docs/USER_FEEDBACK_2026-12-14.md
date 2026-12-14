@@ -129,3 +129,17 @@ Final clarifications:
 - The Drag here target becomes a near-square outlined surface with a matching linear icon; retain MIME and privacy validation.
 - The user approved the visual direction; code implementation and verification are still open until supported by source/tests/CI/device evidence.
 
+### Track F — first source implementation checkpoint (2026-12-14)
+
+Source changes authored on `fix/privacy-disclosure-sync-v1`:
+- Added the compact edge grip and near-square free-position closed tile with shelf-specific icon, count, and tap/drag cue. Geometry follows the user's manually chosen position; it does not auto-center the shelf.
+- Added Groups, My Notes, Settings, and X controls to the open header; removed Settings, Close, and Diagnostics from overflow actions.
+- Replaced overflow actions with the approved five-action default order and narrowed the menu.
+- Added persistent menu order/visibility/master visibility/search visibility, header control visibility, width, and reset settings. Added long-press drag reorder UI.
+- Added menu search with keyboard-focus support.
+- Added configurable square Drag here target and a matching linear vector icon, preserving existing drag MIME/privacy validation.
+- Added a quick-note preview/entry card above shelf content, backed by standalone My Notes storage and separate from group notes/clipboard History.
+- Added JVM tests for menu order normalization.
+
+**Not verified yet:** Gradle compilation, unit-test execution, exact-head GitHub Actions, visual comparison of the restored first handle icon, live drag/reorder interaction, preference persistence across process restart, and physical phone/tablet behavior.
+
