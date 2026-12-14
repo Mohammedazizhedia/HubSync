@@ -1061,6 +1061,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("القفل التلقائي بعد", "Auto close after"), "autoCloseSec", 3f, 60f) { "${it.toInt()} s" }
                 Sw(t("ضبابية الخلفية", "Background blur"), "blurEnabled", t("أندرويد 12+ ولو الجهاز بيدعمها", "Android 12+ if supported"))
                 Sl(t("شدة الضبابية", "Blur strength"), "blurRadiusDp", 4f, 60f) { "${it.toInt()} dp" }
+                Sw(t("التصميم ثلاثي الأبعاد للكروت العائمة", "3D floating-card appearance"), "floating3dEnabled")
+                Sl(t("عمق الظل والارتفاع", "Card depth and elevation"), "floatingDepthDp", 0f, 20f) { "${it.toInt()} dp" }
+                Sl(t("زيادة استدارة الأركان", "Extra corner rounding"), "floatingCornerExtraDp", 0f, 12f) { "${it.toInt()} dp" }
+                Note(t("تُطبّق الإعدادات على كروت الرف والمجموعات والبطاقة العائمة، ويمكن إيقاف التأثير أو تخفيفه.", "These controls tune shelf, group and floating cards; disable or soften the effect at any time."))
             }
             }
 
