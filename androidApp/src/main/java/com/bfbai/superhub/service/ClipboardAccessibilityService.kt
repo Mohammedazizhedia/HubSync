@@ -77,9 +77,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var captureToken: Int = 0
     private var captureTimeoutToken: Int = 0
     private var captureTimeoutRunnable: Runnable? = null
-    private val pending = ArrayDeque<CaptureReq>()
-    private val maxPendingCaptures = 256
-    private var activeCaptureKey: ClipboardPayloadKey? = null
+    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = 256)
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
@@ -669,32 +667,24 @@ class ClipboardAccessibilityService : AccessibilityService() {
         // as queued requests so overlapping listener/Accessibility callbacks cannot enqueue
         // a second copy while the first one is still being processed.
         val payloadKey = snap?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped) }
-        if (payloadKey != null && ClipboardCaptureQueuePolicy.isDuplicate(
-                candidate = payloadKey,
-                active = activeCaptureKey,
-                queued = pending.mapNotNull { queued ->
-                    queued.snapshot?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped) }
-                }
-            )) {
-            DiagLog.d("capture", "identical payload already active or queued; duplicate ignored")
-            return
-        }
         if (snap != null && snap.text == lastCaptured && snap.uri == null &&
             (snap.ts <= 0L || snap.ts == lastClipTs)) {
             DiagLog.d("capture", "same payload already captured; duplicate ignored")
             return
         }
-        if (captureBusy) {
-            if (ClipboardCaptureQueuePolicy.hasPendingCapacity(pending.size, maxPendingCaptures)) {
-                pending.addLast(req)
-                DiagLog.d("capture", "queued ts=${snap?.ts ?: 0L} pending=${pending.size}")
-            } else DiagLog.d("capture", "queue full; request dropped")
-            return
+        when (captureQueue.offer(req, payloadKey)) {
+            ClipboardCaptureQueue.OfferResult.STARTED -> {
+                DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${captureQueue.pendingCount}")
+                captureBusy = true
+                runCaptureRequest(req)
+            }
+            ClipboardCaptureQueue.OfferResult.QUEUED ->
+                DiagLog.d("capture", "queued ts=${snap?.ts ?: 0L} pending=${captureQueue.pendingCount}")
+            ClipboardCaptureQueue.OfferResult.DUPLICATE ->
+                DiagLog.d("capture", "identical payload already active or queued; duplicate ignored")
+            ClipboardCaptureQueue.OfferResult.FULL ->
+                DiagLog.d("capture", "queue full; request dropped")
         }
-        DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${pending.size}")
-        captureBusy = true
-        activeCaptureKey = payloadKey
-        runCaptureRequest(req)
     }
 
     private fun runCaptureRequest(req: CaptureReq) {
@@ -739,15 +729,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
         captureTimeoutToken = 0
         captureToken++ // invalidate any outstanding callback and safety timeout
         captureBusy = false
-        activeCaptureKey = null
-        val next = pending.pollFirst()
+        val next = captureQueue.complete()
         if (next != null) {
             captureBusy = true
-            activeCaptureKey = next.snapshot?.let {
-                ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped)
-            }
             handler.postDelayed({
-                if (captureBusy) runCaptureRequest(next)
+                if (captureBusy) runCaptureRequest(next.request)
             }, 20)
         }
     }
