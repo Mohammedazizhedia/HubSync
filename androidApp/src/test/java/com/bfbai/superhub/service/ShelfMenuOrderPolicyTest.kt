@@ -27,6 +27,36 @@ class ShelfMenuOrderPolicyTest {
             ShelfMenuOrderPolicy.normalize(listOf("history", "unknown", "history", "groups"))
         )
     }
+
+    @Test
+    fun movingAnActionPersistsDeterministicOrderAndClampsAtBounds() {
+        val initial = ShelfMenuOrderPolicy.defaultOrder
+        assertEquals(
+            listOf("cleanup", "groups", "history", "private", "pair"),
+            ShelfMenuOrderPolicy.move(initial, "groups", 1)
+        )
+        assertEquals(
+            initial,
+            ShelfMenuOrderPolicy.move(initial, "groups", -1)
+        )
+        assertEquals(
+            initial,
+            ShelfMenuOrderPolicy.move(initial, "groups", -5)
+        )
+        assertEquals(
+            initial,
+            ShelfMenuOrderPolicy.move(initial, "missing", 2)
+        )
+    }
+
+    @Test
+    fun movingOneActionKeepsOtherActionsIncludingHiddenOnes() {
+        val custom = listOf("pair", "groups", "cleanup", "history", "private")
+        assertEquals(
+            listOf("pair", "cleanup", "groups", "history", "private"),
+            ShelfMenuOrderPolicy.move(custom, "groups", 1)
+        )
+    }
 }
 
 class ShelfClosedGeometryPolicyTest {
@@ -62,33 +92,3 @@ class ShelfClosedGeometryPolicyTest {
         )
     }
 }
-
-    @Test
-    fun movingAnActionPersistsDeterministicOrderAndClampsAtBounds() {
-        val initial = ShelfMenuOrderPolicy.defaultOrder
-        assertEquals(
-            listOf("cleanup", "groups", "history", "private", "pair"),
-            ShelfMenuOrderPolicy.move(initial, "groups", 1)
-        )
-        assertEquals(
-            listOf("groups", "cleanup", "history", "private", "pair"),
-            ShelfMenuOrderPolicy.move(initial, "groups", -1)
-        )
-        assertEquals(
-            initial,
-            ShelfMenuOrderPolicy.move(initial, "groups", -5)
-        )
-        assertEquals(
-            initial,
-            ShelfMenuOrderPolicy.move(initial, "missing", 2)
-        )
-    }
-
-    @Test
-    fun movingOneActionKeepsOtherActionsIncludingHiddenOnes() {
-        val custom = listOf("pair", "groups", "cleanup", "history", "private")
-        assertEquals(
-            listOf("pair", "cleanup", "groups", "history", "private"),
-            ShelfMenuOrderPolicy.move(custom, "groups", 1)
-        )
-    }
