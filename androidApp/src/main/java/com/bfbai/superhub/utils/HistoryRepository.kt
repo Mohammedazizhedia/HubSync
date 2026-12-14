@@ -176,9 +176,13 @@ object HistoryRepository {
                 deletionTombstones.addAll(stored.tombstones)
             }
             val deleted = stored.items.filter(::isTombstoned)
-            for (item in deleted) item.imagePath?.let(ImageStore::delete)
-            val all = stored.items.asSequence()
-                .filterNot(::isTombstoned)
+            val notDeleted = stored.items.filterNot(::isTombstoned)
+            val retainedImagePaths = notDeleted.mapNotNull { it.imagePath }.toSet()
+            for (item in deleted) {
+                val path = item.imagePath
+                if (path != null && path !in retainedImagePaths) ImageStore.delete(path)
+            }
+            val all = notDeleted.asSequence()
                 .filterNot { isGarbage(it.text) }
                 .filter { it.imagePath == null || File(it.imagePath).exists() }
                 .toList()
