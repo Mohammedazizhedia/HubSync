@@ -1,6 +1,9 @@
 package com.bfbai.superhub.utils
 
 import com.bfbai.superhub.service.ShelfItem
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
 import java.security.MessageDigest
 
 /** Versioned durable history metadata. Legacy history JSON arrays are migrated on read. */
@@ -19,4 +22,25 @@ internal object HistoryTombstoneKey {
             "%02x".format(it)
         }
     }
+}
+
+internal object HistoryFileSnapshotCodec {
+    fun decode(json: String, gson: Gson = Gson()): HistoryFileSnapshot {
+        val root = JsonParser.parseString(json)
+        return when {
+            root.isJsonArray -> {
+                val type = object : TypeToken<List<ShelfItem>>() {}.type
+                HistoryFileSnapshot(items = gson.fromJson<List<ShelfItem>>(root, type) ?: emptyList())
+            }
+            root.isJsonObject -> gson.fromJson(root, HistoryFileSnapshot::class.java) ?: HistoryFileSnapshot()
+            else -> HistoryFileSnapshot()
+        }
+    }
+
+    fun encode(snapshot: HistoryFileSnapshot, gson: Gson = Gson()): String = gson.toJson(snapshot)
+}
+
+internal object HistorySyncEligibility {
+    fun shouldAutoSync(captureEligible: Boolean?, remote: Boolean, active: Boolean, privateMode: Boolean): Boolean =
+        captureEligible == true && !remote && active && !privateMode
 }
