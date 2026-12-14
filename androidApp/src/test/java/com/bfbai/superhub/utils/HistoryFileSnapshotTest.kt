@@ -107,6 +107,29 @@ class HistoryFileSnapshotTest {
     }
 
     @Test
+    fun receivedDeviceAttributionSurvivesSnapshotRoundTrip() {
+        val item = ShelfItem(
+            "received", "↔ Tablet", 700L, captureEligible = false,
+            remoteDeviceId = "a1b2c3d4", remoteDeviceName = "Tablet"
+        )
+        val decoded = HistoryFileSnapshotCodec.decode(
+            HistoryFileSnapshotCodec.encode(HistoryFileSnapshot(items = listOf(item)))
+        )
+        assertEquals("a1b2c3d4", decoded.items.single().remoteDeviceId)
+        assertEquals("Tablet", decoded.items.single().remoteDeviceName)
+        assertEquals(false, decoded.items.single().captureEligible)
+    }
+
+    @Test
+    fun legacyRowsWithoutDeviceAttributionRemainLocalAndUnattributed() {
+        val decoded = HistoryFileSnapshotCodec.decode(
+            """[{"text":"old","source":"Chrome","timestamp":701}]"""
+        )
+        assertNull(decoded.items.single().remoteDeviceId)
+        assertNull(decoded.items.single().remoteDeviceName)
+    }
+
+    @Test
     fun onlyProvenancedLocalItemsCanAutoSync() {
         assertTrue(HistorySyncEligibility.shouldAutoSync(true, false, true, false))
         assertFalse(HistorySyncEligibility.shouldAutoSync(null, false, true, false))

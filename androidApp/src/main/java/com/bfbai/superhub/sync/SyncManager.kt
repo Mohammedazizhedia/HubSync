@@ -1105,6 +1105,7 @@ object SyncManager {
                 if (id in consumedIds) return SyncReceiveOutcome.CONSUMED
             }
 
+            val senderName = DeviceAttributionPolicy.sanitizeDeviceName(h.optString("n"))
             var result = SyncReceiveOutcome.CONSUMED
             var contentPersisted = false
             try {
@@ -1113,7 +1114,6 @@ object SyncManager {
                     "txt" -> {
                         val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
                             ?: return consumeMessageId(id)
-                        val senderName = DeviceAttributionPolicy.sanitizeDeviceName(h.optString("n"))
                         when (HistoryRepository.addRemoteTextAndAwait(text, src, senderDeviceId, senderName)) {
                             HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
                             HistoryRepository.TextInsertResult.RETRY -> {
