@@ -36,6 +36,7 @@ class HistoryFileSnapshotTest {
         val same = ShelfItem("private clipboard content", "Chrome", 100L)
         val changed = ShelfItem("different content", "Chrome", 100L)
         val key = HistoryTombstoneKey.of(first)
+        assertEquals(64, key.length)
         assertEquals(key, HistoryTombstoneKey.of(same))
         assertNotEquals(key, HistoryTombstoneKey.of(changed))
         assertFalse(key.contains("private clipboard content"))
