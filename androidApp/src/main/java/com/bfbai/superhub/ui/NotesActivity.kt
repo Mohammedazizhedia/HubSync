@@ -322,7 +322,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                title = ""; body = ""; editing = null; creating = true
+                title = ""; bodyField = TextFieldValue(""); editing = null; creating = true
             }) { Icon(Icons.Default.NoteAdd, tr("ملاحظة جديدة", "New note")) }
         }
     ) { padding ->
@@ -343,13 +343,12 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(filtered, key = { it.id }) { note ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                title = note.title; bodyField = TextFieldValue(note.body); editing = note
-                            },
+                            modifier = Modifier.fillMaxWidth()
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                                .clickable { title = note.title; bodyField = TextFieldValue(note.body); editing = note },
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
-                            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                            elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
                         ) {
                             Column(Modifier.padding(14.dp)) {
                                 Row(Modifier.fillMaxWidth()) {
