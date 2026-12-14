@@ -377,3 +377,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Shared image paths are retained whenever at least one live history row still references them.
 - Age-expired rows receive durable opaque tombstones before the delayed snapshot write, closing a crash/restart resurrection window.
 - Added three focused JVM tests. CI for the current branch head is pending; physical-device tests remain deferred by user instruction.
+
+
+## 2026-12-14 — Tombstone ledger lifecycle and restart regression tests
+
+- Replaced direct mutable-set access with HistoryTombstoneLedger, a synchronized component used by repository startup restore, deletion, Undo, and snapshot persistence.
+- Added JVM tests for delete → persist → reload (deleted row stays excluded) and delete → Undo → persist → reload (row returns and tombstone is absent).
+- Existing retention tests cover shared image-path ownership and deletion after the last live reference disappears.
+- Validation boundary: these new source/test changes are committed, but their CI result is pending. The prior successful CI run is for the preceding commit and does not certify this latest change.
+- Batch A remains open; no transition to Batch B.
