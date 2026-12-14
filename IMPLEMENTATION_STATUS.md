@@ -498,3 +498,12 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Added four JVM tests for search, deterministic ordering, Gson round-trip, and created/modified timestamp semantics.
 - **Not yet validated:** Gradle execution, exact-head CI, repository CRUD/failure/restart tests, and physical-device UX.
 - **Sharing boundary:** direct HubSync-to-HubSync note transfer is not implemented. Existing sync receive logic is clipboard-history oriented; routing notes through it would contaminate History. A separate typed, authenticated note-transfer protocol is required before device-to-device sharing can be enabled.
+
+## Standalone Notes device sharing — implementation checkpoint (2026-12-14)
+
+- Added a dedicated versioned note-transfer payload with strict title/body/byte limits and timestamp validation.
+- Added an explicit per-note HubSync device-share action. It requires active pairing and sync; it is not an automatic sync path.
+- Sender uses the existing encrypted AES-GCM transport and durable outbox. LAN ACK and Relay receipt handling remain in the established transport path.
+- Receiver routes note to `PersonalNotesRepository.addSharedNote`, assigning a new local UUID. It does not call `HistoryRepository`, write to Android clipboard, or reuse group-note storage.
+- Added JVM tests for transfer payload round-trip, invalid version/timestamps, and size limits.
+- Exact-head CI and two-device LAN/Relay tests for this increment are pending.
