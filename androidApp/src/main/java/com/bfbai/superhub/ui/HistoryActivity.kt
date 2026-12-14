@@ -68,6 +68,7 @@ import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.utils.HistoryRepository
+import com.bfbai.superhub.utils.HistorySearchPolicy
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.SmartDetector
@@ -262,8 +263,13 @@ fun HistoryScreen(onBack: () -> Unit) {
                 "shared" -> DeviceAttributionPolicy.isShared(i.remoteDeviceId)
                 else -> true
             }
-            val okQ = q.isEmpty() || i.text.contains(q, true) || i.source.contains(q, true) ||
-                (i.groupName ?: "").contains(q, true)
+            val okQ = HistorySearchPolicy.matches(
+                query = q,
+                text = i.text,
+                source = i.source,
+                groupName = i.groupName,
+                remoteDeviceName = i.remoteDeviceName
+            )
             okF && okQ
         }.sortedByDescending { it.timestamp }
     }
