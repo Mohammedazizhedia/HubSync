@@ -575,3 +575,11 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - The latest branch head `e60da202f81c9a5533a80542fd0e55195a74a46d` has no associated workflow run returned by GitHub.
 - This is an infrastructure/runner limitation, not evidence of a source compile failure or success. Do not mark tests passed.
 
+### Compact edge grip
+
+- Changed the untouched default edge grip from 24 × 150 dp to 38 × 82 dp so the icon and count fit in a short, easy-to-tap handle.
+- Added a narrow migration limited to users whose stored values are exactly the untouched old defaults. Custom dimensions are preserved, and the saved center is adjusted when resizing.
+- Updated geometry policy tests to the new compact edge dimensions.
+- Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
+- Migration and tests remain unexecuted until CI runner is available.
+
