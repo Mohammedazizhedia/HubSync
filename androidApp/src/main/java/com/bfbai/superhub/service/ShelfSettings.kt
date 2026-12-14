@@ -227,7 +227,7 @@ object ShelfSettings {
                     saved.snapL, saved.snapR, saved.snapT, saved.snapB
                 )
             }
-            persistAll()
+            p.edit().putFloat("closedWidthDp", 38f).putFloat("closedHeightDp", 82f).apply()
         }
 
         appIconKey = p.getString("appIcon", "shelf") ?: "shelf"
