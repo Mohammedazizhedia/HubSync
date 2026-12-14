@@ -512,3 +512,10 @@
 ## 2026-12-14 — Overflow menu dismissal defect reported
 - Recorded the user-reported issue that the opened menu/list does not close as expected.
 - Added expected dismissal behavior and phone/tablet acceptance checks to the feedback plan. No code behavior changed.
+
+## 2026-12-14 — Clipboard rejected-poll and privacy-block suppression
+
+- Added reason-specific rejected-snapshot diagnostics using fixed codes, without logging clipboard content.
+- Suppressed repeated polling of identical rejected snapshots while allowing distinct payloads that reuse a platform timestamp.
+- Added source-privacy-blocked snapshot suppression in memory only; existing privacy filtering remains unchanged and no clipboard content is persisted by the suppression marker.
+- Added JVM policy regression coverage. CI for the latest commit is pending; physical-device burst verification remains open.
