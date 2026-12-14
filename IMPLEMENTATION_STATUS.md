@@ -469,3 +469,13 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 ## Next — Batch C task 2 (OPEN)
 - Add sender-name matching to History search while retaining text/source/group matching, all seven chips, sort order, and item actions.
 - Add deterministic search-policy tests and validate the exact resulting branch head with full CI.
+
+
+## 2026-12-14 — Batch C task 2 implementation checkpoint
+
+- Added sender-name matching to History search while retaining item text, source, and group-name matching.
+- Existing All + six category filters, descending timestamp order, Shared classification, and copy/share/pin/delete actions are unchanged.
+- Extracted `HistorySearchPolicy` and added four JVM tests covering sender-name matching, legacy searchable fields, case-insensitivity, query trimming/blank query, and null metadata.
+- Source commits: `d7a470e8bab3a05ecd3a6ce537c618a3134b4b9f`, `610e3ec81759ce1006ca9a1901d37b7f66201b9b`, `5313c683cde65f91d00f72fc85f45205a27b0ee0`.
+- **Status: implementation committed; exact-head CI pending.** Do not close task 2 until Debug, signed Release, Unit Tests, naming, and both artifact uploads pass on the final documented head.
+- Shelf Note remains a separate feature; History model and storage were not extended.
