@@ -68,8 +68,6 @@ internal data class PendingRelayReceipt(
     val createdAtMillis: Long
 )
 
-internal data class LanPeerInfo(val deviceId: String, val displayName: String)
-
 /** إعدادات المزامنة (محلية على الجهاز، وسر الربط مشفّر بـ Keystore) */
 object SyncPrefs {
     private var p: SharedPreferences? = null
@@ -635,12 +633,12 @@ object SyncManager {
     private val inFlightIds = ConcurrentHashMap.newKeySet<String>()
     private val remoteTexts = HashMap<String, Long>()
     private val peers = ConcurrentHashMap<String, String>()
-    private val peerNames = ConcurrentHashMap<String, LanPeerInfo>()
+    private val peerNames = LanPeerRoster()
     private val _lanPeers = MutableStateFlow<List<LanPeerInfo>>(emptyList())
     internal val lanPeers: StateFlow<List<LanPeerInfo>> = _lanPeers.asStateFlow()
 
     private fun publishLanPeers() {
-        _lanPeers.value = peerNames.values.sortedBy { it.deviceId }
+        _lanPeers.value = peerNames.snapshot()
     }
 
     private fun rememberSeenId(id: String) {
@@ -1427,14 +1425,13 @@ object SyncManager {
                         if (h != null) {
                             peers[s.serviceName] = h + ":" + s.port
                             val advertisedId = s.attributes?.get("di")?.toString(Charsets.UTF_8)
-                            val peerId = DeviceAttributionPolicy.sanitizeDeviceId(advertisedId)
-                                ?: DeviceAttributionPolicy.sanitizeDeviceId(s.serviceName.substringAfterLast('-'))
+                            val peerId = DeviceAttributionPolicy.deviceIdFromDnsSd(advertisedId, s.serviceName)
                             if (peerId != null) {
                                 val advertisedName = s.attributes?.get("dn")?.toString(Charsets.UTF_8)
-                                peerNames[s.serviceName] = LanPeerInfo(
+                                peerNames.upsert(s.serviceName, LanPeerInfo(
                                     peerId,
                                     DeviceAttributionPolicy.sanitizeDeviceName(advertisedName, "Device ${peerId.take(6)}")
-                                )
+                                ))
                                 publishLanPeers()
                             }
                             DiagLog.d("sync", "peer found ${s.serviceName}")
