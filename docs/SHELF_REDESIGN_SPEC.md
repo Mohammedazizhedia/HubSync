@@ -83,3 +83,16 @@ Essential actions and recovery paths must not become unreachable. Reset restores
 ## Deferred evidence / open reference
 
 The prior first shelf-handle artwork is not embedded in this specification. Implementation must identify and reuse the exact existing/approved shelf icon from repository history or assets; it must not substitute the launcher icon or invent a different mark. If the original asset cannot be located, record that specific blocker rather than silently choosing a replacement.
+
+## Implementation checkpoint — 2026-12-14
+
+Source changes are now present on `fix/privacy-disclosure-sync-v1`:
+- Closed shelf now uses the existing shelf-specific `ic_tile_shelf` vector (not the launcher icon), item count, and a compact label. The free-position closed state uses a configurable near-square size; edge-docked state retains its narrow grip dimensions.
+- Drag release preserves the tile center while switching between edge and free-position geometry. The existing saved position and snap flags remain the source of placement; no automatic centering was added.
+- Header now has Groups, My Notes, Settings, and Close controls. Settings and Close were removed from the overflow menu; App status/diagnostics was removed from the menu and is already available under Settings → Troubleshooting.
+- Overflow menu now has the five approved actions, persistent order/visibility APIs, master visibility, search visibility, configurable width, and a long-press drag reorder editor in Settings.
+- Added keyboard focus handling for menu search, a configurable square external Drag here target and linear vector icon, and a quick-note card above the shelf content backed by the separate PersonalNotesRepository.
+- Added unit tests for default menu order, normalization, duplicate/unknown IDs, and preserving hidden action order.
+
+**Verification boundary:** provider-native reads confirm these files exist on the branch. No Gradle build, unit-test run, GitHub Actions run, APK, or physical-device validation has yet been confirmed for this source batch. The original first shelf icon is represented by the existing shelf-specific `ic_tile_shelf` asset; visual confirmation on the device remains open.
+
