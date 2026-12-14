@@ -1106,14 +1106,13 @@ class ShelfController(
     private fun sizeFor(m: Mode): IntArray {
         val sh = screenH()
         return when (m) {
-            Mode.BAR -> if (ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR) {
-                val side = px(ShelfStyle.freeClosedSquareDp)
-                intArrayOf(side, side)
-            } else {
-                intArrayOf(
-                    if (userHidden) px(12) else px(ShelfStyle.closedWidthDp),
-                    px(ShelfStyle.closedHeightDp)
-                )
+            Mode.BAR -> when {
+                userHidden -> intArrayOf(px(12), px(ShelfStyle.closedHeightDp))
+                ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR -> {
+                    val side = px(ShelfStyle.freeClosedSquareDp)
+                    intArrayOf(side, side)
+                }
+                else -> intArrayOf(px(ShelfStyle.closedWidthDp), px(ShelfStyle.closedHeightDp))
             }
             Mode.PEEK -> intArrayOf(
                 px(ShelfStyle.expandedWidthDp),
@@ -1186,6 +1185,7 @@ class ShelfController(
         posX = (centerX - lp.width / 2).coerceIn(0, maxOf(0, sw - lp.width))
         posY = (centerY - lp.height / 2).coerceIn(0, maxOf(0, sh - lp.height))
 
+        applyVisual()
         updateBackground()
         val tx = anchorX(lp.width, posX)
         val ty = anchorY(lp.height, posY)
@@ -1876,6 +1876,8 @@ class ShelfController(
         countTv.text = if (items.isEmpty()) tr("فارغ", "Empty") else
             if (categoryFilter == "all") tr("${items.size} عنصر", "${items.size} items")
             else tr("$visibleCount من ${items.size}", "$visibleCount of ${items.size}")
+        closedCountTv.text = items.size.toString()
+        closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         selectCountTv.text = tr("المحدد: ${selected.size}", "Selected: ${selected.size}")
 
         val m = manualInfo
