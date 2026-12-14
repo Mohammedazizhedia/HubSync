@@ -893,6 +893,8 @@ object SyncManager {
                 for (item in list) {
                     if (!seenKeys.add(HistoryRepository.keyOf(item))) continue
                     if (HistoryRepository.isRemote(item)) continue
+                    // Never auto-send pre-migration rows: null means no capture-time privacy proof.
+                    if (item.captureEligible != true) continue
                     if (!active() || PrivacyPolicy.isPrivateMode()) continue
 
                     val generation = lifecycleGeneration
