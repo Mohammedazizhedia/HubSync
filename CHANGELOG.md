@@ -672,3 +672,15 @@
 - Canonical specification: `docs/SHELF_REDESIGN_SPEC.md`.
 - Documentation/approval only. Implementation and verification remain open.
 
+## 2026-12-14 — Floating Shelf redesign: first source increment
+
+- Added edge-docked closed grip and a near-square free-position closed tile with a shelf-specific icon, count, and "Drag or view" cue; preserved user-controlled position without auto-centering.
+- Added Groups, My Notes, Settings, and Close X header controls; removed Settings, Close Shelf, and Diagnostics from the overflow menu.
+- Replaced overflow actions with the approved five-item order and compact configurable width.
+- Added persistent menu ordering, per-action visibility, master visibility, search visibility, header visibility, reset, and long-press drag reorder UI.
+- Added keyboard focus handling for menu search.
+- Added a configurable square Drag here target and linear vector icon.
+- Added a quick-note card above shelf content backed by standalone My Notes storage.
+- Added menu-order normalization tests.
+- Build, automated test execution, exact-head CI, and physical-device acceptance remain pending.
+
