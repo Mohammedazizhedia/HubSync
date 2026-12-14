@@ -84,6 +84,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var lastClipTs: Long = 0L
     // Rejected snapshots have no text/URI, so remember their timestamp separately to stop poll retries.
     private var lastSkippedClipTs: Long = 0L
+    // Exact in-memory identity of the last source-policy-blocked snapshot; never persisted/logged.
+    private var lastPrivacyBlockedClipTs: Long = 0L
+    private var lastPrivacyBlockedText: String? = null
+    private var lastPrivacyBlockedUri: String? = null
     private var lastEvtPkg: String? = null
     private var lastCaptured: String? = null
 
@@ -185,6 +189,15 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         pollNullCount = 0
+        val sourcePkg = sourceAt(snap.ts.takeIf { it > 0L } ?: System.currentTimeMillis())
+        if (ClipboardPrivacyBlockPolicy.isDuplicate(
+                timestamp = snap.ts,
+                lastTimestamp = lastPrivacyBlockedClipTs,
+                text = snap.text,
+                uri = snap.uri?.toString(),
+                lastText = lastPrivacyBlockedText,
+                lastUri = lastPrivacyBlockedUri
+            )) return
         if (snap.ts <= 0L || ClipboardPollPolicy.isDuplicate(
                 timestamp = snap.ts,
                 skipped = snap.skipped,
@@ -199,6 +212,12 @@ class ClipboardAccessibilityService : AccessibilityService() {
             lastClipTs = snap.ts
             return
         }
+        if (!PrivacyPolicy.allowsCapture(sourcePkg)) {
+            rememberPrivacyBlockedSnapshot(snap)
+            if (snap.ts > 0L) lastClipTs = snap.ts
+            DiagLog.d("poll", "snapshot blocked by source privacy policy")
+            return
+        }
         DiagLog.d("poll", "new clip ts=${snap.ts}")
         requestCapture(
             manual = false,
@@ -206,8 +225,14 @@ class ClipboardAccessibilityService : AccessibilityService() {
             expectChange = false,
             maxAttempts = 0,
             snapshot = snap,
-            sourcePkg = sourceAt(snap.ts.takeIf { it > 0L } ?: System.currentTimeMillis())
+            sourcePkg = sourcePkg
         )
+    }
+
+    private fun rememberPrivacyBlockedSnapshot(snap: ClipSnap) {
+        lastPrivacyBlockedClipTs = snap.ts
+        lastPrivacyBlockedText = snap.text
+        lastPrivacyBlockedUri = snap.uri?.toString()
     }
 
     // ---------- تمييز التطبيقات ----------
@@ -351,6 +376,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
             val clipTs = edgeSnapshot?.ts ?: 0L
             val pkg = sourceAt(clipTs.takeIf { it > 0L } ?: System.currentTimeMillis())
             if (!PrivacyPolicy.allowsCapture(pkg)) {
+                edgeSnapshot?.let(::rememberPrivacyBlockedSnapshot)
                 dbg(tr("الالتقاط متوقف", "Capture blocked") + " [" + (pkg ?: "?") + "]")
                 return@OnPrimaryClipChangedListener
             }
@@ -629,6 +655,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val sourceTime = clipTs.takeIf { it > 0L } ?: System.currentTimeMillis()
         val resolvedSource = sourcePkg ?: sourceAt(sourceTime)
         if (!manual && !PrivacyPolicy.allowsCapture(resolvedSource)) {
+            initialSnapshot?.let(::rememberPrivacyBlockedSnapshot)
             DiagLog.d("svc", "capture skipped by privacy before focus")
             return
         }
