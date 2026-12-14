@@ -692,3 +692,5 @@
 
 - Stabilized menu reorder item identity during drag and made the quick-note card open a new standalone note directly.
 
+- CI run 49367163902 passed Debug, signed Release, Unit Tests, XML validation, naming, and uploads at intermediate commit b206d9d. Later source refinements still require exact-head CI.
+
