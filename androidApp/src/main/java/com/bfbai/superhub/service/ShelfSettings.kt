@@ -55,6 +55,7 @@ object ShelfSettings {
     private val txts = ArrayList<Txt>()
 
     private var prefs: SharedPreferences? = null
+    private var density: Float = 1f
     private val ver = MutableStateFlow(0)
     val changes: StateFlow<Int> = ver.asStateFlow()
 
@@ -198,6 +199,7 @@ object ShelfSettings {
     fun init(ctx: Context) {
         if (prefs != null) return
         val app = ctx.applicationContext
+        density = app.resources.displayMetrics.density
         ShelfBehavior.init(app)
         prefs = app.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
         load()
@@ -209,6 +211,25 @@ object ShelfSettings {
         for (e in cols) if (p.contains(e.key)) e.write(p.getInt(e.key, e.def))
         for (e in flags) if (e.stored && p.contains(e.key)) e.write(p.getBoolean(e.key, e.def))
         for (e in txts) if (e.stored && p.contains(e.key)) e.write(p.getString(e.key, e.def) ?: e.def)
+
+        // Migrate only the untouched legacy default edge grip. Preserve custom sizes and
+        // keep the saved tile center stable when the compact grip dimensions change.
+        if (p.contains("closedWidthDp") && p.contains("closedHeightDp") &&
+            p.getFloat("closedWidthDp", 24f) == 24f && p.getFloat("closedHeightDp", 150f) == 150f
+        ) {
+            ShelfStyle.closedWidthDp = 38f
+            ShelfStyle.closedHeightDp = 82f
+            ShelfBehavior.loadPosition()?.let { saved ->
+                val dx = if (!saved.snapL && !saved.snapR) ((24f - 38f) * density / 2f).toInt() else 0
+                val dy = if (!saved.snapT && !saved.snapB) ((150f - 82f) * density / 2f).toInt() else 0
+                ShelfBehavior.savePosition(
+                    saved.x + dx, saved.y + dy,
+                    saved.snapL, saved.snapR, saved.snapT, saved.snapB
+                )
+            }
+            persistAll()
+        }
+
         appIconKey = p.getString("appIcon", "shelf") ?: "shelf"
         tileIconKey = p.getString("tileIcon", "shelf") ?: "shelf"
         visualPresetKey = p.getString("visualPreset", "classic") ?: "classic"
