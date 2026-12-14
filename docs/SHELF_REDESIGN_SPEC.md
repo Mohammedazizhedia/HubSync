@@ -119,3 +119,11 @@ The default edge-docked grip is now compact (38 × 82 dp), rather than the previ
 - Added regression coverage for upward/downward movement, top/bottom clamping, unknown IDs, and preservation of all menu actions (including hidden actions).
 - This removes duplicated inline list-mutation logic and gives the drag interaction a testable reorder contract.
 - Status: source and tests committed; hosted CI execution is pending. This does not prove physical touch interaction or process-restart persistence on a device.
+
+
+## 3D floating-card appearance — 2026-12-14
+
+- Floating shelf cards use a restrained elevation/shadow, subtle outline, and softly increased corner radius. The treatment applies to the free-position closed tile, quick-note card, individual item/image cards, and group containers.
+- Settings → Shelf exposes a master enable/disable switch, elevation depth (0–20 dp), and extra corner rounding (0–12 dp). Values are persisted through the existing ShelfSettings registry and participate in the normal settings reset behavior.
+- The visual treatment must preserve compact layout, text contrast, existing touch targets, card spacing, and phone/tablet responsiveness. Avoid heavy shadows or exaggerated perspective that reduce readability.
+- Acceptance: compare light/dark themes on phone and tablet; verify disabled mode removes elevation, changed values survive app restart, and shelf gestures/drag targets remain unaffected.
