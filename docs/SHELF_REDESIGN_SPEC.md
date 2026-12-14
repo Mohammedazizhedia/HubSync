@@ -96,3 +96,9 @@ Source changes are now present on `fix/privacy-disclosure-sync-v1`:
 
 **Verification boundary:** provider-native reads confirm these files exist on the branch. No Gradle build, unit-test run, GitHub Actions run, APK, or physical-device validation has yet been confirmed for this source batch. The original first shelf icon is represented by the existing shelf-specific `ic_tile_shelf` asset; visual confirmation on the device remains open.
 
+### Additional source checkpoint
+
+- Extracted closed-shelf geometry into `ShelfClosedGeometryPolicy`; the policy now explicitly distinguishes hidden, edge-docked, and free-position closed states.
+- Added unit cases for edge dimensions, free-position square dimensions, opt-out behavior, and hidden touch sliver.
+- The quick-note card is a preview/entry point to standalone My Notes, not a separate group note store.
+
