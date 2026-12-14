@@ -1070,6 +1070,11 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                         null,
                         ShelfSettings.menuSearchVisible()
                     ) { ShelfSettings.setMenuSearchVisible(it) }
+                    SwitchLine(
+                        t("إظهار الملاحظة السريعة أعلى المجموعات", "Show quick note above groups"),
+                        t("تفتح مساحة ملاحظاتي المستقلة دون خلطها بملاحظات المجموعات.", "Opens standalone My Notes without mixing them with group notes."),
+                        ShelfSettings.quickNoteVisible()
+                    ) { ShelfSettings.setQuickNoteVisible(it) }
                     Sl(t("عرض القائمة", "Menu width"), "menuWidthDp", 180f, 260f) { "${it.toInt()} dp" }
                     Label(t("ترتيب عناصر القائمة — اسحب المقبض", "Menu order — drag the handle"))
                     MenuActionOrderEditor()
