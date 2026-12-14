@@ -353,3 +353,10 @@ Keep `applicationId` and all existing preference/file keys unchanged. Do not uni
 - Applied the suppression consistently to polling, clipboard-listener rejection, and the pre-focus privacy guard. Existing privacy decisions are unchanged; this only prevents repeated processing of an already-rejected snapshot.
 - Added four JVM policy tests for same-snapshot suppression, distinct text/image payloads reusing a timestamp, and non-positive timestamps.
 - Source commit: c011f2602bbda5f107f05d15bc0292136ab18aa4. CI for this commit is pending; no test/build pass is claimed for this newest change. Physical rapid-copy and two-device tests remain open.
+
+## Clipboard active-request deduplication and bounded queue policy — 2026-12-14
+
+- Added a payload identity key for text/image/rejected snapshots and applied duplicate detection to both the active capture and pending FIFO queue. This closes the overlap where the same payload could be enqueued again while its first request was still processing.
+- Routed the existing 256-item pending-queue capacity check through a pure policy helper; queue order remains FIFO and distinct payloads are not collapsed by Android timestamp reuse.
+- Added six JVM policy tests covering five distinct code-block payloads in order, duplicate listener/Accessibility payloads, active-request duplicates, distinct payloads, and queue capacity bounds.
+- Source commit: c744ee29452c8a0e2f0c9f689feae3058a4284cc. Tests are authored; CI for the current branch head and physical-device rapid-copy verification remain pending. The tests exercise the policy seam, not Android accessibility timing or a real two-device run.
