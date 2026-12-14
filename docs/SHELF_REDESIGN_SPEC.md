@@ -106,3 +106,8 @@ Source changes are now present on `fix/privacy-disclosure-sync-v1`:
 
 The default edge-docked grip is now compact (38 × 82 dp), rather than the previous narrow 24 × 150 dp strip. Existing custom dimensions are preserved. Only the untouched legacy defaults (24 × 150 dp) are migrated, and the saved tile center is adjusted to avoid an apparent position jump. The free-position square remains independently configurable.
 
+### Interaction refinement
+
+- The quick-note card opens the standalone My Notes editor directly in new-note mode; the header pencil opens the notes list.
+- Menu reorder items retain stable composition identity while moving so a reorder gesture is not cancelled by row re-indexing.
+
