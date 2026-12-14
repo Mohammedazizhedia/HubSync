@@ -1341,6 +1341,7 @@ class ShelfController(
         applyBlur()
         flushLayout()
         if (m == Mode.PEEK) scroll.scrollTo(0, 0)
+        if (m == Mode.OPEN) render()
         resetAutoClose()
         if (m == Mode.BAR) scheduleDrift()
     }
@@ -1910,7 +1911,7 @@ class ShelfController(
             ellipsize = TextUtils.TruncateAt.END
         }
         val preview = TextView(ctx).apply {
-            text = note?.body?.replace('\\n', ' ')?.trim()?.takeIf { it.isNotBlank() }
+            text = note?.body?.replace('\n', ' ')?.trim()?.takeIf { it.isNotBlank() }
                 ?.let { if (it.length > 76) it.take(76) + "…" else it }
                 ?: tr("اضغط هنا لكتابة ملاحظة", "Tap here to write a note")
             textSize = 10.5f
