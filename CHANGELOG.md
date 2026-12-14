@@ -702,3 +702,7 @@
 
 - Hardened Floating Shelf menu drag reordering by centralizing the move policy and adding regression tests for direction, boundaries, unknown IDs, and hidden-action retention.
 - Validation: GitHub Actions run 49391037236 was cancelled while newer commits were pushed; a fresh run is required on the settled branch head. Physical drag interaction and restart persistence remain unverified on device.
+
+
+### Unreleased — 2026-12-14
+- Corrected a missing SettingsActivity import discovered by CI while compiling the shelf menu reorder hardening. Fresh exact-head CI remains pending.
