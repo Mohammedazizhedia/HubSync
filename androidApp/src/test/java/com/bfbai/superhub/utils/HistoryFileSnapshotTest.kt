@@ -43,6 +43,39 @@ class HistoryFileSnapshotTest {
     }
 
     @Test
+    fun tombstonedRowsAreExcludedFromStartupRetention() {
+        val deleted = ShelfItem("deleted", "Chrome", 10L)
+        val retained = ShelfItem("kept", "Chrome", 11L)
+        val partition = HistoryRetentionPolicy.partition(
+            listOf(deleted, retained),
+            setOf(HistoryTombstoneKey.of(deleted))
+        )
+        assertEquals(listOf(retained), partition.retained)
+        assertEquals(listOf(deleted), partition.deleted)
+    }
+
+    @Test
+    fun sharedImagePathIsNotDeletedWhileAnotherRowStillReferencesIt() {
+        val removed = ShelfItem("", "Chrome", 10L, imagePath = "/images/shared.png")
+        val retained = ShelfItem("", "Relay", 11L, imagePath = "/images/shared.png")
+        val uniqueRemoved = ShelfItem("", "Chrome", 12L, imagePath = "/images/unique.png")
+        val paths = HistoryRetentionPolicy.imagePathsToDelete(
+            listOf(removed, uniqueRemoved),
+            listOf(retained)
+        )
+        assertEquals(setOf("/images/unique.png"), paths)
+    }
+
+    @Test
+    fun imagePathBecomesDeletableAfterLastReferenceIsRemoved() {
+        val removed = ShelfItem("", "Chrome", 10L, imagePath = "/images/shared.png")
+        assertEquals(
+            setOf("/images/shared.png"),
+            HistoryRetentionPolicy.imagePathsToDelete(listOf(removed), emptyList())
+        )
+    }
+
+    @Test
     fun onlyProvenancedLocalItemsCanAutoSync() {
         assertTrue(HistorySyncEligibility.shouldAutoSync(true, false, true, false))
         assertFalse(HistorySyncEligibility.shouldAutoSync(null, false, true, false))
