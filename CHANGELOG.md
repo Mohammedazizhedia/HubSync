@@ -31,3 +31,8 @@
 - Add BFB.AI brand signatures to the splash, shelf footer, and documentation.
 - Use descriptive APK filenames containing app name, version, build number, and build type.
 
+
+## Repository continuity update — 2026-12-15
+- Added verified project state, a closed execution roadmap, architecture decisions, release history, and handover documentation.
+- Recorded Gate 0 as current: obtain a fresh CI build/test result before advancing feature work.
+- No application source, applicationId, signing identity, or version metadata was changed.
