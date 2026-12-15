@@ -41,3 +41,13 @@
 - Release artifact: `16828841301`, artifact ZIP SHA-256 `1e4e6570acda53f8bb9f4dbe18827fcba45ec5e45077d1927fae32fe86b84afb`.
 - These SHA-256 values identify the downloaded artifact ZIPs, not the APK files inside them. Artifacts are available from the run page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49429865980
 - PR head subsequently advanced to `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf`; GitHub compare confirms that single commit changes only `PROJECT_STATE.md`. Thus application source is identical to the CI-tested source commit. No version bump, merge, or physical-device acceptance is claimed.
+
+
+## 1.0.4 / build 331 — visual repair CI — 2026-12-15
+
+- Source commit: 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
+- GitHub Actions run 49478566516 (run 593) passed Android resource XML validation, Debug build, persistent-signed Release build, JVM unit tests, artifact naming, and uploads.
+- Release artifact ID 16851825345; artifact ZIP digest sha256:35d437e77b910369adc5758bc4268e8904a51ec5398e2644e0eab707903dce7a.
+- Debug artifact ID 16851635239; artifact ZIP digest sha256:bd44ebbf2f6e2e73a6f11899a7a414d036c21406020e576c931e75397c7db41c.
+- Download page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49478566516
+- Digests identify artifact ZIPs, not APK payloads. Version remains 1.0.4 / build 331; no release, merge, or physical-device acceptance is claimed.
