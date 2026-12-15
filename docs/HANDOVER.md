@@ -1,3 +1,10 @@
+## 2026-12-15 — CI launcher-icon assertion repair
+
+- Run 685 (`49642034871`) built Debug, compiled instrumentation tests, built signed Release, and verified the pinned release certificate. It failed only in the following metadata assertion.
+- `aapt dump badging` emitted package `com.bfbai.superhub`, label `HubSync`, version `1.0.4+685`, but the workflow searched for a nonexistent `application-icon` record. The manifest explicitly sets `android:icon` and `android:roundIcon` to `@mipmap/ic_hubsync`.
+- Updated the workflow to validate the actual `application:` record's non-empty `icon` field. Commit: `e2a7c7d6dec5e3a5e7c0957cf2636eaaa2337126`.
+- Run 685 stopped before unit tests and artifact upload. Next action: rerun on exact current head, inspect unit tests and artifacts, then perform device install/update verification. Do not claim APK delivery before artifact confirmation.
+
 ## 2026-12-15 — Maven Central rate-limit repair
 
 - Run 684 (`49640419903`) on `dc7dc28446c0922d65553ca643f70f92536b4a35` failed during `:androidApp:assembleDebug`; logs show repeated HTTP 429 responses from `repo.maven.apache.org` for unrelated transitive dependencies. The Compose BOM change was not the cause of this run's failure.
