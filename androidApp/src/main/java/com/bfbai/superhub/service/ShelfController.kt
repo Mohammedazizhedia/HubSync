@@ -641,7 +641,11 @@ class ShelfController(
                 outline.setConvexPath(path)
             }
         }
-        root.clipToOutline = true
+        // The overlay root is a full-window host; clipping it to its rounded outline
+        // also clips child elevation shadows. Keep the rounded background, not the clip.
+        root.clipChildren = false
+        root.clipToPadding = false
+        root.clipToOutline = false
 
         // آخر 200dp من الرف ما يتعارضوش مع إيماءات النظام (الرجوع والهوم)
         root.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
@@ -1911,7 +1915,7 @@ class ShelfController(
                 setStroke(px(1), withAlpha(ShelfStyle.accent, 0x66))
             }
             background = bg
-            elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+            applyCardDepth(this)
             clipToOutline = true
             outlineProvider = ViewOutlineProvider.BACKGROUND
             isClickable = true
