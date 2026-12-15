@@ -1,3 +1,10 @@
+## 2026-12-15 — Restore direct group rename from the Shelf
+
+- Restored the Shelf group-card Rename action to open the existing `GroupNameActivity` editor directly, without navigating through Settings.
+- Kept Settings → Groups name management as a second entry point; both paths call the same `HistoryRepository.setGroupName` persistence operation.
+- No group IDs, membership, ordering, preferences, or stored history data are changed by this navigation repair.
+- Exact-head CI and physical-device verification are pending.
+
 ## 2026-12-15 — Group, phone, notes and clipboard UX batch
 
 - Group naming is now launched through Settings; a group-name management list is available there. Group headers prioritize the group name, compress the count metadata, and the group selector has more width.
