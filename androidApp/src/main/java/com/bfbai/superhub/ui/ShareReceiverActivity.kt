@@ -15,7 +15,6 @@ private const val MAX_SHARED_IMAGES = 20
 
 class ShareReceiverActivity : Activity() {
 
-    private var pending = 0
     private var saved = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,7 +83,6 @@ class ShareReceiverActivity : Activity() {
 
         // Use one bounded worker instead of creating one thread per externally supplied URI.
         if (imageUris.isNotEmpty()) {
-            pending = 1
             Thread({
                 val savedPaths = imageUris.mapNotNull { uri ->
                     ImageStore.saveFromUri(this, uri)
@@ -94,7 +92,6 @@ class ShareReceiverActivity : Activity() {
                         HistoryRepository.addImage(path, src)
                         saved++
                     }
-                    pending = 0
                     finishUp()
                 }
             }, "HubSync-ShareImport").start()
