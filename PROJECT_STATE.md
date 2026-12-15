@@ -22,6 +22,12 @@ Android applicationId: com.bfbai.superhub (compatibility-sensitive; do not chang
 - The persistent signing key must be preserved. Never generate a replacement key or change applicationId without explicit approval.
 - Signing secret names differ between documentation and workflow: setup notes mention `ANDROID_KEYSTORE_*`, while the current workflow and Gradle config read `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`. Do not expose, copy, or alter secret values. Confirm configuration only through workflow outcomes.
 
+## Latest documentation batch
+- Added `ROADMAP.md`, `docs/DECISIONS.md`, `docs/HANDOVER.md`, `docs/RELEASE_HISTORY.md`, `VERSION`, and `BUILD_NUMBER`.
+- Updated `CHANGELOG.md` with this continuity batch.
+- Latest documentation commit: `0ceda809d3d446db3da3e35d1e392fa2e1e0fd30`.
+- Workflow-run lookup still needs confirmation on the latest revision; no build/test success is claimed.
+
 ## Current execution gate
 1. Obtain a fresh GitHub Actions run for this exact source revision.
 2. Inspect build and unit-test results and fix only demonstrated failures.
