@@ -56,6 +56,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         // مدة اعتبار ضغطة النسخ مصدراً للنص (ملي ثانية)
         private const val TRIGGER_WINDOW = 2500L
         private const val MAX_FOREGROUND_AGE = 10_000L
+        private const val CLIPBOARD_POLL_INTERVAL_MS = 400L
     }
 
     private lateinit var clipboardManager: ClipboardManager
@@ -101,8 +102,6 @@ class ClipboardAccessibilityService : AccessibilityService() {
 
     // Polling is a fallback for apps/ROMs that omit clipboard-change callbacks.
     // A 400ms cadence reduces missed intermediate copies without busy-looping.
-    private companion object { const val CLIPBOARD_POLL_INTERVAL_MS = 400L }
-
     // قفل الشاشة والفحص الدوري للحافظة
     private var lockReceiver: BroadcastReceiver? = null
     private var pollNullCount = 0
