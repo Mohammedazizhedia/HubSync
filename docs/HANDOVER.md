@@ -157,3 +157,11 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - Menu action order remains drag-reorderable in Settings; a visible reset button restores the approved sequence Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device.
 - Added snapshot regression test for custom-name round-trip and legacy records.
 - Exact-head run 630 (49509741301) is pending. Poll it before further source changes; inspect failures rather than blind reruns. PR #1 remains Draft/unmerged. Device acceptance is still required.
+
+
+## 2026-12-15 — Direct Shelf group rename restoration
+
+- Source commit: `f8b97f9d4c13d36e3bd549c83b49adf6fd64a56a`.
+- The Shelf group-card Rename action now launches `GroupNameActivity` directly, restoring the prior in-shelf editing flow.
+- Settings → Groups remains intact as an alternate management entry point. Both flows use `HistoryRepository.setGroupName`; no data model or storage migration was made.
+- Exact-head CI and physical-device verification remain pending. PR #1 remains Draft/unmerged.
