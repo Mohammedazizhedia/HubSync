@@ -197,3 +197,12 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Reuses existing adaptive asset `ic_shelf_launcher_fg.xml`; no new icon artwork or external dependency was introduced.
 - Commits: `5abc1b74160383048dc7d8ed650c45f6936d1a89`, `c94ca5cf63d05f9a7e0d9c8538c33cc4486fb109`.
 - CI and device launcher verification remain pending. No app data is cleared.
+
+
+## 2026-12-15 — APK identity and versioning checkpoint
+
+- Exact PR head `51a57eb33a82830676b17fd86adfd1cb85809ba8` passed GitHub Actions run 662: Debug APK, persistent-signed Release APK, certificate continuity, resource XML validation, and JVM unit tests.
+- Retrieved Release APK SHA-256: `d6b61d0715f55251ee40063126de5f33df45c6066e8bf4b567d94eaa66815a33`; containing artifact ZIP SHA-256: `1f371982555e6570a7867b4a5c0c330ff77c97626a462df9345c9946dc9283d9`.
+- The launcher manifest already referenced the HubSync adaptive icon. This batch also sets the same resource as `roundIcon` and restores the cyan vertical accent in the launcher glyph. Since `minSdk=26`, adaptive icon resources cover the supported Android baseline; no pre-26 raster fallback is required.
+- The CI workflow now derives a unique `versionCode` from each new GitHub Actions run and appends it to the base version name (for example, `1.0.4+663`). Debug and signed Release builds receive the same assigned version. The workflow also checks package ID, label, version, and embedded application-icon metadata inside each APK.
+- Source changes are not yet validated by a new CI run. The previously retrieved APK has not been installed on the user's device; file-manager icon rendering remains device/file-manager dependent.

@@ -67,14 +67,22 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x ./gradlew
 
-      - name: Read app version for artifact names
+      - name: Assign unique version to this APK build
         shell: bash
         run: |
-          VERSION_NAME=$(sed -n 's/^superhub.versionName=//p' gradle.properties | head -1)
-          VERSION_CODE=$(sed -n 's/^superhub.versionCode=//p' gradle.properties | head -1)
-          test -n "$VERSION_NAME" && test -n "$VERSION_CODE"
-          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
-          echo "APP_BUILD=$VERSION_CODE" >> "$GITHUB_ENV"
+          BASE_VERSION=$(tr -d '\r\n' < VERSION)
+          BASE_BUILD=$(tr -d '\r\n' < BUILD_NUMBER)
+          [[ "$BASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BASE_BUILD" =~ ^[0-9]+$ ]]
+          if [ "$GITHUB_RUN_NUMBER" -le "$BASE_BUILD" ]; then
+            echo "::error::GitHub run number must exceed the last committed build number ($BASE_BUILD)."
+            exit 1
+          fi
+          APP_BUILD="$GITHUB_RUN_NUMBER"
+          APP_VERSION="${BASE_VERSION}+${APP_BUILD}"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APP_BUILD=$APP_BUILD" >> "$GITHUB_ENV"
+          echo "Building HubSync $APP_VERSION (versionCode $APP_BUILD)"
 
       - name: Prepare persistent release signing
         shell: bash
@@ -117,11 +125,11 @@ jobs:
           PY
 
       - name: Build Debug APK
-        run: ./gradlew :androidApp:assembleDebug
+        run: ./gradlew -Psuperhub.versionName="$APP_VERSION" -Psuperhub.versionCode="$APP_BUILD" :androidApp:assembleDebug
 
       - name: Build signed Release APK
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
-        run: ./gradlew :androidApp:assembleRelease
+        run: ./gradlew -Psuperhub.versionName="$APP_VERSION" -Psuperhub.versionCode="$APP_BUILD" :androidApp:assembleRelease
 
       - name: Verify Release APK signature and certificate continuity
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
@@ -142,6 +150,17 @@ jobs:
           fi
           echo "Release APK signer matches the pinned certificate."
           sha256sum "$RELEASE_SOURCE"
+
+      - name: Verify embedded app identity and launcher icon metadata
+        shell: bash
+        run: |
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          for APK in $(find androidApp/build/outputs/apk -type f -name '*.apk' ! -name 'HubSync-*.apk'); do
+            BADGING=$("$AAPT" dump badging "$APK")
+            printf '%s\n' "$BADGING" | grep -F "package: name='com.bfbai.superhub' versionCode='$APP_BUILD' versionName='$APP_VERSION'"
+            printf '%s\n' "$BADGING" | grep -F "application-label:'HubSync'"
+            printf '%s\n' "$BADGING" | grep -q 'application-icon'
+          done
 
       - name: Run Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest
