@@ -1062,6 +1062,8 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("ضبابية الخلفية", "Background blur"), "blurEnabled", t("أندرويد 12+ ولو الجهاز بيدعمها", "Android 12+ if supported"))
                 Sl(t("شدة الضبابية", "Blur strength"), "blurRadiusDp", 4f, 60f) { "${it.toInt()} dp" }
                 Sw(t("التصميم ثلاثي الأبعاد للكروت العائمة", "3D floating-card appearance"), "floating3dEnabled")
+                Sw(t("تأثير ثلاثي الأبعاد على بلاطة الرف العائم", "3D on the floating shelf tile"), "floating3dShelfEnabled")
+                Sw(t("تأثير ثلاثي الأبعاد على كروت المجموعات", "3D on group cards"), "floating3dGroupsEnabled")
                 Sl(t("عمق الظل والارتفاع", "Card depth and elevation"), "floatingDepthDp", 0f, 20f) { "${it.toInt()} dp" }
                 Sl(t("زيادة استدارة الأركان", "Extra corner rounding"), "floatingCornerExtraDp", 0f, 12f) { "${it.toInt()} dp" }
                 Note(t("تُطبّق الإعدادات على كروت الرف والمجموعات والبطاقة العائمة، ويمكن إيقاف التأثير أو تخفيفه.", "These controls tune shelf, group and floating cards; disable or soften the effect at any time."))
@@ -1102,6 +1104,19 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                             ShelfSettings.setMenuActionVisible(id, it)
                         }
                     }
+                    Label(t("فلاتر العرض داخل قائمة المجموعات", "View filters in the Groups dropdown"))
+                    for ((id, label) in listOf(
+                        "text" to t("النصوص", "Text"),
+                        "links" to t("الروابط", "Links"),
+                        "codes" to t("الأكواد", "Codes"),
+                        "images" to t("الصور", "Images"),
+                        "pinned" to t("العناصر المثبتة", "Pinned items")
+                    )) {
+                        SwitchLine(label, null, ShelfSettings.viewFilterVisible(id)) {
+                            ShelfSettings.setViewFilterVisible(id, it)
+                        }
+                    }
+                    Note(t("خيار الكل يظل متاحًا دائمًا لاستعادة عرض المحتوى.", "All remains available as a permanent recovery view."))
                     Label(t("أزرار رأس الرف", "Shelf header controls"))
                     for ((id, label) in listOf(
                         "groups" to t("زر المجموعات", "Groups button"),
