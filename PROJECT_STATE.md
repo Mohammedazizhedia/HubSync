@@ -72,3 +72,12 @@ Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be418
 - Source commits: `f997ef7`, `5fb688e`, `38e5dbb`, `3244e3e`, `1db7c81`, `60e29b7`, `bd3bc4e`, `f888314`, `6c00c41`.
 - **Validation status:** source integration is in progress; no build/test/device result is claimed for this increment. The earlier CI run 557 validated only the older source SHA `f48e323` and does not cover these changes.
 - **Next gate:** complete source/import/API audit and documentation, then run exact-head Debug + Release + Unit Tests. After CI, verify note editing/formatting/save/search/share and shelf rendering/settings on physical phone/tablet before PR merge.
+
+
+## Standalone Notes visual/formatting increment — 2026-12-15
+
+- Source commit: `f997ef7b5b9155baf2286fae609b8ef1cced77d7`.
+- Notes editor now separates title, quick-format toolbar, and body into rounded elevated cards using the active Material theme; stored-note cards retain rounded elevation and render supported inline formatting in previews.
+- Added lightweight selection formatting: bold, italic, underline, bullet lines, and four text colors. Formatting is stored as backward-compatible inline markers in the existing body string; existing plain-text notes remain readable and unchanged.
+- CI run `49392396166` (run 557) passed Debug, signed Release, Unit Tests, XML validation, and both APK artifact uploads on earlier source `f48e32397516e021410aee630a581f25d94e27d5`. It does NOT validate the Notes increment at `f997ef7`.
+- No build has been started for the Notes increment. Next gate: finish source/spec review and update continuity docs, then run exact-head CI; physical device review remains separate.
