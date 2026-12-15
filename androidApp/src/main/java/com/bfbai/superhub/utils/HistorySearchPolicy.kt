@@ -15,6 +15,7 @@ internal object PhoneSearchPolicy {
         val d = digits(value)
         return when {
             d.startsWith("0020") -> "0" + d.substring(4)
+            d.startsWith("002") && d.substring(3).startsWith("10") -> "0" + d.substring(3)
             d.startsWith("20") && d.length >= 11 -> "0" + d.substring(2)
             else -> d
         }
