@@ -18,7 +18,7 @@ import java.security.spec.ECGenParameterSpec
 internal class AndroidKeystoreDeviceIdentityStore(
     private val alias: String = DEFAULT_ALIAS
 ) {
-    internal data class Identity internal constructor(
+    internal class Identity internal constructor(
         val deviceId: String,
         val fingerprint: String,
         val publicKeyEncoded: ByteArray,
