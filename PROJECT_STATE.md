@@ -1,3 +1,8 @@
+## Latest CI blocker repair — 2026-12-15
+
+- Commit `d8fc7b324da848db4ee09193f2a89d42f727c72b` adds the Compose BOM to `androidTestImplementation`; the test dependency previously had no resolved version.
+- Exact-head workflow validation is pending. No successful build, instrumentation execution, or APK is claimed from this commit.
+
 ## Validation checkpoint — 2026-12-15
 
 - Run 642 (`cae3e0a`) completed Debug and signed Release APK build steps successfully, then failed one unit test: `HistorySearchPolicyTest.partialPhoneSearchMatchesEgyptianLocalAndInternationalForms` (the abbreviated `00210…` prefix case).
