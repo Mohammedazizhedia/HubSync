@@ -1,3 +1,10 @@
+## 2026-12-16 — Fix false Accessibility Service Off status
+
+- Read enabled Accessibility services from Android's `AccessibilityManager` and match HubSync's exact service component rather than treating the in-process service singleton as the enabled state.
+- Display enabled-but-not-connected separately from disabled and connected states.
+- Clear service singleton safely on unbind/destroy without allowing an old instance to clear a newer connection.
+- Validation pending exact-head CI and physical-device reconnect/restart checks.
+
 ## 2026-12-15 — Fix CI launcher-icon metadata assertion
 
 - Run 685 (`49642034871`) successfully built Debug, compiled Android instrumentation tests, built the signed Release APK, and verified the pinned signing certificate.
