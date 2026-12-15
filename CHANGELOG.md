@@ -1,3 +1,10 @@
+## 2026-12-15 — Fix CI launcher-icon metadata assertion
+
+- Run 685 (`49642034871`) successfully built Debug, compiled Android instrumentation tests, built the signed Release APK, and verified the pinned signing certificate.
+- The only failure was the metadata check searching for a nonexistent `application-icon` line in `aapt dump badging`. Updated the check to validate the actual `application:` record's non-empty `icon` field.
+- APK identity was confirmed as `com.bfbai.superhub`, `HubSync`, version `1.0.4+685`, build 685. The workflow stopped before unit tests and artifact upload; no downloadable APK is claimed from this run.
+- Fix commit: `e2a7c7d6dec5e3a5e7c0957cf2636eaaa2337126`. Exact-head rerun remains required.
+
 ## 2026-12-15 — CI Maven Central throttling mitigation
 
 - Run 684 (`49640419903`) reached Debug dependency resolution but failed because Maven Central returned HTTP 429 for numerous unrelated transitive artifacts. This is repository throttling, not 19 independent missing dependencies or an Android source compile failure.
