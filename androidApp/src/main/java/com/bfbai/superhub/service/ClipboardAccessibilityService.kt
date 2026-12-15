@@ -90,6 +90,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var lastPrivacyBlockedUri: String? = null
     private var lastEvtPkg: String? = null
     private var lastCaptured: String? = null
+    private var lastHandledClipElapsed: Long = 0L
 
     // آخر نص لصقناه إحنا من الرف: لو رجع من الحافظة في التقاط سلبي بنتجاهله
     private var lastInsertedText: String? = null
@@ -502,8 +503,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return Res.DONE
         }
 
-        if (ts > 0L && ts == lastClipTs &&
-            ((uri != null && text == null) || (uri == null && text == lastCaptured))) {
+        if (ClipboardRepeatPolicy.shouldSuppress(
+                samePayload = uri == null && text != null && text == lastCaptured,
+                sameTimestamp = ts == lastClipTs,
+                elapsedSinceHandledMs = SystemClock.elapsedRealtime() - lastHandledClipElapsed
+            )) {
             DiagLog.d("svc", "same clipboard payload already handled ts=$ts")
             if (req.manual) shelf?.popOpen()
             return Res.DONE
@@ -552,6 +556,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
             lastInsertedText = null
         }
         lastCaptured = text
+        lastHandledClipElapsed = SystemClock.elapsedRealtime()
         val name = nameOf(pkg)
         val targetShelf = shelf
         if (targetShelf != null) {
@@ -603,6 +608,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                             dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
                         }
                         insertResult == HistoryRepository.ImageInsertResult.Persisted -> {
+                            lastHandledClipElapsed = SystemClock.elapsedRealtime()
                             if (h != null) HistoryRepository.forgetDismissedImage(h)
                             shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
                             dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
@@ -668,8 +674,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
         // as queued requests so overlapping listener/Accessibility callbacks cannot enqueue
         // a second copy while the first one is still being processed.
         val payloadKey = snap?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped, it.ts) }
-        if (snap != null && snap.text == lastCaptured && snap.uri == null &&
-            (snap.ts <= 0L || snap.ts == lastClipTs)) {
+        if (snap != null && ClipboardRepeatPolicy.shouldSuppress(
+                samePayload = snap.uri == null && snap.text != null && snap.text == lastCaptured,
+                sameTimestamp = snap.ts == lastClipTs,
+                elapsedSinceHandledMs = SystemClock.elapsedRealtime() - lastHandledClipElapsed
+            )) {
             DiagLog.d("capture", "same payload already captured; duplicate ignored")
             return
         }

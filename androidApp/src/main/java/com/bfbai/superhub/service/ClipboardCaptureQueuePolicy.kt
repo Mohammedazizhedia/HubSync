@@ -3,6 +3,11 @@ package com.bfbai.superhub.service
 /** Hard upper bound for queued snapshots; active request is tracked separately. */
 internal const val MAX_PENDING_CAPTURE_REQUESTS = 256
 
+internal object ClipboardRepeatPolicy {
+    fun shouldSuppress(samePayload: Boolean, sameTimestamp: Boolean, elapsedSinceHandledMs: Long, windowMs: Long = 300L): Boolean =
+        samePayload && sameTimestamp && elapsedSinceHandledMs in 0..windowMs
+}
+
 /** Payload identity used only while a clipboard request is active or queued. */
 internal data class ClipboardPayloadKey(
     val text: String?,

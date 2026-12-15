@@ -7,6 +7,14 @@ import org.junit.Test
 
 class ClipboardCaptureQueuePolicyTest {
     @Test
+    fun repeatedSameTextIsIgnoredOnlyInsideCallbackDebounceWindow() {
+        assertEquals(true, ClipboardRepeatPolicy.shouldSuppress(true, true, 120L))
+        assertEquals(false, ClipboardRepeatPolicy.shouldSuppress(true, true, 900L))
+        assertEquals(false, ClipboardRepeatPolicy.shouldSuppress(true, false, 120L))
+        assertEquals(false, ClipboardRepeatPolicy.shouldSuppress(false, true, 120L))
+    }
+
+    @Test
     fun productionQueueCapacityRemainsBoundedAt256() {
         assertEquals(256, MAX_PENDING_CAPTURE_REQUESTS)
     }
