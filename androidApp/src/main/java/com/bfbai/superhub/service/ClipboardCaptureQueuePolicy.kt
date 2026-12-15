@@ -1,5 +1,8 @@
 package com.bfbai.superhub.service
 
+/** Hard upper bound for queued snapshots; active request is tracked separately. */
+internal const val MAX_PENDING_CAPTURE_REQUESTS = 256
+
 /** Payload identity used only while a clipboard request is active or queued. */
 internal data class ClipboardPayloadKey(
     val text: String?,
