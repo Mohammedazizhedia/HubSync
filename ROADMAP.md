@@ -544,8 +544,8 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [x] Isolate pairing QR in a white quiet-zone container and move instructions below the scan area.
 - [x] Remove parent clipping that hid Floating Shelf card shadows; apply visible elevation/Z-depth treatment.
 - [x] Paint PairingActivity root with the shared AppRoot Material background for day/night palette consistency.
-- [ ] Validate all resource XML and build Debug + persistent-signed Release APK.
-- [ ] Run JVM unit tests and QR decoding regression verification.
+- [x] Validate Android resource XML and build Debug + persistent-signed Release APK (CI run 593, source commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f).
+- [x] Run JVM unit tests successfully (CI run 593). QR decoding regression verification remains open.
 - [ ] User confirms launcher icon, QR scan, 3D cards, and day/night Pair screen on device.
 
 **Exit gate:** automated validation passes and user confirms all four issues are resolved on the installed app. Source edits alone do not close the phase; PR remains Draft until acceptance.
@@ -553,3 +553,26 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [x] Correct missing Compose `fillMaxSize` import discovered by CI run 587 (`5c990a3d`).
 - [x] Further remove overlay-root clipping of card shadows and apply shared depth treatment to quick-note card (`33c6aada`).
 - [ ] Run CI against latest branch head including `33c6aada`; run 590 at `5c990a3d` is not sufficient for final acceptance.
+
+## P4.x — User-approved unified Floating Shelf workspace (APPROVED, NOT YET IMPLEMENTED — 2026-12-15)
+
+**Goal:** replace the separate current Groups list and current Shelf content list with one compact, configurable workspace.
+
+- [ ] Keep exactly one toolbar: My Notes, Settings, Groups dropdown, overflow, Close; provide safe visibility controls and recovery paths.
+- [ ] Put existing group names in the toolbar dropdown (including All and searchable navigation); do not add a second persistent group-name strip.
+- [ ] Merge groups and their contained items into one expandable/collapsible content area without changing stored data, group membership, item identity, or sync behavior.
+- [ ] Keep All / Text / Images / Links (where supported) as compact display filters without adding a second toolbar row or bloating the overflow menu.
+- [ ] Reorganize overflow into concise functional sections/nested groups; avoid duplicate toolbar actions and long flat menus.
+- [ ] Add independent Settings controls to show/hide toolbar actions, filters/search, and supported content surfaces with essential recovery paths.
+- [ ] Add per-surface 3D toggles for shelf, groups, items/images, and quick note, plus global master, depth, corner radius, and reset controls.
+- [ ] Preserve scan-safe QR quiet zone with all text below/outside the QR; Pairing screen follows effective app Light/Dark/System theme.
+- [ ] Add preview/apply/cancel for appearance changes where practical; preview must not persist before Apply.
+- [ ] Test long group lists, search, dropdown navigation, unified list expansion, overflow length, RTL, phone/tablet layouts, accessibility, and performance.
+
+**Exit gate:** no duplicate navigation lists or permanent second toolbar row; all existing groups/items remain intact; settings controls persist and reset safely; pairing QR scans without obstruction; Pairing theme and 3D surfaces are visibly correct in both themes; exact-head CI and physical-device acceptance pass. This scope is approved but no implementation or device pass is claimed yet.
+
+## 2026-12-15 — Exact repair CI result
+
+- CI run 49478566516 (run 593) passed XML validation, Debug build, persistent-signed Release build, JVM unit tests, artifact naming, and both uploads at source commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
+- Release artifact ID 16851825345; Debug artifact ID 16851635239.
+- This closes the automated build/test gate for the QR/theme/3D/launcher repair source. QR decode and physical-device acceptance remain open.
