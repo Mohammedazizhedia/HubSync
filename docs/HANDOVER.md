@@ -205,3 +205,8 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 
 - Follow-up source-level audit mapped all 77 registered Settings keys. One additional missing UI control, `cardGradientEndAlpha`, was exposed as a slider in Appearance. `autoCloseSec` and `otpTtlSec` map to ShelfStyle; group timing and manual idle settings map to ShelfBehavior.
 - Latest code commit: `d46e2645ced54272ec97b5874f0683e85d3b2dd8`. Exact-head CI remains pending.
+
+
+- Context7 was consulted for current Compose Foundation/AndroidX bring-into-view APIs. Notes editor already has `imePadding` and vertical scrolling; do not add requester/focus hooks without reproducing a visibility issue on device.
+- Latest main CI success is run #679 at `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`; it is not evidence for this feature branch. No CI run exists for current branch head `c6388f91b64fb5ba0e52e0226bf6064760cad17f`. Workflow is active, but the available GitHub connection has no workflow-dispatch/write action.
+- PR #1 compare is now 814 ahead / 17 behind, diverged, mergeable=false. Do not merge or rebase as part of this review.
