@@ -181,3 +181,10 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Settings → Groups remains available for managing group names; both entry points share the existing repository rename operation.
 - Source commit: `f8b97f9d4c13d36e3bd549c83b49adf6fd64a56a`.
 - Validation: source-path change confirmed in GitHub; exact-head CI and physical-device acceptance are pending. No APK/device success is claimed.
+
+
+## 2026-12-15 — CI test compile repair
+
+- Exact-head run 657 at `80a32f08` successfully built Debug and signed Release APKs and verified release certificate continuity; JVM unit tests failed to compile due to a missing `assertTrue` import in `ClipboardCaptureQueuePolicyTest.kt`.
+- Fixed only the test import in `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. No production source changed in this repair.
+- Next gate: rerun exact-head CI, then review any actual test failures. Shelf group rename remains direct from the Shelf; Settings management remains available. Device acceptance is still pending.
