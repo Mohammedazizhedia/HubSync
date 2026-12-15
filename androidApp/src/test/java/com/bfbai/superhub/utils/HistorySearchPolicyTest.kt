@@ -1,5 +1,6 @@
 package com.bfbai.superhub.utils
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +38,15 @@ class HistorySearchPolicyTest {
         assertTrue(PhoneSearchPolicy.matches("00210", "+20 10 1234 5678"))
         assertTrue(PhoneSearchPolicy.matches("1234", "01012345678"))
         assertTrue(PhoneSearchPolicy.matches("٠١٠", "01012345678"))
+    }
+
+    @Test
+    fun egyptianDialAndWhatsAppNumbersNormalizeLocalAndAbbreviatedPrefixes() {
+        assertEquals("01012345678", PhoneSearchPolicy.localEgyptian("00201012345678"))
+        assertEquals("01012345678", PhoneSearchPolicy.localEgyptian("0021012345678"))
+        assertEquals("201012345678", PhoneSearchPolicy.toWhatsAppInternational("01012345678"))
+        assertEquals("201012345678", PhoneSearchPolicy.toWhatsAppInternational("+201012345678"))
+        assertEquals("201012345678", PhoneSearchPolicy.toWhatsAppInternational("0021012345678"))
     }
 
     @Test

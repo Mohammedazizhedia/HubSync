@@ -20,6 +20,11 @@ internal object PhoneSearchPolicy {
             else -> d
         }
     }
+    fun toWhatsAppInternational(value: String): String {
+        val local = localEgyptian(value)
+        return if (local.startsWith("0") && local.length >= 10) "20" + local.drop(1) else digits(value).removePrefix("00")
+    }
+
     fun matches(query: String, text: String): Boolean {
         val q = digits(query)
         if (q.length < 2) return false

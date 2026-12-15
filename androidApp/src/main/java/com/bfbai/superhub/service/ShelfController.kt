@@ -56,6 +56,7 @@ import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
+import com.bfbai.superhub.utils.PhoneSearchPolicy
 import com.bfbai.superhub.utils.PersonalNote
 import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.ShelfBehavior
@@ -2599,16 +2600,8 @@ class ShelfController(
         setMode(Mode.BAR)
     }
 
-    private fun whatsappUri(number: String): Uri {
-        var d = number.filter { it.isDigit() }
-        d = when {
-            d.startsWith("0020") -> d.drop(2)
-            d.startsWith("00") -> d.drop(2)
-            d.startsWith("0") -> "20" + d.drop(1)
-            else -> d
-        }
-        return Uri.parse("https://wa.me/$d")
-    }
+    private fun whatsappUri(number: String): Uri =
+        Uri.parse("https://wa.me/${PhoneSearchPolicy.toWhatsAppInternational(number)}")
 
     private fun kindLabel(k: ItemKind): String = when (k) {
         ItemKind.OTP -> tr("كود تحقق", "OTP")
@@ -3136,7 +3129,7 @@ class ShelfController(
                 }
                 ItemKind.PHONE -> {
                     actions.addView(pillW(tr("اتصال", "Call"), color, true) {
-                        startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
+                        startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(PhoneSearchPolicy.localEgyptian(det.value)))))
                     })
                     actions.addView(pillW(tr("واتساب", "WhatsApp"), color, false) {
                         startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))

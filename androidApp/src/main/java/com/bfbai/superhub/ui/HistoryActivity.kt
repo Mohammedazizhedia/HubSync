@@ -70,6 +70,7 @@ import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.HistorySearchPolicy
+import com.bfbai.superhub.utils.PhoneSearchPolicy
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.SmartDetector
@@ -225,16 +226,10 @@ private fun HCard(
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (kind == ItemKind.PHONE) {
                     MiniAction(t("اتصال", "Call"), p.accent) {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(value)))) }
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(PhoneSearchPolicy.localEgyptian(value))))) }
                     }
                     MiniAction("WhatsApp", p.accent) {
-                        val digits = value.filter { it.isDigit() }
-                        val wa = when {
-                            digits.startsWith("0020") -> digits.drop(2)
-                            digits.startsWith("00") -> digits.drop(2)
-                            digits.startsWith("0") -> "20" + digits.drop(1)
-                            else -> digits
-                        }
+                        val wa = PhoneSearchPolicy.toWhatsAppInternational(value)
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$wa"))) }
                     }
                 }
