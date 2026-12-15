@@ -21,7 +21,7 @@ class ShelfSettingsImportTest {
             )
 
             assertFalse(accepted)
-            assertEquals(original, ShelfSettings.num("cornerDp"))
+            assertEquals(original, ShelfSettings.num("cornerDp"), 0f)
         } finally {
             ShelfSettings.setNum("cornerDp", original)
         }
@@ -37,7 +37,7 @@ class ShelfSettingsImportTest {
             )
 
             assertFalse(accepted)
-            assertEquals(original, ShelfSettings.num("cornerDp"))
+            assertEquals(original, ShelfSettings.num("cornerDp"), 0f)
         } finally {
             ShelfSettings.setNum("cornerDp", original)
         }
@@ -49,7 +49,7 @@ class ShelfSettingsImportTest {
         val original = ShelfSettings.num("cornerDp")
         try {
             assertTrue(ShelfSettings.importJson("""{"hubsync":1,"cornerDp":42}"""))
-            assertEquals(42f, ShelfSettings.num("cornerDp"))
+            assertEquals(42f, ShelfSettings.num("cornerDp"), 0f)
         } finally {
             ShelfSettings.setNum("cornerDp", original)
         }
@@ -61,7 +61,7 @@ class ShelfSettingsImportTest {
         val original = ShelfSettings.num("cornerDp")
         try {
             assertFalse(ShelfSettings.importJson("""{"hubsync":2,"cornerDp":42}"""))
-            assertEquals(original, ShelfSettings.num("cornerDp"))
+            assertEquals(original, ShelfSettings.num("cornerDp"), 0f)
         } finally {
             ShelfSettings.setNum("cornerDp", original)
         }
