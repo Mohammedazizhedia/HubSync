@@ -825,3 +825,6 @@
 - Changed quick-note card tap to open the editor directly; the header pencil still opens the full notes list.
 - Source commits: `9ce870f801e6416aa5401cabacab884b6776baa1`, `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`.
 - Exact-head CI/APK and physical-device validation remain pending.
+
+- Completed a key-to-control pass across 77 registered settings and exposed the previously missing card-gradient-end opacity slider.
+- Source commit: `d46e2645ced54272ec97b5874f0683e85d3b2dd8`. Exact-head validation pending.
