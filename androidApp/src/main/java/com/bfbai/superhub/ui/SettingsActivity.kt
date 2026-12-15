@@ -1249,10 +1249,9 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                             .background(p.card2).clickable {
-                                ctx.startActivity(Intent(ctx, GroupNameActivity::class.java)
-                                    .putExtra(GroupNameActivity.EXTRA_MODE, GroupNameActivity.MODE_RENAME)
-                                    .putExtra(GroupNameActivity.EXTRA_GROUP, groupId)
-                                    .putExtra(GroupNameActivity.EXTRA_NAME, groupName))
+                                ctx.startActivity(Intent(ctx, SettingsActivity::class.java)
+                                    .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_ID, groupId)
+                                    .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_NAME, groupName))
                             }.padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
