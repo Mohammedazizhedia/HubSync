@@ -54,6 +54,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -785,6 +786,14 @@ private fun SelectedApps(allow: Boolean) {
 private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalPal.current
+    val historyItems by HistoryRepository.items.collectAsState()
+    val namedGroupRows = remember(historyItems) {
+        historyItems.filter { !it.groupId.isNullOrBlank() }
+            .groupBy { it.groupId!! }
+            .map { (id, members) ->
+                id to (members.firstNotNullOfOrNull { it.groupName?.takeIf(String::isNotBlank) } ?: "")
+            }.sortedBy { it.second.lowercase() }
+    }
     ShelfSettings.changes.collectAsState().value
     PrivacyPolicy.changes.collectAsState().value
     var running by remember { mutableStateOf(ClipboardAccessibilityService.instance != null) }
@@ -1233,6 +1242,26 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("كشف ملف كود (يوسّع المدة لـ 5 دقايق)", "Code-file detection (5 min window)"), "groupCodeFile")
                 Sw(t("اسم المجموعة من اسم الملف", "Name group after file"), "groupAutoName")
                 Sw(t("المجموعات تبدأ مطوية", "Groups start collapsed"), "groupsStartCollapsed")
+                Label(t("إدارة أسماء المجموعات", "Manage group names"))
+                if (namedGroupRows.isEmpty()) {
+                    Note(t("هتظهر المجموعات هنا بعد إنشاء أول مجموعة.", "Groups will appear here after you create one."))
+                } else namedGroupRows.forEach { (groupId, groupName) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(p.card2).clickable {
+                                ctx.startActivity(Intent(ctx, GroupNameActivity::class.java)
+                                    .putExtra(GroupNameActivity.EXTRA_MODE, GroupNameActivity.MODE_RENAME)
+                                    .putExtra(GroupNameActivity.EXTRA_GROUP, groupId)
+                                    .putExtra(GroupNameActivity.EXTRA_NAME, groupName))
+                            }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(groupName.ifBlank { t("مجموعة بدون اسم", "Unnamed group") },
+                            modifier = Modifier.weight(1f), color = p.text, maxLines = 1)
+                        Icon(Icons.Default.Edit, t("تعديل الاسم", "Edit name"), tint = p.accent)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 Sl(t("المجموعة اليدوية تتقفل بعد", "Manual group closes after"), "manualIdleMin", 0f, 120f) {
                     if (it.toInt() == 0) tr("أبداً", "never") else "${it.toInt()} min"
                 }

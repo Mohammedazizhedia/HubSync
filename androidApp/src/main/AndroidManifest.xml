@@ -129,6 +129,7 @@
         <activity
             android:name=".ui.NotesActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity

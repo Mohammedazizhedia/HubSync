@@ -703,7 +703,7 @@ class ShelfController(
         groupsBtn.textSize = 12.5f
         groupsBtn.gravity = Gravity.CENTER
         groupsBtn.maxLines = 1
-        groupsBtn.maxWidth = px(148)
+        groupsBtn.maxWidth = px(190)
         groupsBtn.ellipsize = TextUtils.TruncateAt.END
         groupsBtn.setPadding(px(9), px(7), px(9), px(7))
         groupsBtn.background = GradientDrawable().apply {
@@ -742,10 +742,10 @@ class ShelfController(
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
+        topBar.addView(groupsBtn)
         topBar.addView(titleBox)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
-        topBar.addView(groupsBtn)
         topBar.addView(menuBtn)
         topBar.addView(closeBtn)
 
@@ -2010,14 +2010,9 @@ class ShelfController(
             outlineProvider = ViewOutlineProvider.BACKGROUND
             isClickable = true
             isFocusable = true
-            contentDescription = tr("ملاحظة سريعة، اضغط للعرض واضغط مطولًا للتعديل", "Quick note, tap to view and long-press to edit")
-            setOnClickListener {
-                if (note != null) openQuickNoteViewer(note.id) else openQuickNoteEditor()
-            }
-            setOnLongClickListener {
-                openQuickNoteEditor(note?.id)
-                true
-            }
+            contentDescription = tr("ملاحظة سريعة، اضغط لعرضها، واضغط مطولًا للتعديل", "Quick note: tap to view, long-press to edit")
+            setOnClickListener { openQuickNoteCard() }
+            setOnLongClickListener { openQuickNoteEditor(); true }
         }
         val textBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -2263,22 +2258,25 @@ class ShelfController(
         }
     }
 
-    private fun openQuickNoteViewer(noteId: String) {
+    private fun openQuickNoteCard() {
+        val id = latestPersonalNote?.id ?: run { openQuickNoteEditor(); return }
         setMode(Mode.BAR)
         val intent = Intent(ctx, NotesActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra(NotesActivity.EXTRA_VIEW_NOTE_ID, noteId)
-        runCatching { ctx.startActivity(intent) }
-            .onFailure { toast(tr("تعذر فتح الملاحظة", "Could not open note")) }
+            .putExtra(NotesActivity.EXTRA_VIEW_NOTE_ID, id)
+        try { ctx.startActivity(intent) }
+        catch (e: Exception) { toast(tr("تعذر فتح الملاحظة", "Could not open note")) }
     }
 
-    private fun openQuickNoteEditor(noteId: String? = null) {
+    private fun openQuickNoteEditor() {
         setMode(Mode.BAR)
-        val intent = Intent(ctx, NotesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (noteId == null) intent.putExtra(NotesActivity.EXTRA_CREATE_NOTE, true)
-        else intent.putExtra(NotesActivity.EXTRA_EDIT_NOTE_ID, noteId)
-        runCatching { ctx.startActivity(intent) }
-            .onFailure { toast(tr("تعذر فتح الملاحظات", "Could not open My Notes")) }
+        val id = latestPersonalNote?.id
+        val intent = Intent(ctx, NotesActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(NotesActivity.EXTRA_EDIT_NOTE_ID, id)
+            .putExtra(NotesActivity.EXTRA_CREATE_NOTE, id == null)
+        try { ctx.startActivity(intent) }
+        catch (e: Exception) { toast(tr("تعذر فتح الملاحظات", "Could not open My Notes")) }
     }
 
     // ---------- القايمة وسجل التشخيص ----------
@@ -3138,7 +3136,7 @@ class ShelfController(
                     actions.addView(pillW(tr("اتصال", "Call"), color, true) {
                         startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
                     })
-                    actions.addView(pillW("WhatsApp", color, false) {
+                    actions.addView(pillW(tr("واتساب", "WhatsApp"), color, false) {
                         startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
                     })
                     actions.addView(pillW(tr("نسخ", "Copy"), color, false) { copyText(det.value) })

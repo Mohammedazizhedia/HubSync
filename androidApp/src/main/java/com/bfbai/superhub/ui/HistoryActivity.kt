@@ -348,7 +348,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = p.text, fontSize = 14.sp),
+                textStyle = TextStyle(color = p.text, fontSize = 14.sp, textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr),
                 cursorBrush = SolidColor(p.accent),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
