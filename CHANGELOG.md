@@ -8,7 +8,6 @@
 - Increased the FIFO clipboard capture queue capacity to handle longer rapid-copy bursts.
 - Preserve captured text in history if the shelf overlay is temporarily unavailable.
 
-
 > **BFB.AI · Built For Benefits, by AI**
 
 ## 1.0.3 (build 330) — 2026-12-03
@@ -18,12 +17,10 @@
 - Fixed QR pairing code layout so long codes wrap below the QR image.
 
 ## 1.0.2 (build 329) — 2026-12-03
-
 - Increment Android version metadata for this update.
 - Includes the Stage 5 corrective source changes documented below.
 
 ## 1.0.1 (build 328) — 2026-12-02
-
 - Preserve queued clipboard snapshots so rapid copy events are not all resolved against the latest clipboard value.
 - Keep QR pairing generation and provide a direct Pair device entry from the shelf menu.
 - Reorganize the shelf overflow menu into History, Pairing, Groups, Content management, Privacy & Security, and Diagnostics.
@@ -31,13 +28,12 @@
 - Add BFB.AI brand signatures to the splash, shelf footer, and documentation.
 - Use descriptive APK filenames containing app name, version, build number, and build type.
 
-
 ## Repository continuity update — 2026-12-15
 - Added verified project state, a closed execution roadmap, architecture decisions, release history, and handover documentation.
-- Recorded Gate 0 as current: obtain a fresh CI build/test result before advancing feature work.
-- No application source, applicationId, signing identity, or version metadata was changed.
+- Recorded the approved existing launcher icon as the default without changing icon resources or removing alternatives.
 
-## Brand decision — 2026-12-15
-- Approved the supplied HubSync logo as the default launcher icon. The existing `ic_hubsync` adaptive icon and enabled `AliasShelf` already match the reference.
-- Retained the other launcher icon alternatives for user selection; no alternate icon was removed.
-- No app version/build increment: this is an approval/status record, not a new APK.
+## CI verification — 2026-12-15
+- Main revision `c6cc2f3ab99d141fcda468b7ad3eba8a79aa6436`: Debug build, persistent-signed Release build, unit tests, and both APK artifact uploads passed in run [49555654902](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49555654902).
+- Draft PR #1 exact head `51a57eb33a82830676b17fd86adfd1cb85809ba8`: Debug, persistent-signed Release, certificate continuity check, unit tests, and artifact uploads passed in run [49551910232](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49551910232).
+- PR #1 contains standalone My Notes implementation and Floating Shelf changes. It remains Draft/unmerged pending real-device acceptance.
+- Documentation-only status update; app version remains 1.0.4 / build 331.
