@@ -14,6 +14,12 @@ Android applicationId: com.bfbai.superhub (compatibility-sensitive; do not chang
 - The CI workflow exists at `.github/workflows/hubsync-ci.yml`; it builds Debug, conditionally builds signed Release, runs `:androidApp:testDebugUnitTest`, and uploads APK artifacts.
 - No successful build, unit-test, or physical-device validation is verified in the current project record. The prior setup notes report Gradle 8.9 download failure due to network resolution.
 
+## Approved launcher icon
+- User-approved default: navy rounded-square HubSync mark with three horizontal light bars and a cyan vertical accent, matching the supplied reference image.
+- The manifest already points the application icon to `@mipmap/ic_hubsync`; `AliasShelf` is enabled and also uses `@mipmap/ic_hubsync`.
+- Existing alternate launcher choices (Hub, Aurora, Clip aliases) are retained. The approved mark is the default; alternatives remain selectable.
+- This approval required no resource or manifest change because the current default resources already depict the approved mark. Build/device appearance remains pending Gate 0 validation.
+
 ## Confirmed limitations / outstanding work
 - Local History JSON and image files are not encrypted at rest.
 - QR code generation exists; camera QR scanning is not implemented.
@@ -25,7 +31,7 @@ Android applicationId: com.bfbai.superhub (compatibility-sensitive; do not chang
 ## Latest documentation batch
 - Added `ROADMAP.md`, `docs/DECISIONS.md`, `docs/HANDOVER.md`, `docs/RELEASE_HISTORY.md`, `VERSION`, and `BUILD_NUMBER`.
 - Updated `CHANGELOG.md` with this continuity batch.
-- Latest documentation commit: `0ceda809d3d446db3da3e35d1e392fa2e1e0fd30`.
+- Latest documentation commit before the icon approval: `0ceda809d3d446db3da3e35d1e392fa2e1e0fd30`.
 - Workflow-run lookup still needs confirmation on the latest revision; no build/test success is claimed.
 
 ## Current execution gate
