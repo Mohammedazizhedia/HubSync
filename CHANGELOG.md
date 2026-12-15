@@ -865,3 +865,10 @@
 - Invalid schema versions, wrong types, unsupported icons/presets/font/behavior options, malformed privacy lists, and unsupported auto-wipe periods are rejected without partial application.
 - Added five Android instrumentation regression tests and CI compilation of the instrumentation test APK.
 - Validation remains pending: no exact-head CI run, instrumentation execution, or APK exists for current head `8636363e2b292a0675be039743070c9cda6d8212`.
+
+
+## 2026-12-15 — CI verification fix
+
+- Fixed run 686's sole failure: APK identity validation was scanning the instrumentation-test output alongside app APKs.
+- Restricted validation to Debug and Release application output directories; retained package/version/label/icon assertions.
+- Commit: `73bbcdfd10f91ee3e59f465b894c86e7addb7cd4`. Exact-head rerun pending.
