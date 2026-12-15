@@ -52,6 +52,6 @@ class HistorySearchPolicyTest {
     @Test
     fun missingOptionalMetadataDoesNotCreateFalseMatch() {
         assertFalse(HistorySearchPolicy.matches("unknown", "payload", "Chrome", null, null))
-        assertFalse(HistorySearchPolicy.matches("010", "invoice 01012345678", "Chrome", null, null))
+        assertFalse(PhoneSearchPolicy.matches("010", "invoice 01012345678"))
     }
 }
