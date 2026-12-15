@@ -290,3 +290,10 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Both fixes are source-committed and read-back verification is pending. No exact-head CI run exists yet; no APK is approved. Physical-device drag acceptance remains open.
 - The visible “All / Links” text reported by the user is not present as a visible combined header in the current source: the selected group/view pair is currently assigned to the Groups button’s `contentDescription`, while the category bar is hidden in the open view. Treat the installed APK/source revision as a possible mismatch until the exact build is tested; do not assume the current source reproduces that exact string.
 - Context7 is unrelated to these runtime UI defects. The grip failure is a local view hierarchy/visibility bug; duplicate labels are a separate display-path inconsistency.
+
+## 2026-12-15 — Feature-branch CI enablement
+
+- Added the active feature branch `fix/privacy-disclosure-sync-v1` to the HubSync CI `push` trigger so exact-branch validation can start automatically.
+- Trigger commit: `d3778b9319667a953aa0dfab7a2ef2f1f9aef139`.
+- Exact-head workflow run #688 (`49660809963`) was observed running against that SHA. Debug build was in progress at handover; no APK artifact is approved until the workflow completes successfully and artifacts are checked.
+- Run #687 passed but targets older source SHA `86e4ed9`; its APKs do not contain the latest shelf drag/group-selector repairs.

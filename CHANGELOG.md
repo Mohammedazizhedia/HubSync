@@ -889,3 +889,9 @@
 - Fixed the open-shelf drag grip’s actual view hierarchy and visibility: it is now attached above the toolbar and visible only while the shelf is open (`f4506f8`).
 - Unified duplicate group-name display in the “Add to group” selector with the navigation/card display, without changing stored group names or IDs (`c05fbc0`).
 - Exact-head CI and physical-device validation remain pending; no APK is approved from these changes yet.
+
+## 2026-12-15 — Feature-branch CI enablement
+
+- Added the active feature branch to the workflow's push trigger so the branch can validate itself without changing `main`.
+- Run #688 started on exact SHA `d3778b9`; result and APK artifact verification pending at this entry.
+- Previous successful run #687 is based on older SHA `86e4ed9` and is not the build for the latest shelf repairs.

@@ -749,3 +749,10 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Physical-device acceptance: drag open shelf from grip; verify it does not steal toolbar actions; inspect “All / Links” and title against exact installed build; check long count (166) on edge and free-position tiles.
 - [ ] Confirm whether the user-tested APK matches the latest source; do not infer source behavior from an older artifact.
 - [ ] Investigate remaining menu/label rendering only against a screenshot or reproducible exact-head build; do not rename or rewrite user groups to mask display defects.
+
+## CI and acceptance — 2026-12-15
+
+- [x] Enable push-triggered CI for `fix/privacy-disclosure-sync-v1` without changing `main`.
+- [ ] Complete exact-head run #688 and verify all build, instrumentation compilation, signing, identity, unit-test, and artifact steps.
+- [ ] Confirm artifact hashes and preserve the installed app/data during device update testing.
+- [ ] Device acceptance remains open for open-shelf dragging, title/header labels, group names, and the closed count.

@@ -283,3 +283,10 @@ PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main,
 - Latest source head at this handover: `c05fbc050551ef6b9a02c1988a4a819b0a0f7be6`. No workflow run is associated with this head; do not distribute older APKs as containing these fixes.
 - The reported “All / Links” visual string is not currently composed as a visible open-header label in source: it is only stored in a button accessibility description; the category bar is hidden in OPEN mode. Verify APK/source identity and obtain exact UI evidence before changing more labels.
 - Context7 is documentation retrieval only and cannot cause or repair Android runtime touch, layout, socket, or label behavior.
+
+## CI handover — 2026-12-15
+
+- The workflow push trigger now includes `fix/privacy-disclosure-sync-v1` in addition to `main` (commit `d3778b9`).
+- Run #688 (`49660809963`) is the exact-head candidate for the shelf fixes. At the time of this handover, the Debug APK build step was still in progress and no artifacts had been published.
+- Run #687 succeeded on older source SHA `86e4ed9`; do not use it to validate the grip and duplicate-group selector fixes.
+- If #688 succeeds, verify the release certificate and application identity, then distribute the Debug artifact for device testing only. Never uninstall or clear data; preserve the package ID and signing continuity.
