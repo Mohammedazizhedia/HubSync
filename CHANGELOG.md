@@ -36,3 +36,8 @@
 - Added verified project state, a closed execution roadmap, architecture decisions, release history, and handover documentation.
 - Recorded Gate 0 as current: obtain a fresh CI build/test result before advancing feature work.
 - No application source, applicationId, signing identity, or version metadata was changed.
+
+## Brand decision — 2026-12-15
+- Approved the supplied HubSync logo as the default launcher icon. The existing `ic_hubsync` adaptive icon and enabled `AliasShelf` already match the reference.
+- Retained the other launcher icon alternatives for user selection; no alternate icon was removed.
+- No app version/build increment: this is an approval/status record, not a new APK.
