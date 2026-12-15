@@ -91,7 +91,9 @@ data class ShelfItem(
     val remoteDeviceId: String? = null,
     val remoteDeviceName: String? = null,
     // Local-only note attached to the containing group; legacy records default to null.
-    val groupNote: String? = null
+    val groupNote: String? = null,
+    // User-defined local-only display label; independent of clipboard payload and group name.
+    val customName: String? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
@@ -128,6 +130,7 @@ object ShelfStyle {
     var metaColor: Int = Color.parseColor("#4DE1E1")
     var menuColor: Int = Color.parseColor("#F20E1F42")
     var boldText: Boolean = true
+    var cardNamingEnabled: Boolean = true
     var fontFamily: String = ""
     var textScale: Float = 1f
 
@@ -2834,6 +2837,16 @@ class ShelfController(
         chip.background = chipBg
         top.addView(chip)
 
+        if (!selectMode && ShelfSettings.flag("cardNamingEnabled")) {
+            val renameBtn = TextView(ctx)
+            renameBtn.text = "✎"
+            renameBtn.textSize = 17f
+            renameBtn.setTextColor(ShelfStyle.subTextColor)
+            configureActionTarget(renameBtn, tr("تسمية الكارت", "Name this card"))
+            renameBtn.setOnClickListener { showCardNameDialog(item) }
+            top.addView(renameBtn)
+        }
+
         if (item.pastedAt > 0L && !selectMode) {
             val pc = TextView(ctx)
             pc.text = if (item.imagePath != null) tr("✓ اتنسخت", "✓ copied") else tr("✓ اتلصق", "✓ pasted")
@@ -2887,6 +2900,42 @@ class ShelfController(
             top.addView(delBtn)
         }
         return top
+    }
+
+    private fun buildCardName(item: ShelfItem): View {
+        val title = TextView(ctx)
+        title.text = item.customName
+        title.setTextColor(ShelfStyle.textColor)
+        title.typeface = ShelfStyle.tf(Typeface.BOLD)
+        title.textSize = sz(13f)
+        title.maxLines = 1
+        title.ellipsize = TextUtils.TruncateAt.END
+        title.setPadding(0, px(4), 0, px(2))
+        title.contentDescription = tr("اسم الكارت: ", "Card name: ") + item.customName
+        return title
+    }
+
+    private fun showCardNameDialog(item: ShelfItem) {
+        val input = EditText(ctx).apply {
+            setSingleLine(true)
+            hint = tr("اكتب اسمًا للكارت", "Enter a card name")
+            setText(item.customName.orEmpty())
+            setSelection(text.length)
+            textSize = 16f
+        }
+        android.app.AlertDialog.Builder(ctx)
+            .setTitle(tr("اسم الكارت", "Card name"))
+            .setView(input)
+            .setNegativeButton(tr("إلغاء", "Cancel"), null)
+            .setNeutralButton(tr("مسح الاسم", "Clear name")) { _, _ ->
+                HistoryRepository.setCustomName(item, null)
+                render()
+            }
+            .setPositiveButton(tr("حفظ", "Save")) { _, _ ->
+                HistoryRepository.setCustomName(item, input.text?.toString())
+                render()
+            }
+            .show()
     }
 
     // السطر الأخير في الكارت: أيقونة التطبيق المصدر + الاسم + الوقت
@@ -3012,6 +3061,7 @@ class ShelfController(
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP))
+        if (!item.customName.isNullOrBlank()) card.addView(buildCardName(item))
 
         val content = TextView(ctx)
         if (det.kind == ItemKind.OTP) {
@@ -3106,6 +3156,7 @@ class ShelfController(
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, tr("صورة", "Image"), color, card, false))
+        if (!item.customName.isNullOrBlank()) card.addView(buildCardName(item))
 
         val iv = ImageView(ctx)
         iv.scaleType = ImageView.ScaleType.CENTER_CROP
