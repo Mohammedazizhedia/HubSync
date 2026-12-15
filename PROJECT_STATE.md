@@ -247,3 +247,13 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Latest branch head: `49755b32e364a38183e5171b7e68928d1e0d4717`. No workflow run/check-runs are associated with this exact head; no APK has been built from it. The available GitHub connection has no workflow-dispatch action.
 - PR #1 remains Draft/unmerged and diverged from main: 826 ahead, 17 behind, `mergeable=false`. No merge/rebase performed.
 - Next gate: run exact-head CI (including compilation/execution of the new instrumentation tests), resolve any build/test failures, then build and verify a fresh Debug APK. Physical-device acceptance remains open.
+
+ 
+## 2026-12-15 — Settings import validation hardening (latest)
+
+- Finalized staged import validation: the full payload is parsed before mutation; registered values must have the expected JSON types; numeric values must be finite; icon/preset identifiers and font/behavior choices must be supported; privacy mode, package arrays (maximum 500 entries), and auto-wipe period are validated.
+- Added five Android instrumentation regression tests, including invalid late privacy values, wrong types, invalid behavior choice, valid import, and unsupported schema version. Tests are committed but not yet executed.
+- CI now includes `assembleDebugAndroidTest` so the instrumentation test APK is compiled during a manual/PR workflow run. This compiles tests but does not execute them on an emulator.
+- Latest branch head: `8636363e2b292a0675be039743070c9cda6d8212`. GitHub returned no workflow run or status checks for this exact head; no APK has been produced from it.
+- PR #1 remains Draft/open, diverged from main (833 ahead, 17 behind), `mergeable=false`. No merge/rebase performed.
+- Next gate: trigger exact-head CI, confirm Debug/Release build and instrumentation-test compilation, run tests on device/emulator, then verify a fresh Debug APK before install testing.
