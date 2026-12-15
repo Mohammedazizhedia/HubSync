@@ -24,6 +24,14 @@ class HistorySearchPolicyTest {
     }
 
     @Test
+    fun phoneSearchMatchesLocalInternationalAndPartialEgyptianForms() {
+        assertTrue(HistorySearchPolicy.matches("010123", "01012345678", "Phone", null, null))
+        assertTrue(HistorySearchPolicy.matches("002010123", "+201012345678", "Phone", null, null))
+        assertTrue(HistorySearchPolicy.matches("123456", "01012345678", "Phone", null, null))
+        assertTrue(HistorySearchPolicy.matches("٠١٠١٢٣", "01012345678", "Phone", null, null))
+    }
+
+    @Test
     fun missingOptionalMetadataDoesNotCreateFalseMatch() {
         assertFalse(HistorySearchPolicy.matches("unknown", "payload", "Chrome", null, null))
     }

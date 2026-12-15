@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -167,6 +168,7 @@ private fun HCard(
     onDelete: () -> Unit
 ) {
     val p = LocalPal.current
+    val context = LocalContext.current
     val deviceHue = item.remoteDeviceId?.let { DeviceAttributionPolicy.hueForDevice(it) }
     val kc = deviceHue?.let { Color.hsl(it.toFloat(), 0.68f, 0.52f) } ?: kindColor(kind, p.sub)
     val shape = RoundedCornerShape(15.dp)
@@ -220,7 +222,22 @@ private fun HCard(
                 item.source + "  •  " + tf.format(Date(item.timestamp)),
                 color = p.sub, fontSize = 11.sp
             )
-            Row(Modifier.padding(top = 4.dp)) {
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (kind == ItemKind.PHONE) {
+                    MiniAction(t("اتصال", "Call"), p.accent) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(value)))) }
+                    }
+                    MiniAction("WhatsApp", p.accent) {
+                        val digits = value.filter { it.isDigit() }
+                        val wa = when {
+                            digits.startsWith("0020") -> digits.drop(2)
+                            digits.startsWith("00") -> digits.drop(2)
+                            digits.startsWith("0") -> "20" + digits.drop(1)
+                            else -> digits
+                        }
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$wa"))) }
+                    }
+                }
                 MiniAction(t("نسخ", "Copy"), p.accent, onCopy)
                 MiniAction(t("مشاركة", "Share"), p.accent, onShare)
                 MiniAction(if (item.isPinned) t("إلغاء التثبيت", "Unpin") else t("تثبيت", "Pin"), Color(0xFFFFB020), onPin)
