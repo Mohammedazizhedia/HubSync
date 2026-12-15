@@ -832,3 +832,10 @@
 
 - Reviewed current Context7 Compose Foundation and AndroidX guidance for IME and bring-into-view behavior; kept existing `imePadding` and vertical scrolling pending device evidence.
 - CI status clarified: latest successful run #679 is for main SHA `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`, not this branch. Current branch head has no workflow run.
+
+ 
+## 2026-12-15 — Settings import integrity
+
+- Settings import now stages and validates the complete JSON payload before applying settings or privacy changes, preventing malformed late fields from leaving partially imported values.
+- Added Android instrumentation regression coverage for malformed payloads, incorrect types, valid imports, and unsupported schema versions.
+- Validation status: source changes read back from GitHub; tests and exact-head APK build are pending.
