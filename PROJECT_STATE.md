@@ -1,3 +1,8 @@
+## Latest CI diagnosis — 2026-12-15
+
+- Run 684 (`49640419903`) failed during `:androidApp:assembleDebug` dependency resolution: Maven Central responded HTTP 429 (Too Many Requests) for many unrelated transitive dependencies. This was infrastructure throttling, not a Kotlin/Compose source error.
+- Commit `beda1a0a3786ab06d194e249776c3a92865cc07b` adds Google's Maven Central mirror before Maven Central in both plugin and project repositories. Exact-head validation remains pending.
+
 ## Latest CI blocker repair — 2026-12-15
 
 - Commit `d8fc7b324da848db4ee09193f2a89d42f727c72b` adds the Compose BOM to `androidTestImplementation`; the test dependency previously had no resolved version.
