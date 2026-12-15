@@ -302,7 +302,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
         topBar = {
             TopAppBar(
                 title = { Text(tr("ملاحظاتي", "My Notes")) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
                 actions = {
                     IconButton(
                         enabled = notes.isNotEmpty(),
