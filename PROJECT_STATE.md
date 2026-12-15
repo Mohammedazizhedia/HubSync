@@ -1,3 +1,10 @@
+## Latest CI result — 2026-12-15
+
+- Run 685 (`49642034871`) on `345574f917957329c6601ddd60f265f97a2b0685`: Debug APK build, instrumentation-test compilation, signed Release APK build, and pinned certificate verification all succeeded.
+- Failure isolated to the workflow's icon assertion: it searched for `application-icon`, which is not an `aapt dump badging` record. APK output did include correct package `com.bfbai.superhub`, label `HubSync`, version `1.0.4+685`, build 685.
+- Fixed assertion to check the actual `application:` record for a non-empty icon field. Commit `e2a7c7d6dec5e3a5e7c0957cf2636eaaa2337126`.
+- Run 685 stopped before unit tests and artifact upload. Exact-head rerun is pending; no APK artifact or green CI is claimed.
+
 ## Latest CI diagnosis — 2026-12-15
 
 - Run 684 (`49640419903`) failed during `:androidApp:assembleDebug` dependency resolution: Maven Central responded HTTP 429 (Too Many Requests) for many unrelated transitive dependencies. This was infrastructure throttling, not a Kotlin/Compose source error.
