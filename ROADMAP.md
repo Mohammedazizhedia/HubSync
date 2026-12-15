@@ -535,3 +535,17 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [ ] Verify note editor/list appearance, RTL/LTR, keyboard resizing, save/reopen, and old-note compatibility on a physical phone/tablet.
 
 **Exit gate:** exact-head CI passes, old plain-text notes survive, formatting survives save/reopen and previews, and device acceptance is recorded. Do not merge PR #1 before the existing physical acceptance gate.
+
+## P0.4 — Close user-reported visual acceptance failures (IN PROGRESS, 2026-12-15)
+
+**Goal:** correct the four defects observed by the user in the installed Release APK.
+
+- [x] Restore first Floating Shelf glyph as the default launcher artwork in the `ic_hubsync` adaptive icon.
+- [x] Isolate pairing QR in a white quiet-zone container and move instructions below the scan area.
+- [x] Remove parent clipping that hid Floating Shelf card shadows; apply visible elevation/Z-depth treatment.
+- [x] Paint PairingActivity root with the shared AppRoot Material background for day/night palette consistency.
+- [ ] Validate all resource XML and build Debug + persistent-signed Release APK.
+- [ ] Run JVM unit tests and QR decoding regression verification.
+- [ ] User confirms launcher icon, QR scan, 3D cards, and day/night Pair screen on device.
+
+**Exit gate:** automated validation passes and user confirms all four issues are resolved on the installed app. Source edits alone do not close the phase; PR remains Draft until acceptance.
