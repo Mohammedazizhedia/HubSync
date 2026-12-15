@@ -1,3 +1,10 @@
+## CI dependency transport recovery — 2026-12-15
+
+- [x] Diagnose run 684: Maven Central HTTP 429 throttling during dependency resolution.
+- [x] Add Google-hosted Maven Central mirror before Maven Central (`beda1a0a3786ab06d194e249776c3a92865cc07b`).
+- [ ] Run CI on the latest exact branch head and confirm dependency resolution succeeds.
+- [ ] Continue to instrumentation-test compilation/execution and APK verification only after the build passes.
+
 ## CI dependency repair — 2026-12-15
 
 - [x] Add Compose BOM to the Android instrumentation-test dependency configuration (`d8fc7b324da848db4ee09193f2a89d42f727c72b`).
