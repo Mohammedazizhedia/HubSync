@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -243,7 +242,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
             topBar = {
                 TopAppBar(
                     title = { Text(if (creating) tr("ملاحظة جديدة", "New note") else tr("تعديل الملاحظة", "Edit note")) },
-                    navigationIcon = { IconButton(onClick = { editing = null; creating = false }) { Icon(Icons.Default.ArrowBack, null) } },
+                    navigationIcon = { IconButton(onClick = { editing = null; creating = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
                     actions = {
                         IconButton(onClick = {
                             val saved = (current ?: PersonalNote()).copy(title = title, body = bodyField.text)
