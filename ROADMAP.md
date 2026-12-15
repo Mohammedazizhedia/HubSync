@@ -1,3 +1,11 @@
+## Validation checkpoint — 2026-12-15
+
+- Run 642 (`cae3e0a`) completed Debug and signed Release APK build steps successfully, then failed one unit test: `HistorySearchPolicyTest.partialPhoneSearchMatchesEgyptianLocalAndInternationalForms` (the abbreviated `00210…` prefix case).
+- Fixed the abbreviated Egyptian prefix in `PhoneSearchPolicy.localEgyptian`; added centralized dial/WhatsApp normalization and regression tests for local, international and abbreviated forms.
+- Run 648 (`ea87ad9`) is still in progress at `Build signed Release APK`; no failure has been reported, but the job is unusually long-running.
+- Run 654 targets the current documentation head `496098c1c7` and is pending behind the earlier run. Exact-head CI is not yet green.
+- Keep PR #1 Draft/unmerged. Physical-device validation remains required for group rename, partial phone lookup/WhatsApp, note autosave/keyboard/formatting/view-edit gestures, and rapid sequential clipboard capture.
+
 ## 2026-12-15 — Group, phone, notes and clipboard UX batch
 
 - Group naming is now launched through Settings; a group-name management list is available there. Group headers prioritize the group name, compress the count metadata, and the group selector has more width.
