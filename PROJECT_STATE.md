@@ -98,3 +98,16 @@ Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be418
 - Debug artifact ID `16827569278`; Release artifact ID `16828841301`. Artifact ZIP digests are recorded in `docs/RELEASE_HISTORY.md`.
 - Current PR head `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf` differs from the tested source only by a documentation-only PROJECT_STATE update. Application source therefore matches the CI-tested commit.
 - CI closure is complete. Physical phone/tablet acceptance remains open; PR #1 stays Draft/unmerged. Do not claim that the app has been installed or launched on the user's device.
+
+## 2026-12-15 — User-reported visual acceptance blockers and source fixes
+
+The user tested the Release APK and reported four blocking defects. These are tracked as acceptance failures until retested:
+
+- **Launcher icon:** the default `ic_hubsync` adaptive icon now uses the first Floating Shelf glyph (`ic_tile_shelf` artwork) as both foreground and monochrome artwork. Existing `AliasShelf` and application icon references remain unchanged.
+- **Pairing QR:** QR now renders inside a white padded square scan target; instructions render below it, with the copyable pairing token kept separate.
+- **Floating Shelf 3D:** fixed child/list clipping that could hide card elevation shadows; centralized card depth to apply elevation, Z translation, and shadow colors.
+- **Pairing theme:** PairingActivity now paints the root using `MaterialTheme.colorScheme.background` supplied by AppRoot, instead of leaving the window theme background visible behind text.
+
+Commits: `f1b79fdf` (QR), `b1c960ae` (3D), `cf19e9a8` (Pairing theme), `002d9113` + `4cd0fcc8` + `b430027d` + `40af5b01` (launcher glyph artwork/adaptive icon).
+
+**Status:** source changes committed to `fix/privacy-disclosure-sync-v1`; CI/build/test/QR decode verification and physical-device acceptance are still pending. Do not reuse the previous APK. PR #1 remains Draft and unmerged. Preserve existing data and never uninstall or clear app data.
