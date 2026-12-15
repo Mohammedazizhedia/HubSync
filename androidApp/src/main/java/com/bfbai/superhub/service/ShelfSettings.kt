@@ -250,6 +250,15 @@ object ShelfSettings {
         }
 
         appIconKey = p.getString("appIcon", "shelf") ?: "shelf"
+        // One-time migration: restore the original shelf-mark launcher icon for existing installs.
+        // Keep later user-selected icon preferences intact after this migration.
+        if (!p.getBoolean("shelfLauncherMarkRestoredV1", false)) {
+            appIconKey = "shelf"
+            p.edit()
+                .putString("appIcon", "shelf")
+                .putBoolean("shelfLauncherMarkRestoredV1", true)
+                .apply()
+        }
         tileIconKey = p.getString("tileIcon", "shelf") ?: "shelf"
         visualPresetKey = p.getString("visualPreset", "classic") ?: "classic"
 
