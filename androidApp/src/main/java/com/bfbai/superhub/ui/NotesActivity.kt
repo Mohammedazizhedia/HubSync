@@ -148,7 +148,7 @@ private fun addNoteBullets(value: TextFieldValue): TextFieldValue {
 
 private fun notePreview(markup: String): AnnotatedString = buildAnnotatedString {
     val pattern = Regex(
-        """(?m)^## ([^\\n]+)|^# ([^\\n]+)|^> ([^\\n]+)|\\*\\*(.+?)\\*\\*|__(.+?)__|_(.+?)_|\\[\\[#([0-9A-Fa-f]{6})\\]\\](.*?)\\[\\[/\\]\\]""",
+        """(?m)^## ([^\n]+)|^# ([^\n]+)|^> ([^\n]+)|\*\*(.+?)\*\*|__(.+?)__|_(.+?)_|\[\[#([0-9A-Fa-f]{6})\]\](.*?)\[\[/\]\]""",
         setOf(RegexOption.DOT_MATCHES_ALL)
     )
     var cursor = 0
