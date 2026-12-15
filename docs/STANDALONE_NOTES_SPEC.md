@@ -55,3 +55,11 @@ Scope: HubSync Android app
 - The receiver stores the payload through `PersonalNotesRepository` as a new local note ID. It never inserts the payload into `HistoryRepository`, the Android clipboard, or group notes.
 - Existing durable outbox, LAN ACK, Relay receipt, and consumed-message deduplication provide transport handling.
 - Automatic background note sync, cloud sync, and cross-device restore remain out of scope.
+
+
+## Amendment — visual editor and lightweight formatting (2026-12-15)
+
+- Editor presents title and body as separate rounded elevated cards, with a compact formatting toolbar in its own card; styling follows the active light/dark app theme.
+- Supported basic formatting: bold, italic, underline, bullet lines, and a small text-color palette. Saved-note cards render these supported inline styles in previews.
+- Formatting uses inline markers inside the existing body string so legacy plain-text notes remain valid and no storage migration is needed. Advanced rich-text layout, images, tables, and background fills remain out of scope.
+- Acceptance additions: save/reopen each format, ensure ordinary text remains unchanged, verify search and external sharing behavior, and test RTL/LTR plus keyboard resizing.
