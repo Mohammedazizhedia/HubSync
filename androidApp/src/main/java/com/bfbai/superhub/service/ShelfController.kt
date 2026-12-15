@@ -658,6 +658,12 @@ class ShelfController(
         val pad = px(10)
         list.orientation = LinearLayout.VERTICAL
         list.setPadding(pad, pad, pad, px(64))
+        // Keep card shadows visible; default ViewGroup clipping cuts off elevation
+        // at each row/list boundary and made the 3D control appear ineffective.
+        list.clipChildren = false
+        list.clipToPadding = false
+        scroll.clipChildren = false
+        scroll.clipToPadding = false
 
         scroll.addView(list)
         scroll.isVerticalScrollBarEnabled = false
@@ -746,7 +752,7 @@ class ShelfController(
             setColor(withAlpha(ShelfStyle.cardFillColor, ShelfStyle.cardFillAlpha))
             setStroke(px(1), withAlpha(ShelfStyle.cardStrokeColor, ShelfStyle.cardStrokeAlpha))
         }
-        closedTile.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        applyCardDepth(closedTile)
         closedTile.clipToOutline = true
         closedTile.outlineProvider = ViewOutlineProvider.BACKGROUND
 
@@ -2348,7 +2354,7 @@ class ShelfController(
             setStroke(px(1), ShelfStyle.panelStroke)
         }
         sv.background = bg
-        sv.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp + 2f).toFloat() else 0f
+        applyCardDepth(sv)
         sv.clipToOutline = true
         sv.outlineProvider = ViewOutlineProvider.BACKGROUND
         sv.layoutParams = FrameLayout.LayoutParams(
@@ -2391,7 +2397,7 @@ class ShelfController(
         bg.setColor(ShelfStyle.menuColor)
         bg.setStroke(px(1), ShelfStyle.panelStroke)
         layer.background = bg
-        layer.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp + 2f).toFloat() else 0f
+        applyCardDepth(layer)
         layer.clipToOutline = true
         layer.outlineProvider = ViewOutlineProvider.BACKGROUND
 
@@ -2644,6 +2650,23 @@ class ShelfController(
 
     // ---------- شكل الكروت ----------
 
+    private fun applyCardDepth(view: View) {
+        if (ShelfStyle.floating3dEnabled) {
+            val depth = ShelfStyle.floatingDepthDp.coerceIn(0f, 20f)
+            view.elevation = px(depth).toFloat()
+            // A small Z translation makes the layer ordering and cast shadow
+            // perceptible on overlay windows, not just ordinary Activity views.
+            view.translationZ = px((depth * 0.35f).coerceAtMost(5f)).toFloat()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                view.outlineSpotShadowColor = Color.BLACK
+                view.outlineAmbientShadowColor = withAlpha(Color.BLACK, 0x66)
+            }
+        } else {
+            view.elevation = 0f
+            view.translationZ = 0f
+        }
+    }
+
     private fun cardBackground(color: Int, isSelected: Boolean): GradientDrawable {
         val fill = if (ShelfStyle.cardTintByKind) {
             withAlpha(color, ShelfStyle.cardFillAlpha)
@@ -2894,7 +2917,7 @@ class ShelfController(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
-        card.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        applyCardDepth(card)
         card.clipToOutline = true
         card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
@@ -2988,7 +3011,7 @@ class ShelfController(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
-        card.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        applyCardDepth(card)
         card.clipToOutline = true
         card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
@@ -3151,7 +3174,7 @@ class ShelfController(
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
-        box.elevation = if (ShelfStyle.floating3dEnabled) px(ShelfStyle.floatingDepthDp).toFloat() else 0f
+        applyCardDepth(box)
         box.clipToOutline = true
         box.outlineProvider = ViewOutlineProvider.BACKGROUND
         box.layoutParams = cardLayoutParams(false)
