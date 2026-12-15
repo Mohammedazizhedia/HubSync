@@ -697,7 +697,13 @@ class ShelfController(
         titleBox.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         titleTv.text = "HubSync"
         titleTv.textSize = 16f
+        titleTv.setSingleLine(true)
+        titleTv.maxLines = 1
+        titleTv.ellipsize = TextUtils.TruncateAt.END
         countTv.textSize = 11f
+        countTv.setSingleLine(true)
+        countTv.maxLines = 1
+        countTv.ellipsize = TextUtils.TruncateAt.END
         titleBox.addView(titleTv)
         titleBox.addView(countTv)
 
@@ -2007,6 +2013,10 @@ class ShelfController(
             // Category filters need a comfortable touch target without changing their actions.
             chip.minWidth = px(56)
             chip.minHeight = px(40)
+            chip.setSingleLine(true)
+            chip.maxLines = 1
+            chip.includeFontPadding = false
+            chip.ellipsize = TextUtils.TruncateAt.END
             chip.gravity = Gravity.CENTER
             chip.contentDescription = tr(
                 "$label، $count عنصر${if (active) "، محدد" else ""}",
@@ -3362,7 +3372,8 @@ class ShelfController(
         } else {
             null
         }
-        val title = explicit ?: auto ?: tr("مجموعة", "Group")
+        val title = groupScopedItemsForNavigation().firstOrNull { it.first == id }?.second
+            ?: explicit ?: auto ?: tr("مجموعة", "Group")
         val groupNote = members.firstNotNullOfOrNull { it.groupNote?.trim()?.takeIf { value -> value.isNotEmpty() } }
 
         val box = LinearLayout(ctx)
