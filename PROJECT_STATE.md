@@ -206,3 +206,15 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - The launcher manifest already referenced the HubSync adaptive icon. This batch also sets the same resource as `roundIcon` and restores the cyan vertical accent in the launcher glyph. Since `minSdk=26`, adaptive icon resources cover the supported Android baseline; no pre-26 raster fallback is required.
 - The CI workflow now derives a unique `versionCode` from each new GitHub Actions run and appends it to the base version name (for example, `1.0.4+663`). Debug and signed Release builds receive the same assigned version. The workflow also checks package ID, label, version, and embedded application-icon metadata inside each APK.
 - Source changes are not yet validated by a new CI run. The previously retrieved APK has not been installed on the user's device; file-manager icon rendering remains device/file-manager dependent.
+
+
+## 2026-12-15 — Settings and Floating Shelf review repair
+
+- Reviewed the current Settings key registry against the visible controls and Shelf consumers. Added visible color pickers for panel border, source metadata, neutral text cards, and image cards; these keys were registered and consumed but had no Settings UI controls.
+- Fixed live closed-tile refresh: changing 3D shelf enablement, depth, corner rounding, fill, or border now rebuilds the closed tile background and reapplies elevation/outline without requiring service restart.
+- Preserved separate 3D controls: global master, closed shelf tile, and group cards; item/image cards continue to follow the global master. Depth and corner increment remain shared controls.
+- Quick Note surface tap now opens the editor directly. Header pencil continues to open the full My Notes list.
+- Source commits: `9ce870f801e6416aa5401cabacab884b6776baa1` and `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`.
+- Source read-back confirmed both edits. No exact-head CI run is currently returned for `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`; build, JVM tests, APK artifacts, and physical-device checks remain unverified.
+- Notes and clipboard History remain stored as app-private JSON via AtomicFile, not encrypted at rest. Encryption migration is still open and must preserve legacy data with verified rollback.
+- PR #1 remains Draft/unmerged and GitHub currently reports it as diverged (805 ahead / 17 behind) with mergeable=false. Do not merge or retarget without a separately reviewed integration plan.
