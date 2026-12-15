@@ -274,3 +274,11 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Latest branch head: `8636363e2b292a0675be039743070c9cda6d8212`. GitHub returned no workflow run or status checks for this exact head; no APK has been produced from it.
 - PR #1 remains Draft/open, diverged from main (833 ahead, 17 behind), `mergeable=false`. No merge/rebase performed.
 - Next gate: trigger exact-head CI, confirm Debug/Release build and instrumentation-test compilation, run tests on device/emulator, then verify a fresh Debug APK before install testing.
+
+
+## 2026-12-15 — CI APK identity-check correction
+
+- Run 686 built Debug and signed Release successfully; release certificate continuity passed. The only failure was the APK identity/icon verification step.
+- Root cause: the verification `find` scanned the entire APK output tree, including the instrumentation-test APK, which is not the installable HubSync application.
+- Workflow corrected to inspect only `androidApp/build/outputs/apk/debug` and `androidApp/build/outputs/apk/release`, while preserving package, version, label, and launcher-icon checks. Instrumentation APKs are excluded.
+- Fix commit: `73bbcdfd10f91ee3e59f465b894c86e7addb7cd4`. Exact-head CI rerun is still required; no APK artifact is approved from failed run 686.
