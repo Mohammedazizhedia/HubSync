@@ -162,7 +162,7 @@ jobs:
             BADGING=$("$AAPT" dump badging "$APK")
             printf '%s\n' "$BADGING" | grep -F "package: name='com.bfbai.superhub' versionCode='$APP_BUILD' versionName='$APP_VERSION'"
             printf '%s\n' "$BADGING" | grep -F "application-label:'HubSync'"
-            printf '%s\n' "$BADGING" | grep -q 'application-icon'
+            printf '%s\n' "$BADGING" | grep -E "^application:.*icon='[^']+'"
           done
 
       - name: Run Unit Tests
