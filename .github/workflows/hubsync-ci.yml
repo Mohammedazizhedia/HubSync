@@ -127,6 +127,9 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew -Psuperhub.versionName="$APP_VERSION" -Psuperhub.versionCode="$APP_BUILD" :androidApp:assembleDebug
 
+      - name: Compile Android instrumentation tests
+        run: ./gradlew :androidApp:assembleDebugAndroidTest
+
       - name: Build signed Release APK
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
         run: ./gradlew -Psuperhub.versionName="$APP_VERSION" -Psuperhub.versionCode="$APP_BUILD" :androidApp:assembleRelease
