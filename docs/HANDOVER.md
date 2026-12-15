@@ -222,3 +222,14 @@ The settings import defect is repaired at source level. `ShelfSettings.importJso
 Important: these tests have not yet been executed, and there is no CI run or APK for the current head. The GitHub connection available here exposes workflow reads and artifact downloads but no workflow-dispatch action. Run the active HubSync Build and Test workflow manually or by a normal PR update, then verify the run's exact `head_sha` before using any artifact.
 
 PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main, `mergeable=false`. Do not merge/rebase without a separate integration plan. Next: exact-head CI, fix failures, fresh Debug APK, then on-device update/import checks. Preserve app data.
+
+ 
+## Latest handover — 2026-12-15
+
+- Branch: `fix/privacy-disclosure-sync-v1`
+- Current head: `8636363e2b292a0675be039743070c9cda6d8212`
+- Settings import now validates the entire JSON payload before mutation. Five Android instrumentation tests cover malformed late fields, invalid types/choices, valid import, and unsupported schema versions.
+- CI workflow includes `:androidApp:assembleDebugAndroidTest` to compile instrumentation tests. It does not execute them; an emulator/device run remains required.
+- No workflow run/check status or APK is associated with this exact head. The connected GitHub integration provides workflow read operations but no dispatch operation. Use the active workflow page to run the branch manually: https://github.com/Mohammedazizhedia/HubSync/actions/workflows/hubsync-ci.yml
+- PR #1 remains Draft/open, diverged 833 ahead / 17 behind main, `mergeable=false`. Do not merge or rebase yet.
+- Next: exact-head CI, fix any compile/test failures, execute instrumentation tests, verify fresh Debug APK identity, then update-install and test on the device without clearing data.
