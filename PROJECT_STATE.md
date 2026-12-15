@@ -173,3 +173,11 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Existing menu drag-reorder editor remains in Settings and now has a visible Restore default menu order action. Default order: Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device. Hidden actions retain their positions.
 - Source commits: 8e2976b2, b8010dcf, f760ad49, f050580b, c3da27b3, ca6a2afc, cd7ab4b8.
 - Regression test added for custom-name snapshot round-trip and legacy-null behavior. Exact-head CI run 49509741301 (run 630) is pending; no build/test success is claimed yet. Physical UI acceptance remains open.
+
+
+## 2026-12-15 — Direct group rename restored
+
+- Shelf group-card **Rename** now opens `GroupNameActivity` directly again. The redirect through Settings was removed.
+- Settings → Groups remains available for managing group names; both entry points share the existing repository rename operation.
+- Source commit: `f8b97f9d4c13d36e3bd549c83b49adf6fd64a56a`.
+- Validation: source-path change confirmed in GitHub; exact-head CI and physical-device acceptance are pending. No APK/device success is claimed.
