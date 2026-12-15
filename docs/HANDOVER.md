@@ -165,3 +165,10 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - The Shelf group-card Rename action now launches `GroupNameActivity` directly, restoring the prior in-shelf editing flow.
 - Settings → Groups remains intact as an alternate management entry point. Both flows use `HistoryRepository.setGroupName`; no data model or storage migration was made.
 - Exact-head CI and physical-device verification remain pending. PR #1 remains Draft/unmerged.
+
+
+## 2026-12-15 — Clipboard test compile repair
+
+- Run 657 (`49548408419`) on `80a32f08` built Debug and signed Release successfully and passed release certificate continuity verification, but failed at `:androidApp:compileDebugUnitTestKotlin` because `assertTrue` was unresolved in `ClipboardCaptureQueuePolicyTest.kt`.
+- Added the missing `org.junit.Assert.assertTrue` import in commit `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. This is test-only; no production code was altered.
+- Await exact-head CI for the import repair. Do not treat the prior APKs as verified for this latest source head; physical-device acceptance remains open. PR #1 stays Draft/unmerged.
