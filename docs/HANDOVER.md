@@ -1,3 +1,9 @@
+## 2026-12-15 — Maven Central rate-limit repair
+
+- Run 684 (`49640419903`) on `dc7dc28446c0922d65553ca643f70f92536b4a35` failed during `:androidApp:assembleDebug`; logs show repeated HTTP 429 responses from `repo.maven.apache.org` for unrelated transitive dependencies. The Compose BOM change was not the cause of this run's failure.
+- Commit `beda1a0a3786ab06d194e249776c3a92865cc07b` adds `https://maven-central.storage-download.googleapis.com/maven2/` before Maven Central in both `pluginManagement` and `dependencyResolutionManagement`, retaining existing repositories as fallback.
+- Next: run the workflow on this branch and verify exact `head_sha`. No successful build/APK is claimed until then.
+
 ## 2026-12-15 — Compose test dependency repair
 
 - Branch: `fix/privacy-disclosure-sync-v1`; fix commit: `d8fc7b324da848db4ee09193f2a89d42f727c72b`.
