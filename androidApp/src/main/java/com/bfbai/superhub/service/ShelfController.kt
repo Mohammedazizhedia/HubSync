@@ -2010,8 +2010,14 @@ class ShelfController(
             outlineProvider = ViewOutlineProvider.BACKGROUND
             isClickable = true
             isFocusable = true
-            contentDescription = tr("ملاحظة سريعة، اضغط لفتح ملاحظاتي", "Quick note, tap to open My Notes")
-            setOnClickListener { openQuickNoteEditor() }
+            contentDescription = tr("ملاحظة سريعة، اضغط للعرض واضغط مطولًا للتعديل", "Quick note, tap to view and long-press to edit")
+            setOnClickListener {
+                if (note != null) openQuickNoteViewer(note.id) else openQuickNoteEditor()
+            }
+            setOnLongClickListener {
+                openQuickNoteEditor(note?.id)
+                true
+            }
         }
         val textBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -2257,16 +2263,22 @@ class ShelfController(
         }
     }
 
-    private fun openQuickNoteEditor() {
+    private fun openQuickNoteViewer(noteId: String) {
         setMode(Mode.BAR)
         val intent = Intent(ctx, NotesActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra(NotesActivity.EXTRA_CREATE_NOTE, true)
-        try {
-            ctx.startActivity(intent)
-        } catch (e: Exception) {
-            toast(tr("تعذر فتح الملاحظات", "Could not open My Notes"))
-        }
+            .putExtra(NotesActivity.EXTRA_VIEW_NOTE_ID, noteId)
+        runCatching { ctx.startActivity(intent) }
+            .onFailure { toast(tr("تعذر فتح الملاحظة", "Could not open note")) }
+    }
+
+    private fun openQuickNoteEditor(noteId: String? = null) {
+        setMode(Mode.BAR)
+        val intent = Intent(ctx, NotesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (noteId == null) intent.putExtra(NotesActivity.EXTRA_CREATE_NOTE, true)
+        else intent.putExtra(NotesActivity.EXTRA_EDIT_NOTE_ID, noteId)
+        runCatching { ctx.startActivity(intent) }
+            .onFailure { toast(tr("تعذر فتح الملاحظات", "Could not open My Notes")) }
     }
 
     // ---------- القايمة وسجل التشخيص ----------
