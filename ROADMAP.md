@@ -649,3 +649,16 @@ This phase was explicitly added by the user and must finish **before final closu
 - The launcher manifest already referenced the HubSync adaptive icon. This batch also sets the same resource as `roundIcon` and restores the cyan vertical accent in the launcher glyph. Since `minSdk=26`, adaptive icon resources cover the supported Android baseline; no pre-26 raster fallback is required.
 - The CI workflow now derives a unique `versionCode` from each new GitHub Actions run and appends it to the base version name (for example, `1.0.4+663`). Debug and signed Release builds receive the same assigned version. The workflow also checks package ID, label, version, and embedded application-icon metadata inside each APK.
 - Source changes are not yet validated by a new CI run. The previously retrieved APK has not been installed on the user's device; file-manager icon rendering remains device/file-manager dependent.
+
+
+## 2026-12-15 — Settings and 3D repair batch
+
+- [x] Add Settings color controls for panel border, source metadata, neutral text cards, and image cards.
+- [x] Refresh the closed shelf tile's background, outline, rounding, and 3D elevation immediately after style changes.
+- [x] Preserve independent global / shelf-tile / group 3D switches; item and image cards remain governed by the global 3D switch.
+- [x] Make quick-note card tap open its editor; keep toolbar pencil as the full My Notes list entry.
+- [ ] Run exact-head CI on `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`: Debug, signed Release, JVM tests, XML/hygiene checks, APK identity and artifact upload.
+- [ ] Verify Settings persistence after process restart and live visual changes on phone/tablet, including independent 3D combinations.
+- [ ] Verify Notes keyboard behavior with cursor near the final line and save controls visible on device; source currently has adjustResize/imePadding/vertical scrolling, but physical behavior is unverified.
+- [ ] Plan safe integration for PR #1: current compare is diverged (805 ahead / 17 behind), mergeable=false. No merge or rebase performed.
+- [ ] Keep at-rest encryption and migration/rollback for History and My Notes open; current JSON files are not encrypted at rest.
