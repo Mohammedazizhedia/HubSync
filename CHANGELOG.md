@@ -1,3 +1,8 @@
+## 2026-12-15 — Fix Compose instrumentation-test BOM resolution
+
+- Added the existing Compose BOM to `androidTestImplementation`, so `androidx.compose.ui:ui-test-junit4` resolves to the same Compose version as the app.
+- Source/configuration fix only. Exact-head CI, instrumentation-test execution, and APK generation remain pending.
+
 ## 2026-12-15 — CI repair for clipboard queue regression test
 
 - Run 657 built Debug and signed Release APKs and verified the pinned release certificate, then failed in unit-test compilation because `ClipboardCaptureQueuePolicyTest.kt` used `assertTrue` without importing it.
