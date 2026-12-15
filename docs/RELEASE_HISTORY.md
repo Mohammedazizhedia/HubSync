@@ -32,3 +32,12 @@
 - Debug artifact ID `16796409185`; SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
 - This is CI evidence, not physical-device acceptance. Version remains 1.0.4 / build 331; no merge or public release is claimed.
 
+
+## 1.0.4 / build 331 — Notes compile fix and complete CI — 2026-12-15
+
+- Source commit tested: `1b86018d5c5c44e790e9b4c1f63fe144b3633549` (removed the invalid Compose `weight` import from NotesActivity).
+- GitHub Actions run `49429865980` (run 577) completed successfully: Android resource XML validation, Debug APK, persistent-signed Release APK, `:androidApp:testDebugUnitTest`, artifact naming, and both uploads passed.
+- Debug artifact: `16827569278`, artifact ZIP SHA-256 `8f951441b6f177b1eba306d1d87f22a4a3874fbe439ffc8aa1848cf1286df26a`.
+- Release artifact: `16828841301`, artifact ZIP SHA-256 `1e4e6570acda53f8bb9f4dbe18827fcba45ec5e45077d1927fae32fe86b84afb`.
+- These SHA-256 values identify the downloaded artifact ZIPs, not the APK files inside them. Artifacts are available from the run page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49429865980
+- PR head subsequently advanced to `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf`; GitHub compare confirms that single commit changes only `PROJECT_STATE.md`. Thus application source is identical to the CI-tested source commit. No version bump, merge, or physical-device acceptance is claimed.
