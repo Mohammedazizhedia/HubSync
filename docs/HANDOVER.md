@@ -190,3 +190,15 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - The launcher manifest already referenced the HubSync adaptive icon. This batch also sets the same resource as `roundIcon` and restores the cyan vertical accent in the launcher glyph. Since `minSdk=26`, adaptive icon resources cover the supported Android baseline; no pre-26 raster fallback is required.
 - The CI workflow now derives a unique `versionCode` from each new GitHub Actions run and appends it to the base version name (for example, `1.0.4+663`). Debug and signed Release builds receive the same assigned version. The workflow also checks package ID, label, version, and embedded application-icon metadata inside each APK.
 - Source changes are not yet validated by a new CI run. The previously retrieved APK has not been installed on the user's device; file-manager icon rendering remains device/file-manager dependent.
+
+
+## 2026-12-15 — Settings and 3D review handoff
+
+- Latest source head: `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`.
+- Commits `9ce870f801e6416aa5401cabacab884b6776baa1` and `47e4bad9ed13affd4a638b85af6c225bb94bb5fb` repair closed-tile live 3D refresh, Quick Note tap-to-edit, and missing color pickers.
+- Read-back from GitHub confirms the edits. Exact-head CI runs query currently returns no run; do not treat any earlier APK as built from this head.
+- Settings model: global 3D master controls item/image cards; shelf tile and groups have separate switches; depth and extra corner radius are shared numeric controls.
+- Notes keyboard source configuration includes `adjustResize`, `imePadding`, and vertical scrolling. Cursor visibility and save-control visibility with the keyboard open still require device testing.
+- Current local persistence review: `hubsync_personal_notes.json` and `hubsync_history.json` use AtomicFile/Gson in app-private storage but are plaintext. Do not claim at-rest encryption; design a non-destructive migration with validation and rollback.
+- PR #1 is still Draft/unmerged; GitHub compare reports 805 commits ahead, 17 behind, `mergeable=false`. No merge/rebase performed.
+- Next gate: obtain exact-head CI (Debug + signed Release + JVM tests + hygiene/XML + artifact identity), then test Settings persistence/3D and Notes keyboard on physical devices. Only then accept an APK for user installation.
