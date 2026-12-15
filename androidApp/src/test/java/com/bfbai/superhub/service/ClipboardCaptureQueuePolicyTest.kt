@@ -6,6 +6,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ClipboardCaptureQueuePolicyTest {
+    @Test
+    fun productionQueueCapacityRemainsBoundedAt256() {
+        assertEquals(256, MAX_PENDING_CAPTURE_REQUESTS)
+    }
+
     private fun key(text: String, timestamp: Long = 1L) = ClipboardPayloadKey(text, null, false, timestamp)
 
     @Test
