@@ -51,3 +51,22 @@
 - Debug artifact ID 16851635239; artifact ZIP digest sha256:bd44ebbf2f6e2e73a6f11899a7a414d036c21406020e576c931e75397c7db41c.
 - Download page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49478566516
 - Digests identify artifact ZIPs, not APK payloads. Version remains 1.0.4 / build 331; no release, merge, or physical-device acceptance is claimed.
+
+
+## 1.0.4 / build 331 — unified Floating Shelf navigation CI — 2026-12-15
+
+- Tested source commit: `345d1b3f1827c6ecfedb0a5185b763c43166036d`.
+- GitHub Actions run: `49485671406`; result: success.
+- Passed: Android resource XML validation, Debug APK build, persistent-signed Release APK build, JVM unit tests, artifact naming, and both artifact uploads.
+- Signing configuration was present (`SIGNING_CONFIGURED=true)); the release certificate inspection step and signed Release build passed.
+- Release artifact ID `16856360485`; Debug artifact ID `16856215863`.
+- Workflow page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49485671406
+- This validates source commit `345d1b3f`. The branch later advanced through documentation commits; a subsequent source change correcting a Kotlin future-error warning is not covered by this run.
+- **Signature boundary:** the workflow's keystore validation and signed Release build are confirmed, but APK-level signer SHA-256 and compatibility with the installed app have not yet been independently verified. No update-install or release approval is claimed.
+
+## Pre-release audit gate — opened 2026-12-15
+
+- Added `docs/PRE_RELEASE_AUDIT.md` and Arabic user guide draft `docs/USER_GUIDE_AR.md`.
+- The mandatory audit includes functional/code optimization, architecture/security review, repository restructuring and duplicate cleanup, user documentation with real screenshots, APK signature verification, and update-install/data-preservation testing.
+- No version bump or release declaration is made. PR #1 remains Draft/unmerged.
+- First source correction after audit opening: `ba637832920d47af4606ffc865e51a17565ee01c` changes the Android Keystore identity holder from data class to regular class to prevent generated `copy()` from exposing the private-key handle. Exact-head CI is pending.
