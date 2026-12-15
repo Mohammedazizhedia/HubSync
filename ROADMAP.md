@@ -682,3 +682,16 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Install/update-test the verified Debug APK on device without uninstalling or clearing data.
 - [ ] Continue physical acceptance of 3D settings, Quick Note, keyboard behavior, and shelf interactions.
 - [ ] Keep PR #1 Draft/unmerged until safe integration and device acceptance; current compare is 826 ahead / 17 behind and mergeable=false.
+
+ 
+## 2026-12-15 — Transactional import hardening
+
+- [x] Validate the complete JSON payload before applying any settings or privacy preferences.
+- [x] Validate JSON types, finite numeric values, supported icons/presets/font/behavior choices, privacy mode, package arrays, and auto-wipe choices.
+- [x] Add five Android instrumentation regression tests for malformed and valid payloads.
+- [x] Add Android instrumentation-test APK compilation to the CI workflow.
+- [ ] Execute instrumentation tests on emulator or physical device; compilation alone is not test execution.
+- [ ] Run exact-head CI for Debug and signed Release, JVM tests, resource/hygiene checks, and APK identity/signature verification.
+- [ ] Install the verified Debug APK as an update without uninstalling or clearing app data.
+- [ ] Complete physical acceptance for 3D settings, Quick Note, IME behavior, and shelf interactions.
+- [ ] Keep PR #1 Draft/unmerged: current compare 833 ahead / 17 behind, mergeable=false; plan safe integration separately.
