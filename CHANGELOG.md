@@ -839,3 +839,11 @@
 - Settings import now stages and validates the complete JSON payload before applying settings or privacy changes, preventing malformed late fields from leaving partially imported values.
 - Added Android instrumentation regression coverage for malformed payloads, incorrect types, valid imports, and unsupported schema versions.
 - Validation status: source changes read back from GitHub; tests and exact-head APK build are pending.
+
+ 
+## 2026-12-15 — Transactional Settings import hardening
+
+- Settings JSON import now validates the full payload before applying any changes, including supported setting types and nested privacy values.
+- Invalid schema versions, wrong types, unsupported icons/presets/font/behavior options, malformed privacy lists, and unsupported auto-wipe periods are rejected without partial application.
+- Added five Android instrumentation regression tests and CI compilation of the instrumentation test APK.
+- Validation remains pending: no exact-head CI run, instrumentation execution, or APK exists for current head `8636363e2b292a0675be039743070c9cda6d8212`.
