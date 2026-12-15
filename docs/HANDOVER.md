@@ -263,3 +263,15 @@ PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main,
 - A fresh exact-head workflow run is required. Failed run 686 produced no approved artifacts; do not install or distribute from it.
 - Workflow page: https://github.com/Mohammedazizhedia/HubSync/actions/workflows/hubsync-ci.yml
 - PR #1 remains Draft/unmerged; do not merge/rebase.
+
+
+
+## Handover — Floating Shelf usability correction, 2026-12-15
+
+- Current branch: fix/privacy-disclosure-sync-v1; latest shelf UI commits: 124d5fd039a37471ab48cfb233ec1cafab75f416 and 25c1a5e9692e49b85c3a79e697535c91a30c9a8f.
+- Header width is rebalanced; the group/filter control is compact; category labels, metadata, group notes, and closed-tile count are single-line/ellipsized.
+- Repeated display names are suffixed for clarity without editing stored group names or group IDs.
+- A visible open-state drag handle now shares the shelf's existing drag listener. Verify it physically because the open scroll/list children previously intercepted most touch gestures before the root listener could receive them.
+- Device logs: capture succeeds (got=true, Saved from App); repeated handle taps start repeated captures. LAN publishes intermittently time out and later receive ACKs. This indicates intermittent peer transport/retry, not a demonstrated Context7 issue or confirmed loss.
+- No exact-head workflow run was returned for the latest commit; no APK is approved from these commits yet. Run the HubSync Build and Test workflow from the Actions page, then install the Debug APK as an update without clearing data.
+- PR #1 remains Draft/unmerged; do not merge/rebase before CI and physical-device acceptance.
