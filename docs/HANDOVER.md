@@ -275,3 +275,11 @@ PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main,
 - Device logs: capture succeeds (got=true, Saved from App); repeated handle taps start repeated captures. LAN publishes intermittently time out and later receive ACKs. This indicates intermittent peer transport/retry, not a demonstrated Context7 issue or confirmed loss.
 - No exact-head workflow run was returned for the latest commit; no APK is approved from these commits yet. Run the HubSync Build and Test workflow from the Actions page, then install the Debug APK as an update without clearing data.
 - PR #1 remains Draft/unmerged; do not merge/rebase before CI and physical-device acceptance.
+
+## Latest root-cause repair — 2026-12-15
+
+- The previous open-state grip change was incomplete: the `View` was never attached to `root`, and `applyVisual()` reset it to `GONE` on every mode refresh. Corrected both defects in `f4506f8bb1186c7ae8b0a104cc349c16a6aae7d9` by adding the grip as a root child and deriving visibility from `mode == OPEN`. This is source-level only; test on device.
+- The “Add to group” selector used a separate raw-name mapping, so repeated names remained indistinguishable there even though cards/navigation had suffixes. It now uses the same display-only name map in `c05fbc050551ef6b9a02c1988a4a819b0a0f7be6`.
+- Latest source head at this handover: `c05fbc050551ef6b9a02c1988a4a819b0a0f7be6`. No workflow run is associated with this head; do not distribute older APKs as containing these fixes.
+- The reported “All / Links” visual string is not currently composed as a visible open-header label in source: it is only stored in a button accessibility description; the category bar is hidden in OPEN mode. Verify APK/source identity and obtain exact UI evidence before changing more labels.
+- Context7 is documentation retrieval only and cannot cause or repair Android runtime touch, layout, socket, or label behavior.
