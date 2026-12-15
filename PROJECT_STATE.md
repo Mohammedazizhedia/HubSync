@@ -237,3 +237,13 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - New review finding: `ShelfSettings.importJson()` mutates registered settings while parsing each field, before validating the entire payload. A malformed later field can return failure after earlier values have already changed in memory. Add transactional validation/apply and regression tests before declaring import robust.
 - The CI workflow is active and runs on pull-request updates to `main`; the connected GitHub tools do not expose workflow-dispatch. The GitHub API checkpoint commit did not create a workflow run (no check-runs exist for its SHA), so exact-head CI remains blocked until a normal user-originated push or manual workflow dispatch. Verify the resulting run's exact `head_sha` before using its APK.
 - Still open: physical-device checks (settings persistence, independent 3D combinations, Quick Note, keyboard/IME), transactional import repair, at-rest encryption migration for Notes/History, and safe PR integration. No user data has been cleared.
+
+ 
+## 2026-12-15 — Transactional Settings import repair
+
+- Fixed `ShelfSettings.importJson()`: it now validates the schema, every supplied registered setting, icon/preset identifiers, and nested privacy fields before mutating live settings. Malformed or unsupported payloads return `false` without partially applying earlier values.
+- Added four Android instrumentation regression tests: malformed late privacy mode, wrong setting type, valid import, and unsupported schema version. Test source is committed; instrumentation execution and APK build are still pending.
+- Source commits: `1a57888b5635abed91442a66a9e94857fa750ca1`, `b5285c23060fbeb53fdcb7c45242927acfb7a2ab`, `49755b32e364a38183e5171b7e68928d1e0d4717`.
+- Latest branch head: `49755b32e364a38183e5171b7e68928d1e0d4717`. No workflow run/check-runs are associated with this exact head; no APK has been built from it. The available GitHub connection has no workflow-dispatch action.
+- PR #1 remains Draft/unmerged and diverged from main: 826 ahead, 17 behind, `mergeable=false`. No merge/rebase performed.
+- Next gate: run exact-head CI (including compilation/execution of the new instrumentation tests), resolve any build/test failures, then build and verify a fresh Debug APK. Physical-device acceptance remains open.
