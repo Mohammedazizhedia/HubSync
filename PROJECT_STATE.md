@@ -118,3 +118,14 @@ Commits: `f1b79fdf` (QR), `b1c960ae` (3D), `cf19e9a8` (Pairing theme), `002d9113
 - Fixed by adding the missing import (commit `5c990a3d`).
 - Further strengthened 3D rendering: the overlay root no longer clips descendants to its rounded outline, and the quick-note card now uses the same elevation/Z-depth helper (commit `33c6aada`).
 - Run 590 was triggered at commit `5c990a3d`; it does not include the later root-clipping correction. A new CI run against the latest source is still required before producing an APK.
+
+
+## 2026-12-15 — Approved unified Floating Shelf workspace
+
+User approved a single-toolbar layout that merges the existing Groups list and Shelf content list into one unified expandable/collapsible content area. The only persistent toolbar contains My Notes, Settings, a Groups dropdown, overflow, and Close. Existing group names are selected from that dropdown (including All and searchable navigation); no second horizontal group-name bar is to be added. Existing group/item data, membership, order, identity, and sync semantics must remain unchanged.
+
+Display filters such as All, Text, Images, and Links (only where supported) must stay compact and must not create a second permanent toolbar row. The overflow menu must be reorganized into concise functional sections rather than becoming a long flat list. New toolbar actions, filters, search, and supported 3D surfaces must have independent Settings visibility controls with safe recovery paths. 3D controls include a global master and per-surface switches, depth, corner rounding, and reset. Preview/apply/cancel is preferred for appearance changes.
+
+Pairing requirements remain explicit: no text or overlay may cover the QR scan area; explanatory text stays outside/below the code. PairingActivity must follow the app's effective Light/Dark/System setting, including explicit app overrides. The Floating Shelf and group/item cards need visibly testable 3D depth that can be disabled or adjusted independently.
+
+**Status:** approved scope only; unified-toolbar implementation has not started. Existing QR/theme/3D/launcher repair source passed CI run 593 at 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f; physical confirmation and QR decoding remain open. PR #1 remains Draft/unmerged.
