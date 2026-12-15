@@ -1,3 +1,9 @@
+## 2026-12-15 — Compose test dependency repair
+
+- Branch: `fix/privacy-disclosure-sync-v1`; fix commit: `d8fc7b324da848db4ee09193f2a89d42f727c72b`.
+- `androidx.compose.ui:ui-test-junit4` was declared without a version because the Compose BOM was only attached to `implementation`. The BOM is now also attached to `androidTestImplementation`.
+- Next: run HubSync Build and Test on this exact branch head. Confirm the run `head_sha` before accepting results or artifacts. `assembleDebugAndroidTest` compiles tests; it does not execute them. No APK or test pass is claimed yet.
+
 ## Validation checkpoint — 2026-12-15
 
 - Run 642 (`cae3e0a`) completed Debug and signed Release APK build steps successfully, then failed one unit test: `HistorySearchPolicyTest.partialPhoneSearchMatchesEgyptianLocalAndInternationalForms` (the abbreviated `00210…` prefix case).
