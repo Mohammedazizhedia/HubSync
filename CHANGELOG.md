@@ -1,3 +1,9 @@
+## 2026-12-15 — CI Maven Central throttling mitigation
+
+- Run 684 (`49640419903`) reached Debug dependency resolution but failed because Maven Central returned HTTP 429 for numerous unrelated transitive artifacts. This is repository throttling, not 19 independent missing dependencies or an Android source compile failure.
+- Added Google's Maven Central mirror ahead of Maven Central in plugin and project dependency repositories (`beda1a0a3786ab06d194e249776c3a92865cc07b`). The original repositories remain as fallbacks.
+- A fresh exact-head CI run is required; no APK or successful build is claimed.
+
 ## 2026-12-15 — Fix Compose instrumentation-test BOM resolution
 
 - Added the existing Compose BOM to `androidTestImplementation`, so `androidx.compose.ui:ui-test-junit4` resolves to the same Compose version as the app.
