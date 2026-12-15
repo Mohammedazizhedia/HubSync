@@ -170,3 +170,14 @@ Every new or changed visual control must be configurable in Settings, including:
 - User approval of this scope is confirmed on 2026-12-15.
 - The current source repair batch passed CI run 593 at commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f; this validates the current repair source only, not this newly approved unified-toolbar implementation.
 - QR decoding and physical-device confirmation of the four visual blockers remain open. Unified-toolbar implementation has not yet been started or verified.
+
+## Per-card custom names — approved 2026-12-15
+
+- Every individual shelf item/card (including image cards) can have its own user-defined display name, independent of its content, source app, and containing group.
+- Provide a clear per-card rename action in the card controls. Editing or clearing the custom name must not alter clipboard content, timestamps, group membership, pin state, paste state, or sync payloads.
+- The custom name is optional. When absent, preserve the current card presentation unchanged.
+- Add a dedicated Settings control: **Show/allow card naming**. When disabled, hide the rename action and name-entry UI; preserve all names already saved so enabling it restores them.
+- Keep naming preference separate from card visibility and group naming. Do not rename groups when renaming an individual card.
+- Persistence must use a stable, collision-resistant item identity and remain local-only unless a separate sync requirement is explicitly approved. Never derive a display name from clipboard secrets automatically.
+- Acceptance: name two different cards independently; edit and clear a name; restart the app and confirm persistence; disable/enable naming and confirm saved names remain; verify image cards; confirm clipboard content and existing sync/history behavior are unchanged.
+- Implementation and automated validation are pending; this section records approved scope, not a completed feature.
