@@ -628,3 +628,12 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Source added for persisted 3D shelf settings (toggle, depth, corner rounding) and elevation on floating tile, quick note, item/image cards, and group cards.
 - Settings UI controls are present under Shelf.
 - Status: **implemented in source, not yet build-validated**. No claim of successful compile, tests, APK, or device rendering. Exact-head CI and physical acceptance are required.
+
+
+## Standalone Notes — elevated editor cards and lightweight formatting — 2026-12-15
+
+- Commit: `f997ef7b5b9155baf2286fae609b8ef1cced77d7`.
+- Editor layout separates title, quick-format controls, and body into rounded elevated cards with subtle themed outlines/elevation.
+- Added selection actions for bold, italic, underline, bullet lines, and four text colors. Inline markers remain in the existing body string; legacy plain-text notes require no migration. Saved-note previews render supported styles.
+- Exact-head compile/test has NOT been run for this commit. CI run 557 passed on prior source `f48e323` only; no APK from that run includes this increment. Physical device validation is also pending.
+- Remaining review: multiline/empty selection behavior, formatting search/share representation, accessibility/RTL, and persistence after reopen.
