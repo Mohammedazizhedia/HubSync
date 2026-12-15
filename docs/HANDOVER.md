@@ -2,39 +2,35 @@
 
 Last verified: 2026-12-15
 Repository: `Mohammedazizhedia/HubSync`
-Branch: `main`
+Default branch: `main`
 App: HubSync 1.0.4 (331)
 Application ID: `com.bfbai.superhub`
 
 ## Start here
-1. Read `PROJECT_STATE.md`.
-2. Follow `ROADMAP.md` in order. Current gate is Gate 0 (reproducible build).
-3. Read `docs/DECISIONS.md` before changing persistence, identity, signing, or pairing.
-4. Inspect the latest GitHub Actions run before editing source.
+1. Read `PROJECT_STATE.md` and `ROADMAP.md`.
+2. Gate 0 is closed: main and Draft PR #1 exact-head CI runs passed.
+3. Current work is Gate 0A: physical-device acceptance of My Notes and Floating Shelf changes in PR #1.
+4. Keep PR #1 Draft/unmerged until device acceptance and diff review are complete.
 
 ## Approved brand baseline
-- Default launcher icon approved by user: the supplied navy HubSync mark with three horizontal light bars and cyan vertical accent.
-- Current manifest/default launcher alias already reference `@mipmap/ic_hubsync`, which matches the approved mark.
-- Keep the alternate Hub, Aurora, and Clip launcher choices available.
+- User-approved default launcher icon: the supplied navy HubSync mark with three horizontal light bars and cyan vertical accent.
+- Existing `@mipmap/ic_hubsync` and enabled `AliasShelf` already match. This was approval of an existing asset, not a new icon implementation.
+- Keep alternate Hub, Aurora, and Clip launcher choices available.
 
-## Last verified source state
-- Source import commit: `7a71a8e4ccb477457ba724b4c1782f2f4ea1953d`.
-- Project-state documentation commit: `1b757ccaaf059df2d2cf23a23609bafc8bd15e51`.
-- Current version metadata: `superhub.versionName=1.0.4`, `superhub.versionCode=331`.
-- Modules: `:androidApp` and `:shared`.
-- Gradle wrapper targets Gradle 8.9; Android Gradle Plugin 8.5.2; Kotlin 2.0.20; JDK 17.
-- CI workflow file exists at `.github/workflows/hubsync-ci.yml`.
-- A workflow-run lookup for the source import commit and the project-state commit returned no runs. Build/test status remains unverified.
+## Verified CI evidence
+- Main: [run 49555654902](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49555654902) passed Debug, persistent-signed Release, unit tests, and both artifact uploads.
+- PR #1 branch `fix/privacy-disclosure-sync-v1`, exact head `51a57eb33a82830676b17fd86adfd1cb85809ba8`: [run 49551910232](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49551910232) passed Debug, persistent-signed Release, release certificate continuity, unit tests, and artifact uploads.
+- Main and PR artifact links are available from their respective Actions run pages. Debug is test-only; Release update install must be validated without uninstalling or clearing data.
 
-## Immediate next action
-Open GitHub → Actions → **HubSync Build and Test** → Run workflow on `main`. Then inspect the build and unit-test jobs. If it fails, capture the failing step/log and fix only that demonstrated cause.
+## My Notes implementation
+- Branch files: `ui/NotesActivity.kt`, `utils/PersonalNotesRepository.kt`, `sync/PersonalNoteTransferProtocol.kt`.
+- Editor includes title/body elevated cards, formatting toolbar, 550ms autosave plus save-on-exit, keyboard-aware scrolling, content-driven RTL/LTR, saved-note preview, search, delete/undo, external Sharesheet, and explicit paired-device note share.
+- Notes use a dedicated AtomicFile JSON repository and separate typed note transfer; they are not stored in clipboard History or group notes.
+- Device acceptance remains pending: create/type/leave/reopen, formatting round-trip, Arabic/English direction, keyboard behavior, shelf tap/long-press and notes-list entry, delete/undo/search/share.
 
-## Signing and data safety
-- Do not generate a new keystore.
-- Do not change `applicationId`.
-- Do not expose or copy secret values.
-- Debug artifacts are not suitable for update installation.
-- Do not uninstall the existing app or clear its data during validation.
-
-## Known unfinished work
-Local History/images encryption at rest; camera QR scanning; optional biometric/PIN app lock; custom font import; real-device clipboard/privacy testing; signed Release update validation.
+## Safety and data integrity
+- Preserve `applicationId`, signing identity, History JSON/image paths, preferences, and pairing compatibility.
+- Never generate a replacement keystore or expose secret values.
+- Never uninstall the existing app or clear app data during validation.
+- Local clipboard History JSON and images are not encrypted at rest.
+- Camera QR scanning, optional biometric/PIN lock, and custom font import remain outstanding.
