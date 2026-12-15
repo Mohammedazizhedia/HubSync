@@ -110,3 +110,19 @@ Not yet validated: CI, APK build, unit tests, QR decoding, or physical-device ap
 Run 587 failed compiling `SyncUi.kt:559`: missing import for `Modifier.fillMaxSize()` in the QR white scan-area container. Added `androidx.compose.foundation.layout.fillMaxSize` (commit `5c990a3d`).
 
 Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the overlay host (which could clip child shadows), sets root child clipping off, and applies the shared depth helper to the quick-note card. Run 590 was triggered before this last source change, so a fresh run on latest branch head is required. No APK from this repair batch is approved for installation yet.
+
+
+## 2026-12-15 — Current checkpoint and approved next scope
+
+### Verified repair CI
+- Run 49478566516 (run 593) passed all workflow steps at source commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f: XML validation, Debug, persistent-signed Release, JVM unit tests, artifact naming, and uploads.
+- Release artifact 16851825345; Debug artifact 16851635239. Download page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49478566516
+- This is automated CI evidence only. QR decode and physical-device confirmation of launcher icon, QR scan, 3D card visibility, and Pairing day/night theme remain pending.
+
+### User-approved unified Floating Shelf scope — 2026-12-15
+- One toolbar only: My Notes, Settings, searchable Groups dropdown, overflow, Close. Existing group names live in the dropdown; no second horizontal group-name strip.
+- Merge the existing Groups list and Shelf content list into one expandable/collapsible content area. Preserve data, membership, ordering, item identity, and sync behavior.
+- Keep supported All/Text/Images/Links filters compact without adding a permanent second row. Reorganize overflow into concise functional sections rather than a long flat list.
+- Add independent Settings controls for toolbar actions, filters/search, and 3D surfaces; provide global/per-surface 3D enablement, depth, corner radius, reset, and preview/apply/cancel where practical.
+- Pairing QR must remain unobstructed with instructions below/outside. Pairing screen follows the effective app Light/Dark/System preference.
+- This unified layout is approved but not yet implemented. Start from the latest verified checkpoint; do not redo the completed repair batch. Keep PR #1 Draft/unmerged until device acceptance. Never uninstall or clear data.
