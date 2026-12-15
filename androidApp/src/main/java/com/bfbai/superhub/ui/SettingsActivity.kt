@@ -1078,6 +1078,11 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                         t("يمكنك إخفاؤها بالكامل؛ زر الإعدادات يظل ظاهرًا لاستعادتها.", "Hide the whole menu; Settings remains available to restore it."),
                         ShelfSettings.menuVisible()
                     ) { ShelfSettings.setMenuVisible(it) }
+                    Sw(
+                        t("إظهار إمكانية تسمية الكروت", "Allow naming individual cards"),
+                        "cardNamingEnabled",
+                        t("يظهر زر تسمية داخل كل كارت. إيقافه يخفي الزر دون حذف الأسماء المحفوظة.", "Shows a rename action on each card. Turning it off hides the action without deleting saved names.")
+                    )
                     SwitchLine(
                         t("إظهار البحث داخل القائمة", "Show menu search"),
                         null,
@@ -1091,6 +1096,9 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                     Sl(t("عرض القائمة", "Menu width"), "menuWidthDp", 180f, 260f) { "${it.toInt()} dp" }
                     Label(t("ترتيب عناصر القائمة — اسحب المقبض", "Menu order — drag the handle"))
                     MenuActionOrderEditor()
+                    TextButton(onClick = { ShelfSettings.resetMenuDefaults() }) {
+                        Text(t("استعادة الترتيب الافتراضي للقائمة", "Restore default menu order"), color = p.accent)
+                    }
                     Label(t("إظهار أو إخفاء عناصر القائمة", "Show or hide menu actions"))
                     for (id in ShelfSettings.menuOrder()) {
                         val label = when (id) {
