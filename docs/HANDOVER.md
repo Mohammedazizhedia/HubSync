@@ -210,3 +210,15 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - Context7 was consulted for current Compose Foundation/AndroidX bring-into-view APIs. Notes editor already has `imePadding` and vertical scrolling; do not add requester/focus hooks without reproducing a visibility issue on device.
 - Latest main CI success is run #679 at `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`; it is not evidence for this feature branch. No CI run exists for latest reviewed source head. Workflow is active, but the available GitHub connection has no workflow-dispatch/write action.
 - PR #1 compare is now diverged, 17 commits behind main, mergeable=false (ahead count changes as branch commits are appended). Do not merge or rebase as part of this review.
+
+ 
+## Handover checkpoint — 2026-12-15 settings import repair
+
+Current branch: `fix/privacy-disclosure-sync-v1`
+Current head: `49755b32e364a38183e5171b7e68928d1e0d4717`
+
+The settings import defect is repaired at source level. `ShelfSettings.importJson()` now validates the full payload before applying any registered setting or privacy policy. Four Android instrumentation tests cover valid import and non-mutation on malformed/unsupported input.
+
+Important: these tests have not yet been executed, and there is no CI run or APK for the current head. The GitHub connection available here exposes workflow reads and artifact downloads but no workflow-dispatch action. Run the active HubSync Build and Test workflow manually or by a normal PR update, then verify the run's exact `head_sha` before using any artifact.
+
+PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main, `mergeable=false`. Do not merge/rebase without a separate integration plan. Next: exact-head CI, fix failures, fresh Debug APK, then on-device update/import checks. Preserve app data.
