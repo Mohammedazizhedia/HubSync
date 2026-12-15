@@ -1,3 +1,10 @@
+## CI dependency repair — 2026-12-15
+
+- [x] Add Compose BOM to the Android instrumentation-test dependency configuration (`d8fc7b324da848db4ee09193f2a89d42f727c72b`).
+- [ ] Run CI on this exact branch head; resolve any subsequent failures.
+- [ ] Execute instrumentation tests on an emulator/device; compilation alone is not execution.
+- [ ] Build and verify a fresh Debug APK from the validated head.
+
 ## Validation checkpoint — 2026-12-15
 
 - Run 642 (`cae3e0a`) completed Debug and signed Release APK build steps successfully, then failed one unit test: `HistorySearchPolicyTest.partialPhoneSearchMatchesEgyptianLocalAndInternationalForms` (the abbreviated `00210…` prefix case).
