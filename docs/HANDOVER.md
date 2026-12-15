@@ -172,3 +172,12 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - Run 657 (`49548408419`) on `80a32f08` built Debug and signed Release successfully and passed release certificate continuity verification, but failed at `:androidApp:compileDebugUnitTestKotlin` because `assertTrue` was unresolved in `ClipboardCaptureQueuePolicyTest.kt`.
 - Added the missing `org.junit.Assert.assertTrue` import in commit `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. This is test-only; no production code was altered.
 - Await exact-head CI for the import repair. Do not treat the prior APKs as verified for this latest source head; physical-device acceptance remains open. PR #1 stays Draft/unmerged.
+
+
+## 2026-12-15 — Original Shelf launcher mark
+
+- Source commits: `5abc1b74160383048dc7d8ed650c45f6936d1a89` (one-time saved-preference migration) and `c94ca5cf63d05f9a7e0d9c8538c33cc4486fb109` (apply saved alias state at app startup).
+- Existing installations migrate their app icon preference to `shelf` once. The existing `ic_shelf_launcher_fg.xml` is reused; no artwork dependency added.
+- Startup applies the saved choice to launcher aliases. Future manual choices remain supported after the one-time migration.
+- No uninstall, app-data clear, or history/storage migration is involved.
+- CI and physical-device launcher rendering remain pending; do not claim the icon is verified on-device until the user confirms the update-install and launcher refresh.

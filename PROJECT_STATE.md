@@ -188,3 +188,12 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Exact-head run 657 at `80a32f08` successfully built Debug and signed Release APKs and verified release certificate continuity; JVM unit tests failed to compile due to a missing `assertTrue` import in `ClipboardCaptureQueuePolicyTest.kt`.
 - Fixed only the test import in `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. No production source changed in this repair.
 - Next gate: rerun exact-head CI, then review any actual test failures. Shelf group rename remains direct from the Shelf; Settings management remains available. Device acceptance is still pending.
+
+
+## 2026-12-15 — Original Shelf launcher icon restored
+
+- Added one-time migration key `shelfLauncherMarkRestoredV1`; existing installs migrate their saved app icon preference to `shelf` once.
+- `SettingsActivity.onCreate` now applies the saved icon preference to launcher aliases after settings initialization, so the Shelf mark is actually activated after the update while later user icon selections remain intact.
+- Reuses existing adaptive asset `ic_shelf_launcher_fg.xml`; no new icon artwork or external dependency was introduced.
+- Commits: `5abc1b74160383048dc7d8ed650c45f6936d1a89`, `c94ca5cf63d05f9a7e0d9c8538c33cc4486fb109`.
+- CI and device launcher verification remain pending. No app data is cleared.

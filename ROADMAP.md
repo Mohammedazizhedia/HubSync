@@ -631,3 +631,12 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Exact-head CI for run 630: Debug, signed Release, JVM tests, XML validation and artifacts.
 - [ ] Physical acceptance: name/edit/clear two separate cards, restart persistence, toggle off/on retention, image card naming, and verify menu drag/reset on device.
 - [ ] Keep PR #1 Draft/unmerged until device acceptance and outstanding release gates close.
+
+
+## 2026-12-15 — Launcher identity correction
+
+- [x] Reuse the original Shelf mark adaptive-icon artwork already in the repository.
+- [x] Migrate existing installations to the Shelf app-icon choice once, without resetting unrelated preferences or user data.
+- [x] Reconcile Android launcher alias state from the persisted icon choice at app startup; preserve later manual icon switching.
+- [ ] Exact-head CI: Debug, signed Release, JVM tests, XML validation and artifact checks.
+- [ ] Device acceptance: update-install without uninstall/clear-data; verify launcher icon changes to stacked shelves after refresh/restart and verify app opens normally. If the launcher caches the old image, test its normal refresh/restart behavior.

@@ -798,3 +798,11 @@
 - Added a Settings switch to show/hide the card-naming action without deleting existing names.
 - Added a visible reset for the existing drag-reorderable overflow menu. Default sequence remains Groups & multiselect, Cleanup & undo, History & shelf, Private mode, Pair device.
 - Added regression coverage for card-name persistence and legacy records. Exact-head CI run 630 is pending.
+
+
+## 2026-12-15 — Restore original Shelf launcher mark
+
+- Restored the original stacked-shelves mark as the app's launcher icon for existing installations, using the existing `ic_shelf_launcher_fg` adaptive-icon asset.
+- Added a one-time preference migration that changes the saved launcher choice to Shelf without clearing or rewriting history, images, notes, groups, pairing, or other app data.
+- On app startup, launcher alias state is reconciled with the saved icon preference. Later manual icon choices remain supported.
+- Source commits: `5abc1b74160383048dc7d8ed650c45f6936d1a89` and `c94ca5cf63d05f9a7e0d9c8538c33cc4486fb109`. CI and physical launcher rendering are pending; launcher cache refresh may depend on the device launcher.
