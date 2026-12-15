@@ -576,3 +576,23 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - CI run 49478566516 (run 593) passed XML validation, Debug build, persistent-signed Release build, JVM unit tests, artifact naming, and both uploads at source commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
 - Release artifact ID 16851825345; Debug artifact ID 16851635239.
 - This closes the automated build/test gate for the QR/theme/3D/launcher repair source. QR decode and physical-device acceptance remain open.
+
+
+## P6 — Mandatory pre-closure audit, optimization, repository cleanup, and user documentation (OPEN — 2026-12-15)
+
+This phase was explicitly added by the user and must finish **before final closure/release**. Detailed checklists and exit evidence live in [docs/PRE_RELEASE_AUDIT.md](docs/PRE_RELEASE_AUDIT.md).
+
+- [ ] Audit every user-facing workflow end-to-end and optimize only measured/reproduced functional or performance defects.
+- [ ] Review code architecture, concurrency, lifecycle, storage, error handling, security boundaries, dependency health, warnings, and regression coverage.
+- [ ] Reorganize repository structure into clear canonical locations; remove only verified duplicate/obsolete copies after checking hashes, references, history, and build dependencies.
+- [ ] Repair all internal links and references after moves; add repository hygiene checks for secrets, generated files, accidental APKs, and duplicate artifacts.
+- [ ] Finish the professional Arabic user guide with tested instructions, real screenshots, troubleshooting, privacy limitations, and safe update steps.
+- [ ] Download the current Release APK and independently verify APK signature and SHA-256; compare certificate fingerprint with the installed production app before update installation.
+- [ ] Verify update installation over existing data on phone/tablet; never uninstall or clear data.
+- [ ] Close all previous P0–P5 acceptance gates, including two-device LAN/Relay evidence, data encryption/migration, and physical UX acceptance.
+
+**Entry evidence:** CI run `49485671406` succeeded on source commit `345d1b3f1827c6ecfedb0a5185b763c43166036d`: Android resource XML validation, Debug build, persistent-signed Release build, JVM Unit Tests, artifact naming, and Debug/Release uploads all passed. The signing secrets were configured (`SIGNING_CONFIGURED=true`), and the certificate inspection, signed Release build, and Release upload steps succeeded. Branch head `7729dcf8a627731627baad028d78aa9601a77c34` is a documentation-only child of that tested source checkpoint.
+
+**Important signing boundary:** CI proves a Release artifact was built using the configured persistent keystore. It does not yet prove the downloaded APK's signer fingerprint matches the app currently installed on the user's device. That comparison and update-install test remain mandatory.
+
+**Exit gate:** audit findings resolved or explicitly accepted; no critical/high issue remains; repository has one canonical maintained copy per asset/document; Arabic guide matches the accepted app; exact-head CI and APK signature verification pass; existing-install update and device/two-device acceptance are recorded; only then may PR #1 be approved/merged and a release declared.
