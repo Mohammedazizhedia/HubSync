@@ -95,10 +95,15 @@ import java.util.Locale
 
 
 @Composable
-private fun NoteFormattingToolbar(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, borderColor: Color) {
+private fun NoteFormattingToolbar(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    borderColor: Color,
+    modifier: Modifier = Modifier
+) {
     var expanded by remember { mutableStateOf(false) }
     val colors = listOf("26A69A", "4285F4", "E5A000", "D65A78")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box {
             TextButton(onClick = { expanded = true }) { Text(tr("تنسيق ▾", "Format ▾"), fontWeight = FontWeight.SemiBold) }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -362,7 +367,6 @@ private fun PersonalNotesScreen(
     }
 
     if (editing != null || creating) {
-        val current = editing
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -382,7 +386,15 @@ private fun PersonalNotesScreen(
                     shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(tr("عنوان الملاحظة", "NOTE TITLE"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(tr("عنوان الملاحظة", "NOTE TITLE"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            NoteFormattingToolbar(
+                                value = bodyField,
+                                onValueChange = { bodyField = it },
+                                borderColor = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                         OutlinedTextField(
                             value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(tr("اكتب عنوانًا واضحًا", "Give your note a clear title")) },
@@ -393,17 +405,9 @@ private fun PersonalNotesScreen(
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
-                ) {
-                    Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                        NoteFormattingToolbar(value = bodyField, onValueChange = { bodyField = it }, borderColor = MaterialTheme.colorScheme.outline)
-                    }
-                }
-                Card(
-                    modifier = Modifier.fillMaxWidth().weight(1f).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
                     shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)
                 ) {
-                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(tr("محتوى الملاحظة", "NOTE BODY"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(
                             value = bodyField, onValueChange = { bodyField = it },
