@@ -221,3 +221,8 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 
 - Follow-up audit mapped all 77 registered Settings keys. The remaining unexposed control, `cardGradientEndAlpha`, is now available as a slider in Appearance. The other keys map to UI controls and their ShelfStyle/ShelfBehavior consumers.
 - Follow-up source commit: `d46e2645ced54272ec97b5874f0683e85d3b2dd8`; exact-head validation remains pending.
+
+
+- CI cross-check: the latest successful main-branch run found is #679 on `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`; it is not this feature branch. No workflow run is associated with current branch head `c6388f91b64fb5ba0e52e0226bf6064760cad17f`. The CI workflow in main is active and includes workflow_dispatch, but the available GitHub connection exposes read-only workflow endpoints; no dispatch action is available here.
+- Context7 documentation review completed for Compose Foundation relocation/IME visibility and AndroidX BringIntoViewRequester. Notes editor already uses `imePadding` plus vertical scrolling; no extra focus/scroll code was added without device evidence.
+- Latest compare against main: 814 commits ahead / 17 behind, `diverged`, mergeable=false. This replaces the earlier 805-ahead count.
