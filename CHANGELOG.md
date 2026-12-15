@@ -737,3 +737,19 @@
 - CI run 587 exposed a missing `fillMaxSize` Compose import in the QR layout; added the import in `SyncUi.kt`.
 - Follow-up shelf depth hardening disables root-outline clipping that could suppress child shadows and routes the quick-note card through the shared depth helper.
 - New validation run is being monitored. Previous failure was a compile error, not a QR or theme runtime test result.
+
+
+## 2026-12-15 — Approved Floating Shelf layout direction
+
+- Approved one compact toolbar containing My Notes, Settings, a searchable Groups dropdown, overflow, and Close; no second persistent group-name strip.
+- Approved merging the existing Groups list and Shelf content list into one expandable/collapsible content area while preserving all existing data and sync semantics.
+- Display filters (All, Text, Images, Links where supported) stay compact; overflow actions are grouped to avoid a long flat menu.
+- All new toolbar actions, filters, search, and 3D surfaces require independent visibility/customization controls in Settings, safe reset/recovery, and preview/apply/cancel where practical.
+- Pairing QR must have an unobstructed scan zone with instructions below/outside; Pairing follows the app's effective Light/Dark/System theme.
+- 3D appearance is configurable globally and per supported surface (shelf, groups, items/images, quick note), including depth and corner rounding.
+- This is approved design scope only; unified-layout implementation and physical acceptance have not yet been completed.
+
+## 2026-12-15 — Repair CI run 593
+
+- CI run 49478566516 passed Android resource validation, Debug, persistent-signed Release, JVM unit tests, and both artifact uploads at 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
+- Artifacts: Release 16851825345, Debug 16851635239. Automated success does not replace QR decoding or physical-device confirmation.
