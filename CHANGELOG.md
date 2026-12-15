@@ -828,3 +828,7 @@
 
 - Completed a key-to-control pass across 77 registered settings and exposed the previously missing card-gradient-end opacity slider.
 - Source commit: `d46e2645ced54272ec97b5874f0683e85d3b2dd8`. Exact-head validation pending.
+
+
+- Reviewed current Context7 Compose Foundation and AndroidX guidance for IME and bring-into-view behavior; kept existing `imePadding` and vertical scrolling pending device evidence.
+- CI status clarified: latest successful run #679 is for main SHA `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`, not this branch. Current branch head has no workflow run.
