@@ -665,3 +665,8 @@ This phase was explicitly added by the user and must finish **before final closu
 
 - [x] Complete source-level key-to-control audit for 77 registered Settings values; expose the missing card-gradient-end opacity slider.
 - [ ] Exact-head CI and on-device persistence/behavior checks remain open for `d46e2645ced54272ec97b5874f0683e85d3b2dd8`.
+
+
+- [ ] CI trigger/build gate remains blocked: latest successful run #679 belongs to main SHA `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`, not this branch. Current head `c6388f91b64fb5ba0e52e0226bf6064760cad17f` has no associated workflow run. The connected GitHub actions here are read-only for workflow dispatch.
+- [ ] PR #1 current compare: 814 ahead / 17 behind, diverged, mergeable=false; no merge/rebase.
+- [x] Consult current Context7 Compose Foundation and AndroidX docs before considering any keyboard/focus code change; existing Notes editor uses IME padding and scroll.
