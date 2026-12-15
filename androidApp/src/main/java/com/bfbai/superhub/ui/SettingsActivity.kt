@@ -133,6 +133,8 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
         ShelfSettings.init(this)
+        // Reconcile launcher component state with the migrated/persisted icon preference.
+        AppIconSwitcher.apply(this, ShelfSettings.appIcon())
         PrivacyPolicy.init(this)
         HistoryRepository.init(this)
         val groupId = intent.getStringExtra(EXTRA_EDIT_GROUP_ID)
