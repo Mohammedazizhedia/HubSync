@@ -282,3 +282,11 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Root cause: the verification `find` scanned the entire APK output tree, including the instrumentation-test APK, which is not the installable HubSync application.
 - Workflow corrected to inspect only `androidApp/build/outputs/apk/debug` and `androidApp/build/outputs/apk/release`, while preserving package, version, label, and launcher-icon checks. Instrumentation APKs are excluded.
 - Fix commit: `73bbcdfd10f91ee3e59f465b894c86e7addb7cd4`. Exact-head CI rerun is still required; no APK artifact is approved from failed run 686.
+
+## 2026-12-15 — Root-cause repair after shelf feedback
+
+- Confirmed the open-shelf drag grip was not actually usable: it had no parent attachment, and `applyVisual()` unconditionally set it to `GONE` after `setMode(OPEN)` made it visible. Fixed by attaching a dedicated 42×4 dp hit target above the toolbar and making visibility follow the open state. Source commit: `f4506f8bb1186c7ae8b0a104cc349c16a6aae7d9`.
+- Confirmed one remaining duplicate-name path: “Add to group” selection listed raw names, unlike the main navigation/cards. It now reuses display-only disambiguated labels by group ID; persisted names, IDs, and membership are unchanged. Source commit: `c05fbc050551ef6b9a02c1988a4a819b0a0f7be6`.
+- Both fixes are source-committed and read-back verification is pending. No exact-head CI run exists yet; no APK is approved. Physical-device drag acceptance remains open.
+- The visible “All / Links” text reported by the user is not present as a visible combined header in the current source: the selected group/view pair is currently assigned to the Groups button’s `contentDescription`, while the category bar is hidden in the open view. Treat the installed APK/source revision as a possible mismatch until the exact build is tested; do not assume the current source reproduces that exact string.
+- Context7 is unrelated to these runtime UI defects. The grip failure is a local view hierarchy/visibility bug; duplicate labels are a separate display-path inconsistency.
