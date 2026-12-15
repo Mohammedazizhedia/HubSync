@@ -74,6 +74,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,6 +122,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 class SettingsActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_EDIT_GROUP_ID = "com.bfbai.superhub.extra.EDIT_GROUP_ID"
+        const val EXTRA_EDIT_GROUP_NAME = "com.bfbai.superhub.extra.EDIT_GROUP_NAME"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -128,14 +134,40 @@ class SettingsActivity : ComponentActivity() {
         ShelfSettings.init(this)
         PrivacyPolicy.init(this)
         HistoryRepository.init(this)
-        setContent { AppRoot { SettingsScreen { finish() } } }
+        val groupId = intent.getStringExtra(EXTRA_EDIT_GROUP_ID)
+        val groupName = intent.getStringExtra(EXTRA_EDIT_GROUP_NAME)
+        setContent { AppRoot { SettingsScreen({ finish() }, groupId, groupName) } }
     }
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, editGroupId: String? = null, editGroupName: String? = null) {
     var page by remember { mutableStateOf("main") }
-    BackHandler(enabled = page != "main") { page = "main" }
+    var groupName by remember(editGroupId, editGroupName) { mutableStateOf(editGroupName.orEmpty()) }
+    BackHandler(enabled = page != "main" || editGroupId != null) {
+        if (editGroupId != null) onBack() else page = "main"
+    }
+    if (editGroupId != null) {
+        AlertDialog(
+            onDismissRequest = onBack,
+            title = { Text(t("تعديل اسم المجموعة", "Edit group name")) },
+            text = {
+                OutlinedTextField(
+                    value = groupName,
+                    onValueChange = { groupName = it.take(40) },
+                    singleLine = true,
+                    label = { Text(t("اسم المجموعة", "Group name")) }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    HistoryRepository.setGroupName(editGroupId, groupName)
+                    onBack()
+                }) { Text(t("حفظ", "Save")) }
+            },
+            dismissButton = { TextButton(onClick = onBack) { Text(t("إلغاء", "Cancel")) } }
+        )
+    }
     if (page == "apps") AppPickerPage { page = "main" } else MainSettings(onBack) { page = "apps" }
 }
 

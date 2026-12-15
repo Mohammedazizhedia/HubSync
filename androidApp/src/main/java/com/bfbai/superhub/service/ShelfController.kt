@@ -703,7 +703,7 @@ class ShelfController(
         groupsBtn.textSize = 12.5f
         groupsBtn.gravity = Gravity.CENTER
         groupsBtn.maxLines = 1
-        groupsBtn.maxWidth = px(116)
+        groupsBtn.maxWidth = px(148)
         groupsBtn.ellipsize = TextUtils.TruncateAt.END
         groupsBtn.setPadding(px(9), px(7), px(9), px(7))
         groupsBtn.background = GradientDrawable().apply {
@@ -2224,6 +2224,15 @@ class ShelfController(
 
     private fun openNameDialog(dialogMode: String, groupId: String?, current: String?) {
         setMode(Mode.BAR)
+        if ((dialogMode == GroupNameActivity.MODE_NAME_NEW || dialogMode == GroupNameActivity.MODE_RENAME) && groupId != null) {
+            val editor = Intent(ctx, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_ID, groupId)
+                .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_NAME, current.orEmpty())
+            runCatching { ctx.startActivity(editor) }
+                .onFailure { toast(tr("تعذر فتح تعديل المجموعة من الإعدادات", "Could not open group editing in Settings")) }
+            return
+        }
         val i = Intent(ctx, GroupNameActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         i.putExtra(GroupNameActivity.EXTRA_MODE, dialogMode)
@@ -2582,7 +2591,12 @@ class ShelfController(
 
     private fun whatsappUri(number: String): Uri {
         var d = number.filter { it.isDigit() }
-        if (d.startsWith("00")) d = d.substring(2)
+        d = when {
+            d.startsWith("0020") -> d.drop(2)
+            d.startsWith("00") -> d.drop(2)
+            d.startsWith("0") -> "20" + d.drop(1)
+            else -> d
+        }
         return Uri.parse("https://wa.me/$d")
     }
 
@@ -3109,13 +3123,13 @@ class ShelfController(
                     actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
                 }
                 ItemKind.PHONE -> {
-                    actions.addView(pill(tr("اتصال", "Call"), color, true) {
+                    actions.addView(pillW(tr("اتصال", "Call"), color, true) {
                         startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
                     })
-                    actions.addView(pill("WhatsApp", color, false) {
+                    actions.addView(pillW("WhatsApp", color, false) {
                         startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
                     })
-                    actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
+                    actions.addView(pillW(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
                 }
                 ItemKind.EMAIL -> {
                     actions.addView(pill(tr("مراسلة", "Email"), color, true) {
@@ -3342,28 +3356,27 @@ class ShelfController(
         chev.setPadding(0, 0, px(6), 0)
         head.addView(chev)
 
-        if (hasFile) {
-            val kc = TextView(ctx)
-            kc.text = tr("ملف كود", "Code file")
-            kc.textSize = 10.5f
-            kc.setTextColor(color)
-            kc.typeface = ShelfStyle.tf(Typeface.BOLD)
-            kc.setPadding(px(8), px(2), px(8), px(2))
-            val kcBg = GradientDrawable()
-            kcBg.cornerRadius = 20 * dp
-            kcBg.setColor(withAlpha(color, 0x2E))
-            kc.background = kcBg
-            val kcp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            kcp.marginEnd = px(6)
-            kc.layoutParams = kcp
-            head.addView(kc)
-        }
+        val allPinned = members.all { it.isPinned }
+        val star = TextView(ctx)
+        star.text = if (allPinned) "★" else "☆"
+        star.textSize = 17f
+        star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
+        configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
+        star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
+        star.minWidth = px(25)
+        head.addView(star)
+
+        val del = TextView(ctx)
+        del.text = "✕"
+        del.textSize = 13f
+        del.setTextColor(ShelfStyle.subTextColor)
+        configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
+        del.setOnClickListener { HistoryRepository.removeGroup(id) }
+        del.minWidth = px(25)
+        head.addView(del)
 
         val titleView = TextView(ctx)
-        titleView.text = title
+        titleView.text = (if (hasFile) "⌘ " else "") + title
         titleView.textSize = sz(14f)
         titleView.setTextColor(ShelfStyle.textColor)
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
@@ -3374,29 +3387,11 @@ class ShelfController(
 
         val done = members.count { it.pastedAt > 0L }
         val meta = TextView(ctx)
-        meta.text = if (done > 0) tr("اتلصق $done/${members.size}", "pasted $done/${members.size}")
-        else tr("${members.size} عناصر", "${members.size} items")
-        meta.textSize = 11f
+        meta.text = if (done == members.size) "✓ ${members.size}" else members.size.toString()
+        meta.textSize = 10f
         meta.setTextColor(if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor)
-        meta.setPadding(px(6), 0, px(6), 0)
+        meta.setPadding(px(3), 0, px(3), 0)
         head.addView(meta)
-
-        val allPinned = members.all { it.isPinned }
-        val star = TextView(ctx)
-        star.text = if (allPinned) "★" else "☆"
-        star.textSize = 18f
-        star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
-        configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
-        star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
-        head.addView(star)
-
-        val del = TextView(ctx)
-        del.text = "✕"
-        del.textSize = 14f
-        del.setTextColor(ShelfStyle.subTextColor)
-        configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
-        del.setOnClickListener { HistoryRepository.removeGroup(id) }
-        head.addView(del)
 
         head.setOnClickListener { toggleGroup(id) }
         if (groupNote != null) {
