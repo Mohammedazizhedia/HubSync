@@ -676,3 +676,13 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - CI compiler warning identified a Kotlin 2.1 future error: `AndroidKeystoreDeviceIdentityStore.Identity` was a data class with a private constructor, allowing generated `copy()` exposure of the private-key handle. Changed it to a regular class in commit `ba637832920d47af4606ffc865e51a17565ee01c`; exact-head CI is required before this correction is considered validated.
 - Additional deprecated Android API, Kotlin, and GitHub Actions runtime warnings remain queued for targeted review.
 - **Not completed:** repository duplicate deletion/restructure, APK extraction and certificate fingerprint comparison against installed app, physical-device acceptance, two-device LAN/Relay testing, encryption/migration, and final user-guide screenshots.
+
+
+### APK signature inspection — 2026-12-15 (partial)
+
+- Downloaded and extracted Release artifact `16856360485` from run `49485671406`.
+- APK SHA-256: `b7496229bed1be39c870aa07b1994c468aa3d709398f7ec4bdcfc8bd81cfbb1b`.
+- `jarsigner -verify` confirms the v1/JAR signature. Certificate SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`.
+- Compared against prior Release artifact `16851825345`: certificate SHA-256 is identical. This confirms signing continuity across these two CI artifacts.
+- APK v2/v3 signature verification and comparison with the user's currently installed APK remain open; no update installation is claimed.
+- Exact-head CI for the Keystore Identity class correction is pending as run `49500011495` (no runner assigned at last check).
