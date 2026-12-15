@@ -27,8 +27,8 @@ internal object PhoneSearchPolicy {
 
     fun matches(query: String, text: String): Boolean {
         val q = digits(query)
-        if (q.length < 2) return false
-        val body = digits(text)
+        if (q.length < 2 || SmartDetector.detect(text).kind != ItemKind.PHONE) return false
+        val body = digits(SmartDetector.detect(text).value)
         val localQuery = localEgyptian(query)
         val localBody = localEgyptian(text)
         return body.contains(q) || localBody.contains(localQuery) ||
@@ -58,9 +58,11 @@ internal object HistorySearchPolicy {
     }
 
     internal fun matchesPhoneDigits(query: String, candidate: String): Boolean {
+        val detected = SmartDetector.detect(candidate)
+        if (detected.kind != ItemKind.PHONE) return false
         val queryForms = phoneForms(query)
         if (queryForms.isEmpty()) return false
-        val candidateForms = phoneForms(candidate)
+        val candidateForms = phoneForms(detected.value)
         return queryForms.any { q -> candidateForms.any { number -> number.contains(q) || q.contains(number) } }
     }
 
