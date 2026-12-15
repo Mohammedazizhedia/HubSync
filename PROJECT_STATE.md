@@ -111,3 +111,10 @@ The user tested the Release APK and reported four blocking defects. These are tr
 Commits: `f1b79fdf` (QR), `b1c960ae` (3D), `cf19e9a8` (Pairing theme), `002d9113` + `4cd0fcc8` + `b430027d` + `40af5b01` (launcher glyph artwork/adaptive icon).
 
 **Status:** source changes committed to `fix/privacy-disclosure-sync-v1`; CI/build/test/QR decode verification and physical-device acceptance are still pending. Do not reuse the previous APK. PR #1 remains Draft and unmerged. Preserve existing data and never uninstall or clear app data.
+
+### Build correction and follow-up (2026-12-15)
+
+- Run 587 failed at `SyncUi.kt:559` because the QR container used `Modifier.fillMaxSize()` without importing `androidx.compose.foundation.layout.fillMaxSize`.
+- Fixed by adding the missing import (commit `5c990a3d`).
+- Further strengthened 3D rendering: the overlay root no longer clips descendants to its rounded outline, and the quick-note card now uses the same elevation/Z-depth helper (commit `33c6aada`).
+- Run 590 was triggered at commit `5c990a3d`; it does not include the later root-clipping correction. A new CI run against the latest source is still required before producing an APK.
