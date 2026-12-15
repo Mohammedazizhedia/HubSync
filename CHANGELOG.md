@@ -872,3 +872,14 @@
 - Fixed run 686's sole failure: APK identity validation was scanning the instrumentation-test output alongside app APKs.
 - Restricted validation to Debug and Release application output directories; retained package/version/label/icon assertions.
 - Commit: `73bbcdfd10f91ee3e59f465b894c86e7addb7cd4`. Exact-head rerun pending.
+
+
+
+## 2026-12-15 — Floating Shelf layout and drag corrections
+
+- Reserved header space for the HubSync title and replaced the crowded “All · Links” header label with a compact group-navigation control.
+- Kept category labels, card metadata, group notes, and the closed-shelf count to one line with ellipsizing.
+- Disambiguated repeated group names for display only; persisted data and group membership remain unchanged.
+- Added an explicit open-state drag handle wired to the existing shelf movement gesture.
+- LAN logs show transient socket timeouts followed by delivery acknowledgements; retry/peer behavior remains under review. Context7 is not part of runtime behavior.
+- Validation: source changes are committed; exact-head CI and physical-device acceptance are pending.
