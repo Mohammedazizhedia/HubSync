@@ -147,15 +147,21 @@ private fun addNoteBullets(value: TextFieldValue): TextFieldValue {
 }
 
 private fun notePreview(markup: String): AnnotatedString = buildAnnotatedString {
-    val pattern = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|_(.+?)_|\\[\\[#([0-9A-Fa-f]{6})\\]\\](.*?)\\[\\[/\\]\\]", setOf(RegexOption.DOT_MATCHES_ALL))
+    val pattern = Regex(
+        """(?m)^## ([^\\n]+)|^# ([^\\n]+)|^> ([^\\n]+)|\\*\\*(.+?)\\*\\*|__(.+?)__|_(.+?)_|\\[\\[#([0-9A-Fa-f]{6})\\]\\](.*?)\\[\\[/\\]\\]""",
+        setOf(RegexOption.DOT_MATCHES_ALL)
+    )
     var cursor = 0
     pattern.findAll(markup).forEach { match ->
         append(markup.substring(cursor, match.range.first))
         when {
-            match.groups[1] != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(match.groupValues[1]) }
-            match.groups[2] != null -> withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(match.groupValues[2]) }
-            match.groups[3] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(match.groupValues[3]) }
-            else -> withStyle(SpanStyle(color = Color(android.graphics.Color.parseColor("#${match.groupValues[4]}")))) { append(match.groupValues[5]) }
+            match.groups[1] != null -> withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) { append(match.groupValues[1]) }
+            match.groups[2] != null -> withStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold)) { append(match.groupValues[2]) }
+            match.groups[3] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Color.Gray)) { append("❝ " + match.groupValues[3]) }
+            match.groups[4] != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(match.groupValues[4]) }
+            match.groups[5] != null -> withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(match.groupValues[5]) }
+            match.groups[6] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(match.groupValues[6]) }
+            else -> withStyle(SpanStyle(color = Color(android.graphics.Color.parseColor("#${match.groupValues[7]}")))) { append(match.groupValues[8]) }
         }
         cursor = match.range.last + 1
     }
@@ -368,7 +374,8 @@ private fun PersonalNotesScreen(
                         Text(tr("عنوان الملاحظة", "NOTE TITLE"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(tr("اكتب عنوانًا واضحًا", "Give your note a clear title")) },
-                            singleLine = true, shape = RoundedCornerShape(13.dp))
+                            singleLine = true, shape = RoundedCornerShape(13.dp),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.ContentOrLtr))
                     }
                 }
                 Card(
