@@ -1082,6 +1082,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 ColorLine(t("النص الثانوي", "Secondary text"), "subTextColor") { pickKey = "subTextColor"; pickTitle = tr("النص الثانوي", "Secondary text") }
                 ColorLine(t("لون المقبض", "Handle"), "handleColor") { pickKey = "handleColor"; pickTitle = tr("لون المقبض", "Handle") }
                 ColorLine(t("لون القايمة", "Menu"), "menuColor") { pickKey = "menuColor"; pickTitle = tr("لون القايمة", "Menu") }
+                ColorLine(t("حدود اللوحة", "Panel border"), "panelStroke") { pickKey = "panelStroke"; pickTitle = tr("حدود اللوحة", "Panel border") }
+                ColorLine(t("لون بيانات المصدر", "Source metadata"), "metaColor") { pickKey = "metaColor"; pickTitle = tr("لون بيانات المصدر", "Source metadata") }
+                ColorLine(t("لون النصوص العادية", "Neutral text cards"), "neutralColor") { pickKey = "neutralColor"; pickTitle = tr("لون النصوص العادية", "Neutral text cards") }
+                ColorLine(t("لون كروت الصور", "Image cards"), "imageColor") { pickKey = "imageColor"; pickTitle = tr("لون كروت الصور", "Image cards") }
             }
             }
 
