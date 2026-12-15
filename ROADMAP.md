@@ -740,3 +740,12 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Install the verified Debug APK as an update without uninstalling or clearing data.
 - [ ] Device-test open-shelf dragging, header/title, category labels, repeated groups, and the 166-style count case.
 - [ ] Diagnose LAN timeouts with peer/device/network evidence; do not treat transient timeouts as confirmed data loss.
+
+## Floating Shelf root-cause fixes — 2026-12-15
+
+- [x] Attach the open-state grip to the overlay root and keep it visible in OPEN mode; source fix `f4506f8`.
+- [x] Apply consistent display-only duplicate-name suffixes in the “Add to group” selection menu; source fix `c05fbc0`.
+- [ ] Exact-head CI for `c05fbc0` (Debug, Release signing/certificate, instrumentation APK compile, JVM tests, hygiene and APK identity).
+- [ ] Physical-device acceptance: drag open shelf from grip; verify it does not steal toolbar actions; inspect “All / Links” and title against exact installed build; check long count (166) on edge and free-position tiles.
+- [ ] Confirm whether the user-tested APK matches the latest source; do not infer source behavior from an older artifact.
+- [ ] Investigate remaining menu/label rendering only against a screenshot or reproducible exact-head build; do not rename or rewrite user groups to mask display defects.
