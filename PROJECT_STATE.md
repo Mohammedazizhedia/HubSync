@@ -89,3 +89,12 @@ Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be418
 - Corrected in commit `1b86018d5c5c44e790e9b4c1f63fe144b3633549` by removing only that invalid import; no note UI or persistence behavior was changed.
 - New exact-head CI after this correction is required. No APK is available from run 576; do not distribute older artifacts as validation of this code.
 - Current PR remains Draft/open/unmerged. Physical-device acceptance remains outstanding.
+
+
+## Latest validation closure — 2026-12-15
+
+- Compile correction commit: `1b86018d5c5c44e790e9b4c1f63fe144b3633549`.
+- GitHub Actions run `49429865980` (run 577) completed successfully on that source: XML validation, Debug APK, persistent-signed Release APK, `:androidApp:testDebugUnitTest`, artifact naming, and uploads all passed.
+- Debug artifact ID `16827569278`; Release artifact ID `16828841301`. Artifact ZIP digests are recorded in `docs/RELEASE_HISTORY.md`.
+- Current PR head `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf` differs from the tested source only by a documentation-only PROJECT_STATE update. Application source therefore matches the CI-tested commit.
+- CI closure is complete. Physical phone/tablet acceptance remains open; PR #1 stays Draft/unmerged. Do not claim that the app has been installed or launched on the user's device.
