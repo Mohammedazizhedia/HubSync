@@ -218,3 +218,6 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Source read-back confirmed both edits. No exact-head CI run is currently returned for `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`; build, JVM tests, APK artifacts, and physical-device checks remain unverified.
 - Notes and clipboard History remain stored as app-private JSON via AtomicFile, not encrypted at rest. Encryption migration is still open and must preserve legacy data with verified rollback.
 - PR #1 remains Draft/unmerged and GitHub currently reports it as diverged (805 ahead / 17 behind) with mergeable=false. Do not merge or retarget without a separately reviewed integration plan.
+
+- Follow-up audit mapped all 77 registered Settings keys. The remaining unexposed control, `cardGradientEndAlpha`, is now available as a slider in Appearance. The other keys map to UI controls and their ShelfStyle/ShelfBehavior consumers.
+- Follow-up source commit: `d46e2645ced54272ec97b5874f0683e85d3b2dd8`; exact-head validation remains pending.
