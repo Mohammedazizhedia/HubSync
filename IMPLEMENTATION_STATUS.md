@@ -637,3 +637,11 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Added selection actions for bold, italic, underline, bullet lines, and four text colors. Inline markers remain in the existing body string; legacy plain-text notes require no migration. Saved-note previews render supported styles.
 - Exact-head compile/test has NOT been run for this commit. CI run 557 passed on prior source `f48e323` only; no APK from that run includes this increment. Physical device validation is also pending.
 - Remaining review: multiline/empty selection behavior, formatting search/share representation, accessibility/RTL, and persistence after reopen.
+
+
+## Standalone Notes — compile fix and CI closure — 2026-12-15
+
+- Removed the invalid explicit `androidx.compose.foundation.layout.weight` import in `NotesActivity.kt` (commit `1b86018`); the scoped Compose modifier usage remains in place.
+- Exact source CI run `49429865980` (run 577) passed Debug build, persistent-signed Release build, Android resource XML validation, and `:androidApp:testDebugUnitTest`; both APK artifacts uploaded successfully.
+- Debug artifact ID `16827569278`; Release artifact ID `16828841301`. This closes the compile/test gate for the source commit, not UI acceptance.
+- Remaining acceptance: multiline/empty selection behavior, formatting after save/reopen, search/share representation, RTL/accessibility, and physical phone/tablet rendering.
