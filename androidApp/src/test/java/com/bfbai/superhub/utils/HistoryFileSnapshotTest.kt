@@ -50,6 +50,14 @@ class HistoryFileSnapshotTest {
         )
         assertEquals("clipboard payload", decoded.items.single().text)
         assertEquals("Project link", decoded.items.single().customName)
+        val syncItem = ShelfItem("clipboard payload", "Chrome", 98L, customName = "Project link",
+            customNameUpdatedAt = 1234L, syncOriginDeviceId = "a1b2c3d4", syncItemKey = "f".repeat(64))
+        val syncDecoded = HistoryFileSnapshotCodec.decode(
+            HistoryFileSnapshotCodec.encode(HistoryFileSnapshot(items = listOf(syncItem)))
+        ).items.single()
+        assertEquals(1234L, syncDecoded.customNameUpdatedAt)
+        assertEquals("a1b2c3d4", syncDecoded.syncOriginDeviceId)
+        assertEquals("f".repeat(64), syncDecoded.syncItemKey)
 
         val legacy = HistoryFileSnapshotCodec.decode(
             """[{"text":"old","source":"Chrome","timestamp":99}]"""

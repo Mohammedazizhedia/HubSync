@@ -49,6 +49,7 @@ import com.bfbai.superhub.ui.HistoryActivity
 import com.bfbai.superhub.ui.PairingActivity
 import com.bfbai.superhub.ui.NotesActivity
 import com.bfbai.superhub.ui.SettingsActivity
+import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.utils.Detection
 import com.bfbai.superhub.utils.DiagLog
 import com.bfbai.superhub.utils.HistoryRepository
@@ -92,8 +93,10 @@ data class ShelfItem(
     val remoteDeviceName: String? = null,
     // Local-only note attached to the containing group; legacy records default to null.
     val groupNote: String? = null,
-    // User-defined local-only display label; independent of clipboard payload and group name.
-    val customName: String? = null
+    val customName: String? = null,
+    val customNameUpdatedAt: Long = 0L,
+    val syncOriginDeviceId: String? = null,
+    val syncItemKey: String? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
@@ -2920,11 +2923,14 @@ class ShelfController(
             .setView(input)
             .setNegativeButton(tr("إلغاء", "Cancel"), null)
             .setNeutralButton(tr("مسح الاسم", "Clear name")) { _, _ ->
-                HistoryRepository.setCustomName(item, null)
+                val updatedAt = HistoryRepository.setCustomName(item, null)
+                SyncManager.sendCardName(item, null, updatedAt)
                 render()
             }
             .setPositiveButton(tr("حفظ", "Save")) { _, _ ->
-                HistoryRepository.setCustomName(item, input.text?.toString())
+                val name = input.text?.toString()
+                val updatedAt = HistoryRepository.setCustomName(item, name)
+                SyncManager.sendCardName(item, name, updatedAt)
                 render()
             }
             .create()

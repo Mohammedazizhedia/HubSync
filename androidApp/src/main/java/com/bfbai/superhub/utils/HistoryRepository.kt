@@ -234,13 +234,39 @@ object HistoryRepository {
     fun keyOf(i: ShelfItem): String =
         i.timestamp.toString() + "|" + (i.imagePath ?: i.text.hashCode().toString())
 
-    /** Persist a local-only display name without changing clipboard content or item identity. */
-    fun setCustomName(item: ShelfItem, name: String?) {
+    fun setCustomName(item: ShelfItem, name: String?): Long {
         val value = name?.trim()?.take(48)?.takeIf { it.isNotEmpty() }
-        _items.update { list ->
-            list.map { current -> if (same(current, item)) current.copy(customName = value) else current }
-        }
+        val updatedAt = System.currentTimeMillis()
+        _items.update { list -> list.map { current ->
+            if (same(current, item)) current.copy(customName = value, customNameUpdatedAt = updatedAt) else current
+        } }
+        scope.launch { persistCurrent() }
+        return updatedAt
     }
+
+    suspend fun setSyncIdentityAndAwait(item: ShelfItem, originDeviceId: String, itemKey: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!originDeviceId.matches(Regex("[0-9a-f]{8}")) || !itemKey.matches(Regex("[0-9a-f]{64}"))) return@withContext false
+            _items.update { list -> list.map { current ->
+                if (same(current, item)) current.copy(syncOriginDeviceId = originDeviceId, syncItemKey = itemKey) else current
+            } }
+            persistCurrent()
+        }
+
+    suspend fun setRemoteCustomNameAndAwait(originDeviceId: String, itemKey: String, name: String?, updatedAt: Long): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!originDeviceId.matches(Regex("[0-9a-f]{8}")) || !itemKey.matches(Regex("[0-9a-f]{64}")) || updatedAt <= 0L) return@withContext false
+            if (!_loaded.value) _loaded.first { it }
+            var found = false
+            _items.update { list -> list.map { current ->
+                if (current.syncOriginDeviceId == originDeviceId && current.syncItemKey == itemKey) {
+                    found = true
+                    if (updatedAt < current.customNameUpdatedAt) current
+                    else current.copy(customName = name, customNameUpdatedAt = updatedAt)
+                } else current
+            } }
+            found && persistCurrent()
+        }
 
     fun isRemote(i: ShelfItem): Boolean = remoteKeys.contains(keyOf(i))
 
@@ -316,7 +342,8 @@ object HistoryRepository {
     /** Adds text and reports whether it passed repository validation. */
     fun addIfAccepted(
         text: String, source: String, pkg: String? = null, remote: Boolean = false,
-        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null
+        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null,
+        syncOriginDeviceId: String? = null, syncItemKey: String? = null
     ): Boolean {
         val t = text.trim()
         if (t.isEmpty() || isGarbage(t)) return false
@@ -331,7 +358,9 @@ object HistoryRepository {
                 sourcePkg = pkg,
                 captureEligible = if (remote) false else captureEligible,
                 remoteDeviceId = remoteDeviceId,
-                remoteDeviceName = remoteDeviceName
+                remoteDeviceName = remoteDeviceName,
+                syncOriginDeviceId = syncOriginDeviceId,
+                syncItemKey = syncItemKey
             )
             if (remote) remoteKeys.add(keyOf(item))
             normalize(if (remote) listOf(item) + rest else placeNew(rest, item))
@@ -348,10 +377,11 @@ object HistoryRepository {
 
     /** Wait for initial history hydration before accepting remote text, then acknowledge only durable writes. */
     suspend fun addRemoteTextAndAwait(
-        text: String, source: String, remoteDeviceId: String? = null, remoteDeviceName: String? = null
+        text: String, source: String, remoteDeviceId: String? = null, remoteDeviceName: String? = null,
+        syncOriginDeviceId: String? = null, syncItemKey: String? = null
     ): TextInsertResult = withContext(Dispatchers.IO) {
             if (!_loaded.value) _loaded.first { it }
-            if (!addIfAccepted(text, source, null, true, false, remoteDeviceId, remoteDeviceName)) {
+            if (!addIfAccepted(text, source, null, true, false, remoteDeviceId, remoteDeviceName, syncOriginDeviceId, syncItemKey)) {
                 TextInsertResult.REJECTED
             } else if (persistCurrent()) {
                 TextInsertResult.PERSISTED
@@ -366,7 +396,8 @@ object HistoryRepository {
      */
     suspend fun addImageAndAwait(
         path: String, source: String, pkg: String? = null, remote: Boolean = false,
-        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null
+        captureEligible: Boolean? = null, remoteDeviceId: String? = null, remoteDeviceName: String? = null,
+        syncOriginDeviceId: String? = null, syncItemKey: String? = null
     ): ImageInsertResult = withContext(Dispatchers.IO) {
         if (historyManager == null) return@withContext ImageInsertResult.Rejected
         // Do not persist an image snapshot before startup history has been loaded;
@@ -396,7 +427,9 @@ object HistoryRepository {
                         pastedAt = 0L,
                         captureEligible = if (remote) false else captureEligible ?: reusableExisting.captureEligible,
                         remoteDeviceId = remoteDeviceId ?: reusableExisting.remoteDeviceId,
-                        remoteDeviceName = remoteDeviceName ?: reusableExisting.remoteDeviceName
+                        remoteDeviceName = remoteDeviceName ?: reusableExisting.remoteDeviceName,
+                        syncOriginDeviceId = syncOriginDeviceId ?: reusableExisting.syncOriginDeviceId,
+                        syncItemKey = syncItemKey ?: reusableExisting.syncItemKey
                     )
                     if (remote) remoteKeys.add(keyOf(bumped))
                     normalize(if (remote) listOf(bumped) + rest else placeNew(rest, bumped))
@@ -414,7 +447,9 @@ object HistoryRepository {
                         sourcePkg = pkg,
                         captureEligible = if (remote) false else captureEligible,
                         remoteDeviceId = remoteDeviceId,
-                        remoteDeviceName = remoteDeviceName
+                        remoteDeviceName = remoteDeviceName,
+                        syncOriginDeviceId = syncOriginDeviceId,
+                        syncItemKey = syncItemKey
                     )
                     if (remote) remoteKeys.add(keyOf(item))
                     normalize(if (remote) listOf(item) + rest else placeNew(rest, item))

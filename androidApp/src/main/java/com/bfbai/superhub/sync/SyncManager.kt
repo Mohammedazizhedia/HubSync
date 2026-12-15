@@ -14,6 +14,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.util.Base64
 import com.bfbai.superhub.service.tr
+import com.bfbai.superhub.service.ShelfItem
 import com.bfbai.superhub.utils.DiagLog
 import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.HistoryRepository
@@ -923,7 +924,7 @@ object SyncManager {
                     val path = item.imagePath
                     if (path != null) {
                         if (SyncPrefs.images) {
-                            val imageJob = scope.launch { sendImage(path, item.source, item.timestamp, generation) }
+                            val imageJob = scope.launch { sendImage(item, generation) }
                             transportJobs.add(imageJob)
                             imageJob.invokeOnCompletion { transportJobs.remove(imageJob) }
                         }
@@ -934,14 +935,19 @@ object SyncManager {
                     if (item.text.length <= 1000 && SmartDetector.detect(item.text).kind == ItemKind.OTP) continue
                     val rt = synchronized(remoteTexts) { remoteTexts[item.text] }
                     if (rt != null && now - rt < 60_000L) continue
-                    dispatch("txt", item.source, item.timestamp, item.text.toByteArray(), null, generation)
+                    val body = item.text.toByteArray(Charsets.UTF_8)
+                    val originId = SyncPrefs.deviceId
+                    val itemKey = CardSyncIdentity.create(originId, item.timestamp, "txt", body)
+                    if (!HistoryRepository.setSyncIdentityAndAwait(item, originId, itemKey)) continue
+                    dispatch("txt", item.source, item.timestamp, body, null, generation, originId, itemKey)
                 }
             }
     }
 
-    private fun sendImage(path: String, source: String, ts: Long, generation: Long) {
+    private suspend fun sendImage(item: ShelfItem, generation: Long) {
         try {
             if (!started || generation != lifecycleGeneration || !active()) return
+            val path = item.imagePath ?: return
             val f = File(path)
             if (!f.exists()) return
             if (f.length() > MAX_IMAGE) {
@@ -952,7 +958,10 @@ object SyncManager {
             val body = f.readBytes()
             // Recheck after file I/O: stop/unpair may have happened while reading.
             if (!started || generation != lifecycleGeneration || !active()) return
-            dispatch("img", source, ts, body, ext, generation)
+            val originId = SyncPrefs.deviceId
+            val itemKey = CardSyncIdentity.create(originId, item.timestamp, "img", body)
+            if (!HistoryRepository.setSyncIdentityAndAwait(item, originId, itemKey)) return
+            dispatch("img", item.source, item.timestamp, body, ext, generation, originId, itemKey)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -983,7 +992,8 @@ object SyncManager {
     }
     private fun dispatch(
         kind: String, source: String, ts: Long, body: ByteArray, ext: String?,
-        generation: Long = lifecycleGeneration
+        generation: Long = lifecycleGeneration,
+        syncOriginDeviceId: String? = null, syncItemKey: String? = null
     ) {
         // Never start a new send from a stale watcher/image task or after unpair.
         if (!started || generation != lifecycleGeneration || !active()) return
@@ -998,6 +1008,9 @@ object SyncManager {
         h.put("k", kind)
         h.put("s", source)
         if (ext != null) h.put("e", ext)
+        if (syncOriginDeviceId != null && syncItemKey != null && CardSyncIdentity.isValidDeviceId(syncOriginDeviceId) && CardSyncIdentity.isValidItemKey(syncItemKey)) {
+            h.put("o", syncOriginDeviceId); h.put("q", syncItemKey)
+        }
         val line = pack(h, body)
         val generationAtEnqueue = generation
         // Disk persistence happens on the IO-backed scope before either transport starts.
@@ -1051,6 +1064,16 @@ object SyncManager {
     fun sendTest() {
         val t = "HubSync test " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
         dispatch("txt", "test", System.currentTimeMillis(), t.toByteArray(), null, lifecycleGeneration)
+    }
+
+    fun sendCardName(item: ShelfItem, name: String?, updatedAt: Long): Boolean {
+        if (!started || !active()) return false
+        val originId = item.syncOriginDeviceId ?: return false
+        val itemKey = item.syncItemKey ?: return false
+        if (!CardSyncIdentity.isValidDeviceId(originId) || !CardSyncIdentity.isValidItemKey(itemKey) || updatedAt <= 0L) return false
+        val label = name?.trim()?.take(48)?.takeIf { it.isNotEmpty() }.orEmpty()
+        dispatch("name", "card-name", updatedAt, label.toByteArray(Charsets.UTF_8), null, lifecycleGeneration, originId, itemKey)
+        return true
     }
 
     /** Explicit user action: send a typed note envelope to paired HubSync peers, never to clipboard history. */
@@ -1136,7 +1159,9 @@ object SyncManager {
                     "txt" -> {
                         val text = SyncMessagePolicy.decodeText(body, MAX_TEXT)
                             ?: return consumeMessageId(id)
-                        when (HistoryRepository.addRemoteTextAndAwait(text, src, attributedSenderDeviceId, senderName)) {
+                        when (HistoryRepository.addRemoteTextAndAwait(text, src, attributedSenderDeviceId, senderName,
+                            h.optString("o").takeIf { CardSyncIdentity.isValidDeviceId(it) } ?: attributedSenderDeviceId,
+                            h.optString("q").takeIf { CardSyncIdentity.isValidItemKey(it) })) {
                             HistoryRepository.TextInsertResult.REJECTED -> return consumeMessageId(id)
                             HistoryRepository.TextInsertResult.RETRY -> {
                                 result = SyncReceiveOutcome.RETRY
@@ -1154,6 +1179,16 @@ object SyncManager {
                                 }
                             }
                         }
+                    }
+                    "name" -> {
+                        val originId = h.optString("o")
+                        val itemKey = h.optString("q")
+                        val name = CardNameSyncPolicy.decodeName(body) ?: return consumeMessageId(id)
+                        if (!CardSyncIdentity.isValidDeviceId(originId) || !CardSyncIdentity.isValidItemKey(itemKey)) return consumeMessageId(id)
+                        val saved = HistoryRepository.setRemoteCustomNameAndAwait(originId, itemKey, name.takeIf { it.isNotEmpty() }, h.optLong("t", 0L))
+                        if (!saved) { result = SyncReceiveOutcome.RETRY; return result }
+                        contentPersisted = true
+                        DiagLog.d("sync", "received and persisted a card-name revision")
                     }
                     "note" -> {
                         val note = PersonalNoteTransferProtocol.decode(body)
@@ -1189,7 +1224,9 @@ object SyncManager {
                                 val insertResult = try {
                                     HistoryRepository.addImageAndAwait(
                                         path = saved.path, source = src, remote = true,
-                                        remoteDeviceId = attributedSenderDeviceId, remoteDeviceName = senderName
+                                        remoteDeviceId = attributedSenderDeviceId, remoteDeviceName = senderName,
+                                        syncOriginDeviceId = h.optString("o").takeIf { CardSyncIdentity.isValidDeviceId(it) } ?: attributedSenderDeviceId,
+                                        syncItemKey = h.optString("q").takeIf { CardSyncIdentity.isValidItemKey(it) }
                                     )
                                 } catch (e: CancellationException) {
                                     throw e

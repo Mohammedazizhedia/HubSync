@@ -62,6 +62,28 @@ internal data class LanResponseFrame(
 )
 
 
+internal object CardSyncIdentity {
+    fun isValidDeviceId(value: String) = value.matches(Regex("[0-9a-f]{8}"))
+    fun isValidItemKey(value: String) = value.matches(Regex("[0-9a-f]{64}"))
+    fun create(deviceId: String, timestamp: Long, kind: String, payload: ByteArray): String {
+        require(isValidDeviceId(deviceId) && timestamp > 0L && kind in setOf("txt", "img"))
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update("$deviceId|$timestamp|$kind|".toByteArray(Charsets.UTF_8))
+        digest.update(payload)
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+}
+internal object CardNameSyncPolicy {
+    fun decodeName(body: ByteArray): String? {
+        if (body.size > 192) return null
+        val value = try { Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(body)).toString()
+        } catch (_: Exception) { return null }
+        if (value.length > 48 || value != value.trim() || value.any { it.code < 0x20 || it.code == 0x7f }) return null
+        return value
+    }
+    fun shouldApply(incomingUpdatedAt: Long, currentUpdatedAt: Long) = incomingUpdatedAt > 0L && incomingUpdatedAt >= currentUpdatedAt
+}
 internal object SyncMessagePolicy {
     /** Message IDs are opaque on the wire; the nonce prevents same-millisecond collisions. */
     fun messageId(deviceId: String, timestamp: Long, nonce: String): String =

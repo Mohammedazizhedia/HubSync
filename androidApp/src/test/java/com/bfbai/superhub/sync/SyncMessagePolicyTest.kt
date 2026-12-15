@@ -140,6 +140,26 @@ class SyncMessagePolicyTest {
         assertFalse(SyncMessagePolicy.shouldRetryBeforeNextEvent(SyncReceiveOutcome.CONSUMED))
     }
     @Test
+    fun cardIdentityIsStableAndScopedToOriginAndPayload() {
+        val payload = "clipboard text".toByteArray()
+        val key = CardSyncIdentity.create("a1b2c3d4", 123L, "txt", payload)
+        assertEquals(key, CardSyncIdentity.create("a1b2c3d4", 123L, "txt", payload))
+        assertFalse(key == CardSyncIdentity.create("a1b2c3d5", 123L, "txt", payload))
+        assertFalse(key == CardSyncIdentity.create("a1b2c3d4", 124L, "txt", payload))
+        assertFalse(key == CardSyncIdentity.create("a1b2c3d4", 123L, "img", payload))
+        assertTrue(CardSyncIdentity.isValidItemKey(key))
+    }
+    @Test
+    fun cardNamePayloadAllowsClearAndRejectsUnsafeNames() {
+        assertEquals("", CardNameSyncPolicy.decodeName(byteArrayOf()))
+        assertEquals("اسم الكارت", CardNameSyncPolicy.decodeName("اسم الكارت".toByteArray(Charsets.UTF_8)))
+        assertEquals(null, CardNameSyncPolicy.decodeName(ByteArray(193) { 65 }))
+        assertEquals(null, CardNameSyncPolicy.decodeName("bad\nname".toByteArray()))
+        assertTrue(CardNameSyncPolicy.shouldApply(200L, 199L))
+        assertFalse(CardNameSyncPolicy.shouldApply(198L, 199L))
+    }
+
+    @Test
     fun attachmentUrlMustStayOnConfiguredHttpsOriginAndPath() {
         assertTrue(SyncMessagePolicy.isAllowedAttachmentUrl(
             "https://relay.example/custom",
