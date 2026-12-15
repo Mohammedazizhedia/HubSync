@@ -90,3 +90,17 @@ Next gate is physical-device acceptance on phone/tablet. Do not merge or claim v
 - Debug artifact `16827569278`; Release artifact `16828841301`. Download both from https://github.com/Mohammedazizhedia/HubSync/actions/runs/49429865980
 - PR #1 head is now `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf`; the only commit after tested source `1b86018` edits PROJECT_STATE.md, so app source matches the tested commit.
 - Build evidence is not physical-device acceptance. Next gate: install/launch the signed Release APK as an update over the existing installation (never uninstall/clear data), then review Notes formatting, shelf states, drag/drop, and pairing on the target phone/tablet. Keep PR Draft until acceptance.
+
+## 2026-12-15 — Visual acceptance repair checkpoint
+
+User-reported blockers from the installed Release APK: wrong launcher icon, QR text interfering with scanning, invisible Floating Shelf 3D effect, and Pairing screen ignoring the app day/night appearance.
+
+Source changes on `fix/privacy-disclosure-sync-v1`:
+- Launcher adaptive icon now uses the first shelf glyph as its foreground and monochrome artwork.
+- Pairing QR is isolated in a white padded scan area; instructions are moved below the QR.
+- Shelf list/scroll no longer clips card shadows; floating card depth now uses elevation plus Z translation and explicit shadow colors.
+- PairingActivity root paints `MaterialTheme.colorScheme.background` from AppRoot.
+
+Commits: `f1b79fdf`, `b1c960ae`, `cf19e9a8`, `002d9113`, `4cd0fcc8`, `b430027d`, `40af5b01`.
+
+Not yet validated: CI, APK build, unit tests, QR decoding, or physical-device appearance. Do not claim completion until all automated checks pass and the user confirms the four device-level outcomes. Keep PR #1 Draft/unmerged; preserve app data and signing identity.
