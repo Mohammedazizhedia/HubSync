@@ -2923,7 +2923,7 @@ class ShelfController(
             setSelection(text.length)
             textSize = 16f
         }
-        android.app.AlertDialog.Builder(ctx)
+        val dialog = android.app.AlertDialog.Builder(ctx)
             .setTitle(tr("اسم الكارت", "Card name"))
             .setView(input)
             .setNegativeButton(tr("إلغاء", "Cancel"), null)
@@ -2935,7 +2935,14 @@ class ShelfController(
                 HistoryRepository.setCustomName(item, input.text?.toString())
                 render()
             }
-            .show()
+            .create()
+        // ShelfController is a service-owned overlay, not an Activity window.
+        dialog.window?.setType(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        )
+        dialog.show()
     }
 
     // السطر الأخير في الكارت: أيقونة التطبيق المصدر + الاسم + الوقت
