@@ -540,6 +540,34 @@ fun SyncContent() {
                 dlg = ""
             }
         ) {
+            if (qrBitmap != null) {
+                // Keep the scan target visually isolated: no labels or instructions
+                // are allowed inside the QR's white quiet-zone container.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(248.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(androidx.compose.ui.graphics.Color.White)
+                        .border(1.dp, androidx.compose.ui.graphics.Color(0xFFD7DEE8), RoundedCornerShape(14.dp))
+                        .padding(8.dp)
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Text(
+                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
+                    color = p.sub,
+                    fontSize = 11.sp
+                )
+            }
+
             Text(
                 t(
                     "على الجهاز التاني: إعدادات ← المزامنة ← عندي كود ربط. وعلى الكمبيوتر الصق الكود في صفحة HubSync Web.",
@@ -548,26 +576,7 @@ fun SyncContent() {
                 color = p.sub,
                 fontSize = 12.sp
             )
-
             Spacer(Modifier.height(8.dp))
-
-            if (qrBitmap != null) {
-                Image(
-                    bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                )
-                Spacer(Modifier.height(8.dp))
-            } else {
-                Text(
-                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
-                    color = p.sub,
-                    fontSize = 11.sp
-                )
-            }
 
             // Pairing codes are long, unbroken tokens. Break them into fixed-width
             // chunks so they never paint across or behind the QR image on narrow screens.
