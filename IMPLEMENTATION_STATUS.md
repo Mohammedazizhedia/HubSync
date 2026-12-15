@@ -696,3 +696,18 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Signer SHA-256 `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34` matches the previous CI Release artifact; v1/JAR verification passed. v2/v3 and installed-device comparison remain pending.
 - Repository cleanup retires the stale source ZIP importer and BFB.txt, archives historical patch notes/setup, consolidates design/privacy documentation, and replaces inaccurate security design claims with implementation-accurate status.
 - Physical device tests, Android instrumentation, two-device LAN/Relay, local History/image encryption, and final update-install acceptance remain open.
+
+## Per-card custom names + menu order reset — 2026-12-15
+
+Source implemented on fix/privacy-disclosure-sync-v1:
+- ShelfItem.customName is optional and backward-compatible; the existing history snapshot codec persists it locally.
+- Text and image cards render the custom name and expose a Name card action in the card action row.
+- The action opens save/edit/clear controls. Names are trimmed and capped at 48 characters.
+- Settings key cardNamingEnabled defaults true. Disabling it hides the rename action while retaining saved names.
+- HistoryRepository.setCustomName updates only the matching item by existing text+timestamp identity; it does not change clipboard content or group membership.
+- Existing overflow-menu drag reorder remains; Settings now exposes a direct reset to the approved default order: groups, cleanup, history, private, pair.
+- Added HistoryFileSnapshotTest.customCardNameSurvivesSnapshotRoundTripAndLegacyRowsDefaultToNull.
+
+Commits: 8e2976b2, b8010dcf, f760ad49, f050580b, c3da27b3, ca6a2afc, cd7ab4b8.
+
+Validation: exact-head CI run 49509741301 / run 630 is pending. The earlier run 625 passed only for its earlier source SHA and does not validate this batch. No APK, build, test, or device acceptance is claimed for this batch yet.

@@ -762,3 +762,10 @@
 - Corrected a Keystore identity data-class warning that would become a Kotlin 2.1 error; exact-head CI run 49500011495 passed.
 - Inspected Release APK signer continuity against the preceding CI Release artifact; v1/JAR signature verified and certificate fingerprints match. Installed-device and APK v2/v3 verification remain pending.
 - Retired the stale ZIP import workflow and archive, moved historical patch notes to docs/archive, consolidated design/privacy documents, and rewrote security status to distinguish implemented controls from planned work.
+
+## 2026-12-15 — Floating Shelf card naming and menu ordering
+
+- Added optional individual names for text and image cards, with save/edit/clear controls and local snapshot persistence.
+- Added a Settings switch to show/hide the card-naming action without deleting existing names.
+- Added a visible reset for the existing drag-reorderable overflow menu. Default sequence remains Groups & multiselect, Cleanup & undo, History & shelf, Private mode, Pair device.
+- Added regression coverage for card-name persistence and legacy records. Exact-head CI run 630 is pending.

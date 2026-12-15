@@ -126,3 +126,10 @@ Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the o
 - Add independent Settings controls for toolbar actions, filters/search, and 3D surfaces; provide global/per-surface 3D enablement, depth, corner radius, reset, and preview/apply/cancel where practical.
 - Pairing QR must remain unobstructed with instructions below/outside. Pairing screen follows the effective app Light/Dark/System preference.
 - This unified layout is approved but not yet implemented. Start from the latest verified checkpoint; do not redo the completed repair batch. Keep PR #1 Draft/unmerged until device acceptance. Never uninstall or clear data.
+
+### 2026-12-15 — Per-card naming and menu ordering continuation
+- Latest source batch adds local-only custom names to text/image Shelf cards, including save/edit/clear and Settings toggle cardNamingEnabled.
+- Existing atomic history snapshot stores names; old snapshots remain compatible. Name updates match the existing item identity (text + timestamp) and do not change clipboard content or group membership.
+- Menu action order remains drag-reorderable in Settings; a visible reset button restores the approved sequence Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device.
+- Added snapshot regression test for custom-name round-trip and legacy records.
+- Exact-head run 630 (49509741301) is pending. Poll it before further source changes; inspect failures rather than blind reruns. PR #1 remains Draft/unmerged. Device acceptance is still required.

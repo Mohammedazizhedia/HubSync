@@ -596,3 +596,14 @@ This phase was explicitly added by the user and must finish **before final closu
 **Important signing boundary:** CI proves a Release artifact was built using the configured persistent keystore. It does not yet prove the downloaded APK's signer fingerprint matches the app currently installed on the user's device. That comparison and update-install test remain mandatory.
 
 **Exit gate:** audit findings resolved or explicitly accepted; no critical/high issue remains; repository has one canonical maintained copy per asset/document; Arabic guide matches the accepted app; exact-head CI and APK signature verification pass; existing-install update and device/two-device acceptance are recorded; only then may PR #1 be approved/merged and a release declared.
+
+## 2026-12-15 — Current Floating Shelf batch
+
+- [x] Add per-card optional custom name for text and image cards.
+- [x] Persist names in the existing local atomic history snapshot; legacy entries remain compatible.
+- [x] Add Settings toggle to show/hide card naming without deleting names.
+- [x] Add save, edit and clear flows; do not mutate clipboard payload or group identity.
+- [x] Preserve drag-reorderable overflow menu and add a visible reset to the approved default order.
+- [ ] Exact-head CI for run 630: Debug, signed Release, JVM tests, XML validation and artifacts.
+- [ ] Physical acceptance: name/edit/clear two separate cards, restart persistence, toggle off/on retention, image card naming, and verify menu drag/reset on device.
+- [ ] Keep PR #1 Draft/unmerged until device acceptance and outstanding release gates close.

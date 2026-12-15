@@ -181,3 +181,11 @@ Every new or changed visual control must be configurable in Settings, including:
 - Persistence must use a stable, collision-resistant item identity and remain local-only unless a separate sync requirement is explicitly approved. Never derive a display name from clipboard secrets automatically.
 - Acceptance: name two different cards independently; edit and clear a name; restart the app and confirm persistence; disable/enable naming and confirm saved names remain; verify image cards; confirm clipboard content and existing sync/history behavior are unchanged.
 - Implementation and automated validation are pending; this section records approved scope, not a completed feature.
+
+## Implementation checkpoint — per-card naming and menu ordering (2026-12-15)
+
+- Source now includes optional ShelfItem.customName, local history snapshot persistence, and backward-compatible null defaults for old records.
+- Text and image cards display a saved name and provide a per-card save/edit/clear action when cardNamingEnabled is enabled in Settings. Disabling the setting hides the action but preserves names.
+- The existing overflow menu action list remains drag-reorderable in Settings; a reset control now restores Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device.
+- Automated snapshot regression coverage has been added. Exact-head CI run 630 is pending; this is not yet marked build-validated or physically accepted.
+- Acceptance gate: independently name multiple cards, edit and clear, restart persistence, disable/enable retention, image-card coverage, and drag/reset menu order on phone/tablet. Confirm no change to clipboard content, grouping, or sync behavior.

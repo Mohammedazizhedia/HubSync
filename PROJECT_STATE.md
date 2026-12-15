@@ -139,3 +139,13 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - Release signer SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`; matches the prior CI Release artifact. v1/JAR signature verified. v2/v3 and installed-app signer comparison remain open.
 - Repository cleanup: retire stale ZIP importer, remove stale BFB.txt, archive historical patch/build notes, consolidate design/privacy docs, and rewrite security status to separate implemented controls from planned work.
 - Device acceptance, two-device sync, at-rest encryption/migration, and final signature/update checks remain open.
+
+## 2026-12-15 — Per-card naming + menu order controls (source committed; CI pending)
+
+- Added optional customName to each ShelfItem; names are stored in the existing atomic local history snapshot. Legacy rows decode with no custom name.
+- Text and image cards display the custom name when present. Their action row has a Name card action when Settings → Menu & shelf header → Allow naming individual cards is enabled.
+- Rename supports save, edit, and clear; name length is capped at 48 characters. The setting defaults on. Turning it off hides the naming action without deleting stored names.
+- Custom names are local display metadata; clipboard payload, group name/membership, timestamps, pin/paste state and item identity are unchanged. No sync payload field was added.
+- Existing menu drag-reorder editor remains in Settings and now has a visible Restore default menu order action. Default order: Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device. Hidden actions retain their positions.
+- Source commits: 8e2976b2, b8010dcf, f760ad49, f050580b, c3da27b3, ca6a2afc, cd7ab4b8.
+- Regression test added for custom-name snapshot round-trip and legacy-null behavior. Exact-head CI run 49509741301 (run 630) is pending; no build/test success is claimed yet. Physical UI acceptance remains open.
