@@ -816,6 +816,10 @@ class ShelfController(
         // A dedicated open-state drag target avoids conflicts with the scrollable shelf content.
         grip.visibility = View.GONE
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, headerPx))
+        // Place the drag grip above the toolbar so child scroll/list views cannot consume its touch stream.
+        val gripParams = FrameLayout.LayoutParams(px(42), px(4), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        gripParams.topMargin = px(3)
+        root.addView(grip, gripParams)
         val sbp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, selectBarPx)
         sbp.topMargin = headerPx
         root.addView(selectBar, sbp)
@@ -1347,7 +1351,8 @@ class ShelfController(
         categoryBar.visibility = View.GONE
         selectBar.visibility = if (open && selectMode) View.VISIBLE else View.GONE
         scroll.visibility = if (open || mode == Mode.PEEK) View.VISIBLE else View.GONE
-        grip.visibility = View.GONE
+        // The open-state grip is a real drag target; keep it visible only while expanded.
+        grip.visibility = if (open) View.VISIBLE else View.GONE
         closedTile.visibility = if (mode == Mode.BAR) View.VISIBLE else View.GONE
         closedHintTv.visibility = if (mode == Mode.BAR && ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR) View.VISIBLE else View.GONE
         menuBtn.visibility = if (ShelfSettings.menuVisible()) View.VISIBLE else View.GONE
