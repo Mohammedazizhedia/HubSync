@@ -912,8 +912,13 @@ class ClipboardAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    override fun onUnbind(intent: Intent): Boolean {
+        if (instance === this) instance = null
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
-        instance = null
+        if (instance === this) instance = null
         handler.removeCallbacksAndMessages(null)
         try {
             lockReceiver?.let { unregisterReceiver(it) }
