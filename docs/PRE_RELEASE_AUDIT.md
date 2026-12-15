@@ -86,3 +86,12 @@
 - Do not delete files based only on filename similarity; compare content, references, history, and role first.
 - Do not claim optimization, cleanup, signature compatibility, or device validation without evidence.
 - Keep PR #1 Draft/unmerged until all required acceptance gates pass.
+
+
+## First code-audit finding — 2026-12-15
+
+- CI run 49485671406 exposed a Kotlin warning in `AndroidKeystoreDeviceIdentityStore.Identity`: a private primary constructor on a data class is exposed through the generated `copy()` method, and Kotlin warned this becomes an error in Kotlin 2.1.
+- Confirmed the identity holder is only consumed through its read-only properties and `sign()`; the Android Keystore test verifies identity reload/signature behavior and does not depend on data-class equality/copy/destructuring.
+- Replaced `internal data class Identity` with `internal class Identity` in commit `ba637832920d47af4606ffc865e51a17565ee01c`. This removes the generated copy API that could expose the Keystore private-key handle while retaining the constructor/properties/signing method.
+- **Validation pending:** exact-head CI must compile and run unit tests after this source change. Android Keystore instrumentation test remains a separate device/instrumentation gate; hosted JVM unit tests do not execute it.
+- Other compiler/API deprecation warnings and GitHub Actions Node 20/setup-java warnings were observed. They are recorded for prioritized review; do not perform broad API migrations without checking supported SDK behavior and tests.
