@@ -1,3 +1,9 @@
+## 2026-12-15 — CI repair for clipboard queue regression test
+
+- Run 657 built Debug and signed Release APKs and verified the pinned release certificate, then failed in unit-test compilation because `ClipboardCaptureQueuePolicyTest.kt` used `assertTrue` without importing it.
+- Added the missing JUnit `assertTrue` import in commit `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. No production behavior changed.
+- A fresh exact-head workflow is required; no test pass or APK artifact is claimed yet.
+
 ## 2026-12-15 — Restore direct group rename from the Shelf
 
 - Restored the Shelf group-card Rename action to open the existing `GroupNameActivity` editor directly, without navigating through Settings.
