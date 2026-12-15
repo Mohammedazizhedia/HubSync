@@ -12,6 +12,11 @@ Application ID: `com.bfbai.superhub`
 3. Read `docs/DECISIONS.md` before changing persistence, identity, signing, or pairing.
 4. Inspect the latest GitHub Actions run before editing source.
 
+## Approved brand baseline
+- Default launcher icon approved by user: the supplied navy HubSync mark with three horizontal light bars and cyan vertical accent.
+- Current manifest/default launcher alias already reference `@mipmap/ic_hubsync`, which matches the approved mark.
+- Keep the alternate Hub, Aurora, and Clip launcher choices available.
+
 ## Last verified source state
 - Source import commit: `7a71a8e4ccb477457ba724b4c1782f2f4ea1953d`.
 - Project-state documentation commit: `1b757ccaaf059df2d2cf23a23609bafc8bd15e51`.
