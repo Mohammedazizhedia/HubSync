@@ -2226,15 +2226,6 @@ class ShelfController(
 
     private fun openNameDialog(dialogMode: String, groupId: String?, current: String?) {
         setMode(Mode.BAR)
-        if ((dialogMode == GroupNameActivity.MODE_NAME_NEW || dialogMode == GroupNameActivity.MODE_RENAME) && groupId != null) {
-            val editor = Intent(ctx, SettingsActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_ID, groupId)
-                .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_NAME, current.orEmpty())
-            runCatching { ctx.startActivity(editor) }
-                .onFailure { toast(tr("تعذر فتح تعديل المجموعة من الإعدادات", "Could not open group editing in Settings")) }
-            return
-        }
         val i = Intent(ctx, GroupNameActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         i.putExtra(GroupNameActivity.EXTRA_MODE, dialogMode)
