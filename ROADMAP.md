@@ -662,3 +662,6 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Verify Notes keyboard behavior with cursor near the final line and save controls visible on device; source currently has adjustResize/imePadding/vertical scrolling, but physical behavior is unverified.
 - [ ] Plan safe integration for PR #1: current compare is diverged (805 ahead / 17 behind), mergeable=false. No merge or rebase performed.
 - [ ] Keep at-rest encryption and migration/rollback for History and My Notes open; current JSON files are not encrypted at rest.
+
+- [x] Complete source-level key-to-control audit for 77 registered Settings values; expose the missing card-gradient-end opacity slider.
+- [ ] Exact-head CI and on-device persistence/behavior checks remain open for `d46e2645ced54272ec97b5874f0683e85d3b2dd8`.
