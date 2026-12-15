@@ -645,3 +645,22 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Exact source CI run `49429865980` (run 577) passed Debug build, persistent-signed Release build, Android resource XML validation, and `:androidApp:testDebugUnitTest`; both APK artifacts uploaded successfully.
 - Debug artifact ID `16827569278`; Release artifact ID `16828841301`. This closes the compile/test gate for the source commit, not UI acceptance.
 - Remaining acceptance: multiline/empty selection behavior, formatting after save/reopen, search/share representation, RTL/accessibility, and physical phone/tablet rendering.
+
+
+## 2026-12-15 — QR / Pairing theme / Floating Shelf depth repair CI closure
+
+- Exact repair source commit: 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
+- GitHub Actions run 49478566516 (run 593) passed Android resource XML validation, Debug APK build, persistent-signed Release APK build, JVM unit tests, artifact naming, and artifact uploads.
+- Release artifact ID 16851825345; artifact ZIP digest sha256:35d437e77b910369adc5758bc4268e8904a51ec5398e2644e0eab707903dce7a.
+- Debug artifact ID 16851635239; artifact ZIP digest sha256:bd44ebbf2f6e2e73a6f11899a7a414d036c21406020e576c931e75397c7db41c.
+- Artifacts are available at https://github.com/Mohammedazizhedia/HubSync/actions/runs/49478566516. Digests identify the artifact ZIPs, not the APKs inside them.
+- Automated build/test gate is closed for this repair commit. QR decoding and physical-device confirmation of launcher icon, QR scanning, visible 3D depth, and Pairing Light/Dark behavior remain open. Do not claim visual acceptance yet.
+
+## 2026-12-15 — User-approved unified shelf layout (not implemented)
+
+- One toolbar only: My Notes, Settings, searchable Groups dropdown, overflow, Close. Existing group names remain in that dropdown; do not add a second group-navigation strip.
+- Merge existing Groups and Shelf content lists into one expandable/collapsible workspace without changing user data, group membership, item identity, or sync behavior.
+- Keep All/Text/Images/Links filters compact and supported by existing content types; avoid a second permanent toolbar row.
+- Group overflow actions into concise sections; avoid duplicate toolbar actions and long flat menus.
+- Add independent Settings visibility/customization for toolbar actions, filters/search, and supported 3D surfaces; include global/per-surface 3D controls, depth, corner radius, reset, and preview/apply/cancel where practical.
+- Pairing QR instructions remain outside/below the scan zone; Pairing follows effective app theme overrides. Scope is approved but not yet implemented or device-verified.
