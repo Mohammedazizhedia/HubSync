@@ -82,3 +82,11 @@ Next gate is physical-device acceptance on phone/tablet. Do not merge or claim v
 - Toolbar supports bold, italic, underline, bullet lines, and four text colors using inline markers in the existing body field. Existing plain text remains backward-compatible; no data migration performed.
 - Run 557 (`49392396166`) succeeded for Debug, signed Release, Unit Tests, XML validation, and artifact uploads at source `f48e323`; it predates this Notes commit. Do not use those APKs as a test of the Notes changes.
 - No build was started after `f997ef7`. Next: review formatting behavior and tests, update remaining continuity docs, then trigger exact-head CI. Device acceptance remains pending. PR #1 stays Draft/unmerged.
+
+## Latest CI closure — 2026-12-15
+
+- Fixed the Notes compile blocker by removing the invalid explicit Compose `weight` import in commit `1b86018d5c5c44e790e9b4c1f63fe144b3633549`.
+- Run `49429865980` (run 577) passed all workflow steps: XML validation, Debug APK, persistent-signed Release APK, JVM unit-test task, artifact naming, and both uploads.
+- Debug artifact `16827569278`; Release artifact `16828841301`. Download both from https://github.com/Mohammedazizhedia/HubSync/actions/runs/49429865980
+- PR #1 head is now `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf`; the only commit after tested source `1b86018` edits PROJECT_STATE.md, so app source matches the tested commit.
+- Build evidence is not physical-device acceptance. Next gate: install/launch the signed Release APK as an update over the existing installation (never uninstall/clear data), then review Notes formatting, shelf states, drag/drop, and pairing on the target phone/tablet. Keep PR Draft until acceptance.
