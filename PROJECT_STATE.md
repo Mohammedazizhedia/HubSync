@@ -81,3 +81,11 @@ Obtain a fresh GitHub Actions run on corrected head `da2468ce6ddad5cf17d629be418
 - Added lightweight selection formatting: bold, italic, underline, bullet lines, and four text colors. Formatting is stored as backward-compatible inline markers in the existing body string; existing plain-text notes remain readable and unchanged.
 - CI run `49392396166` (run 557) passed Debug, signed Release, Unit Tests, XML validation, and both APK artifact uploads on earlier source `f48e32397516e021410aee630a581f25d94e27d5`. It does NOT validate the Notes increment at `f997ef7`.
 - No build has been started for the Notes increment. Next gate: finish source/spec review and update continuity docs, then run exact-head CI; physical device review remains separate.
+
+
+## Latest Notes compile correction — 2026-12-15
+
+- Exact PR-head CI run `49429390205` (run 576) failed at `:androidApp:compileDebugKotlin` in `NotesActivity.kt:26`: the explicit import of `androidx.compose.foundation.layout.weight` attempted to access an internal Compose symbol. Resource XML validation passed; Debug compilation failed, so Release, unit tests, and artifact uploads were skipped.
+- Corrected in commit `1b86018d5c5c44e790e9b4c1f63fe144b3633549` by removing only that invalid import; no note UI or persistence behavior was changed.
+- New exact-head CI after this correction is required. No APK is available from run 576; do not distribute older artifacts as validation of this code.
+- Current PR remains Draft/open/unmerged. Physical-device acceptance remains outstanding.
