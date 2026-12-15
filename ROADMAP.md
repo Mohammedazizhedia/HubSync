@@ -670,3 +670,15 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] CI trigger/build gate remains blocked: latest successful run #679 belongs to main SHA `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`, not this branch. Current head `c6388f91b64fb5ba0e52e0226bf6064760cad17f` has no associated workflow run. The connected GitHub actions here are read-only for workflow dispatch.
 - [ ] PR #1 current compare: diverged, 17 commits behind main, mergeable=false (ahead count changes as branch commits are appended); no merge/rebase.
 - [x] Consult current Context7 Compose Foundation and AndroidX docs before considering any keyboard/focus code change; existing Notes editor uses IME padding and scroll.
+
+ 
+## 2026-12-15 — Settings import integrity gate
+
+- [x] Stage and validate all supplied settings and privacy values before applying any imported value.
+- [x] Reject unsupported schema versions, malformed types, invalid icon/preset keys, invalid privacy mode/arrays, and unsupported auto-wipe periods without partial mutation.
+- [x] Add four Android instrumentation regression tests for valid import and invalid-payload non-mutation.
+- [ ] Compile and execute the instrumentation tests on CI/device; source tests are added but not yet run.
+- [ ] Run exact-head Debug + signed Release CI, JVM tests, resource/hygiene checks, APK identity/signature checks; no APK from the current head exists yet.
+- [ ] Install/update-test the verified Debug APK on device without uninstalling or clearing data.
+- [ ] Continue physical acceptance of 3D settings, Quick Note, keyboard behavior, and shelf interactions.
+- [ ] Keep PR #1 Draft/unmerged until safe integration and device acceptance; current compare is 826 ahead / 17 behind and mergeable=false.
