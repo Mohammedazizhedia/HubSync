@@ -44,6 +44,22 @@ class ShelfSettingsImportTest {
     }
 
     @Test
+    fun invalidBehaviorChoiceDoesNotPartiallyApplyEarlierSettings() {
+        ShelfSettings.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original = ShelfSettings.num("cornerDp")
+        try {
+            val accepted = ShelfSettings.importJson(
+                """{"hubsync":1,"cornerDp":42,"openOnCopy":"unknown"}"""
+            )
+
+            assertFalse(accepted)
+            assertEquals(original, ShelfSettings.num("cornerDp"), 0f)
+        } finally {
+            ShelfSettings.setNum("cornerDp", original)
+        }
+    }
+
+    @Test
     fun validSettingsPayloadIsApplied() {
         ShelfSettings.init(InstrumentationRegistry.getInstrumentation().targetContext)
         val original = ShelfSettings.num("cornerDp")
