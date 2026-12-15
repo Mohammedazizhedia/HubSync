@@ -234,6 +234,14 @@ object HistoryRepository {
     fun keyOf(i: ShelfItem): String =
         i.timestamp.toString() + "|" + (i.imagePath ?: i.text.hashCode().toString())
 
+    /** Persist a local-only display name without changing clipboard content or item identity. */
+    fun setCustomName(item: ShelfItem, name: String?) {
+        val value = name?.trim()?.take(48)?.takeIf { it.isNotEmpty() }
+        _items.update { list ->
+            list.map { current -> if (same(current, item)) current.copy(customName = value) else current }
+        }
+    }
+
     fun isRemote(i: ShelfItem): Boolean = remoteKeys.contains(keyOf(i))
 
     private fun isTombstoned(item: ShelfItem): Boolean = deletionTombstones.contains(item)
