@@ -664,3 +664,15 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Group overflow actions into concise sections; avoid duplicate toolbar actions and long flat menus.
 - Add independent Settings visibility/customization for toolbar actions, filters/search, and supported 3D surfaces; include global/per-surface 3D controls, depth, corner radius, reset, and preview/apply/cancel where practical.
 - Pairing QR instructions remain outside/below the scan zone; Pairing follows effective app theme overrides. Scope is approved but not yet implemented or device-verified.
+
+
+## 2026-12-15 — Pre-closure audit opened and first code warning corrected
+
+- User added a mandatory pre-closure phase covering functional/code review and optimization, repository restructuring and removal of verified redundant copies, data/documentation updates, a professional Arabic user guide, and cryptographic signing verification.
+- Added [docs/PRE_RELEASE_AUDIT.md](docs/PRE_RELEASE_AUDIT.md) with closed-plan work packages and exit gates.
+- Added [docs/USER_GUIDE_AR.md](docs/USER_GUIDE_AR.md) as a practical Arabic draft. It explicitly distinguishes implemented workflows from features still awaiting encryption, device acceptance, and two-device sync verification; screenshots and final wording remain pending accepted UI.
+- Refreshed README as the repository entry point and linked the roadmap, state, status, audit, user guide, security, privacy, and release history.
+- CI run `49485671406` on source `345d1b3f1827c6ecfedb0a5185b763c43166036d` passed XML validation, Debug build, persistent-signed Release build, JVM unit tests, and both artifact uploads. Signing secrets were present; certificate inspection, signed Release build, and upload steps succeeded. Artifacts: Release `16856360485`, Debug `16856215863`.
+- CI compiler warning identified a Kotlin 2.1 future error: `AndroidKeystoreDeviceIdentityStore.Identity` was a data class with a private constructor, allowing generated `copy()` exposure of the private-key handle. Changed it to a regular class in commit `ba637832920d47af4606ffc865e51a17565ee01c`; exact-head CI is required before this correction is considered validated.
+- Additional deprecated Android API, Kotlin, and GitHub Actions runtime warnings remain queued for targeted review.
+- **Not completed:** repository duplicate deletion/restructure, APK extraction and certificate fingerprint comparison against installed app, physical-device acceptance, two-device LAN/Relay testing, encryption/migration, and final user-guide screenshots.
