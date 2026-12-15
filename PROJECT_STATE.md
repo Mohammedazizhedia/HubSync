@@ -7,41 +7,41 @@ Current app version: 1.0.4
 Current Android versionCode: 331
 Android applicationId: com.bfbai.superhub (compatibility-sensitive; do not change without approval)
 
-## Verified baseline
-- The repository contains the Android project modules `:androidApp` and `:shared`.
-- Stage 1 baseline and Stage 2 integration are present; Stage 7 visual/capture changes are included in version 1.0.4 (build 331).
-- The latest source import commit is `7a71a8e4ccb477457ba724b4c1782f2f4ea1953d`.
-- The CI workflow exists at `.github/workflows/hubsync-ci.yml`; it builds Debug, conditionally builds signed Release, runs `:androidApp:testDebugUnitTest`, and uploads APK artifacts.
-- No successful build, unit-test, or physical-device validation is verified in the current project record. The prior setup notes report Gradle 8.9 download failure due to network resolution.
+## Verified build baseline
+- Android modules: `:androidApp` and `:shared`.
+- Main revision `c6cc2f3ab99d141fcda468b7ad3eba8a79aa6436` passed GitHub Actions run [49555654902](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49555654902).
+- Verified steps: Debug APK build, persistent-signed Release APK build, `:androidApp:testDebugUnitTest`, and upload of both APK artifacts.
+- Artifacts: `HubSync-v1.0.4-build331-debug` and `HubSync-v1.0.4-build331-release`; both are present and unexpired.
+- Release signing setup and certificate listing step succeeded. This confirms CI signing configuration was usable; it does not by itself prove update installation on the user's device.
+- Gate 0 (reproducible CI build, unit tests, artifacts/signing inspection) is CLOSED. No physical-device validation is implied.
 
 ## Approved launcher icon
 - User-approved default: navy rounded-square HubSync mark with three horizontal light bars and a cyan vertical accent, matching the supplied reference image.
 - The manifest already points the application icon to `@mipmap/ic_hubsync`; `AliasShelf` is enabled and also uses `@mipmap/ic_hubsync`.
-- Existing alternate launcher choices (Hub, Aurora, Clip aliases) are retained. The approved mark is the default; alternatives remain selectable.
-- This approval required no resource or manifest change because the current default resources already depict the approved mark. Build/device appearance remains pending Gate 0 validation.
+- Existing alternate launcher choices (Hub, Aurora, Clip aliases) are retained. This was an approval of an existing icon, not a new icon implementation or resource change.
+
+## Standalone My Notes — current source location
+- Implementation is on branch `fix/privacy-disclosure-sync-v1`, tracked by Draft PR [#1](https://github.com/Mohammedazizhedia/HubSync/pull/1); it is not part of `main` yet.
+- The branch contains `NotesActivity.kt`, `PersonalNotesRepository.kt`, a dedicated typed note-transfer protocol, shelf entry points, and focused policy/protocol tests.
+- Requested editor behaviors present in source: separate elevated title/body cards; compact formatting controls (bold, italic, underline, H1/H2, bullets, numbered list, checklist, quote, four inline colors); 550ms autosave; save again on exit; keyboard-aware scrolling; automatic content direction for Arabic RTL / English LTR; saved-note preview cards; search, delete/undo, and explicit note sharing.
+- Branch head `51a57eb33a82830676b17fd86adfd1cb85809ba8` passed exact-head GitHub Actions run [49551910232](https://github.com/Mohammedazizhedia/HubSync/actions/runs/49551910232), including Debug, persistent-signed Release, certificate continuity verification, unit tests, and artifact uploads.
+- PR #1 remains Draft and unmerged. Physical-device acceptance is still required for editor layout, formatting round-trip, autosave/reopen, keyboard behavior, RTL/LTR, and shelf tap/long-press entry points. Do not merge or call the feature fully accepted until this is completed.
 
 ## Confirmed limitations / outstanding work
-- Local History JSON and image files are not encrypted at rest.
+- Local clipboard History JSON and image files are not encrypted at rest.
 - QR code generation exists; camera QR scanning is not implemented.
 - Biometric/PIN app lock and custom font import are not implemented.
 - Clipboard capture and source attribution need physical-device verification, including apps that restrict clipboard access (especially InstaPay).
-- The persistent signing key must be preserved. Never generate a replacement key or change applicationId without explicit approval.
-- Signing secret names differ between documentation and workflow: setup notes mention `ANDROID_KEYSTORE_*`, while the current workflow and Gradle config read `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`. Do not expose, copy, or alter secret values. Confirm configuration only through workflow outcomes.
-
-## Latest documentation batch
-- Added `ROADMAP.md`, `docs/DECISIONS.md`, `docs/HANDOVER.md`, `docs/RELEASE_HISTORY.md`, `VERSION`, and `BUILD_NUMBER`.
-- Updated `CHANGELOG.md` with this continuity batch.
-- Latest documentation commit before the icon approval: `0ceda809d3d446db3da3e35d1e392fa2e1e0fd30`.
-- Workflow-run lookup still needs confirmation on the latest revision; no build/test success is claimed.
+- Signed Release update installation must be checked against the installed app without uninstalling or clearing data.
+- Preserve the persistent signing key and `applicationId`; never expose, copy, or alter secret values.
 
 ## Current execution gate
-1. Obtain a fresh GitHub Actions run for this exact source revision.
-2. Inspect build and unit-test results and fix only demonstrated failures.
-3. Confirm artifact creation and signing mode; do not treat Debug as an update-install APK.
-4. Resume the feature roadmap only after the baseline build/test gate is green.
+1. Complete physical-device acceptance for standalone My Notes and the Floating Shelf changes in Draft PR #1.
+2. Review the PR diff and acceptance evidence, then decide whether to mark it ready and merge.
+3. Continue with Gate 1 data-safety work only after the feature branch is integrated or explicitly deferred.
 
 ## Safety constraints
 - Preserve user data, pairing compatibility, History JSON/image paths, preferences, and the applicationId.
-- Never uninstall an existing installation as part of validation.
+- Never uninstall an existing installation or clear app data during validation.
 - Never commit keystores, passwords, tokens, or other secrets.
-- Update this file, ROADMAP.md, CHANGELOG.md, VERSION, BUILD_NUMBER, docs/DECISIONS.md, docs/RELEASE_HISTORY.md, and docs/HANDOVER.md at the end of each meaningful execution batch.
+- Update PROJECT_STATE.md, ROADMAP.md, CHANGELOG.md, and docs/HANDOVER.md after each meaningful execution batch. Update VERSION and BUILD_NUMBER only when app version/build actually changes.
