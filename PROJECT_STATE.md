@@ -226,3 +226,14 @@ Pairing requirements remain explicit: no text or overlay may cover the QR scan a
 - CI cross-check: the latest successful main-branch run found is #679 on `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`; it is not this feature branch. No workflow run is associated with latest reviewed source head. The CI workflow in main is active and includes workflow_dispatch, but the available GitHub connection exposes read-only workflow endpoints; no dispatch action is available here.
 - Context7 documentation review completed for Compose Foundation relocation/IME visibility and AndroidX BringIntoViewRequester. Notes editor already uses `imePadding` plus vertical scrolling; no extra focus/scroll code was added without device evidence.
 - Latest compare against main: diverged, 17 commits behind main, mergeable=false (ahead count changes as branch commits are appended). This replaces the earlier 805-ahead count.
+
+
+## 2026-12-15 — Review continuation and exact-head build gate
+
+- Latest inspected PR head before this checkpoint: `c164a62deaba6d479babec908235cb6a335fcd85`; PR #1 is Draft/open, diverged from `main` (821 ahead, 17 behind), and `mergeable=false`. No merge, rebase, or retarget was performed.
+- GitHub Actions run #662 succeeded at source SHA `51a57eb33a82830676b17fd86adfd1cb85809ba8`, including Debug APK, persistent-signed Release APK, certificate continuity, resource XML validation, and JVM unit tests. It is an earlier source SHA, not the latest inspected head; do not treat its APK as containing later Settings changes.
+- Source read-back confirms the 3D master is enforced inside `applyCardDepth`, with the shelf-tile and group switches independent; Quick Note tap opens its editor while the toolbar pencil opens the full Notes list.
+- The 77-key Settings audit now has visible controls for all registered settings. Standard setters persist through SharedPreferences; slider previews persist on release. This remains source-level evidence, not proof of restart/live behavior on physical devices.
+- New review finding: `ShelfSettings.importJson()` mutates registered settings while parsing each field, before validating the entire payload. A malformed later field can return failure after earlier values have already changed in memory. Add transactional validation/apply and regression tests before declaring import robust.
+- The CI workflow is active and runs on pull-request updates to `main`; the connected GitHub tools do not expose workflow-dispatch. This checkpoint commit is intended to trigger the normal PR CI. Verify the resulting run's exact `head_sha` before using its APK.
+- Still open: physical-device checks (settings persistence, independent 3D combinations, Quick Note, keyboard/IME), transactional import repair, at-rest encryption migration for Notes/History, and safe PR integration. No user data has been cleared.
