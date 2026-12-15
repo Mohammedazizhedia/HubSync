@@ -78,7 +78,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var captureTimeoutToken: Int = 0
     private var captureTimeoutRunnable: Runnable? = null
     // Clipboard listener snapshots are immutable and cheap to enqueue. Keep enough headroom for rapid bursts.
-    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = Int.MAX_VALUE)
+    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = MAX_PENDING_CAPTURE_REQUESTS)
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
