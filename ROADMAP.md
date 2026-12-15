@@ -1,3 +1,12 @@
+## CI launcher-icon assertion repair — 2026-12-15
+
+- [x] Confirm Debug APK build succeeds.
+- [x] Confirm instrumentation-test APK compilation succeeds (execution still pending).
+- [x] Confirm signed Release APK build and pinned certificate continuity succeed.
+- [x] Correct the `aapt dump badging` icon assertion to inspect the `application:` record (`e2a7c7d6dec5e3a5e7c0957cf2636eaaa2337126`).
+- [ ] Rerun CI on the exact updated branch head; confirm unit tests and artifact upload.
+- [ ] Install and verify the resulting APK on the target device.
+
 ## CI dependency transport recovery — 2026-12-15
 
 - [x] Diagnose run 684: Maven Central HTTP 429 throttling during dependency resolution.
