@@ -798,10 +798,20 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
     }
     ShelfSettings.changes.collectAsState().value
     PrivacyPolicy.changes.collectAsState().value
+    var enabled by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf(ClipboardAccessibilityService.instance != null) }
     var shown by remember { mutableStateOf(ClipboardAccessibilityService.instance?.shelfShown == true) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(ctx) {
         while (true) {
+            enabled = try {
+                val manager = ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+                val expected = ComponentName(ctx, ClipboardAccessibilityService::class.java)
+                manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                    .any { info ->
+                        val serviceInfo = info.resolveInfo?.serviceInfo
+                        serviceInfo != null && ComponentName(serviceInfo.packageName, serviceInfo.name) == expected
+                    }
+            } catch (_: Exception) { false }
             running = ClipboardAccessibilityService.instance != null
             shown = ClipboardAccessibilityService.instance?.shelfShown == true
             delay(1500)
@@ -974,8 +984,13 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text("HubSync", color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            if (running) t("● الخدمة شغالة", "● Service running") else t("● الخدمة مقفولة", "● Service is off"),
-                            color = if (running) p.accent else p.danger, fontSize = 13.sp
+                            when {
+                                running -> t("● الخدمة متصلة", "● Service connected")
+                                enabled -> t("● مفعّلة — جاري الاتصال", "● Enabled — waiting to connect")
+                                else -> t("● الخدمة غير مفعّلة", "● Service is off")
+                            },
+                            color = if (running) p.accent else if (enabled) p.sub else p.danger,
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -985,7 +1000,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                         .horizontalScroll(rememberScrollState())
                         .padding(start = 16.dp, end = 8.dp, bottom = 12.dp)
                 ) {
-                    Btn(t("إعدادات الإتاحة", "Accessibility"), filled = !running) {
+                    Btn(t("إعدادات الإتاحة", "Accessibility"), filled = !enabled) {
                         val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         ctx.startActivity(i)
