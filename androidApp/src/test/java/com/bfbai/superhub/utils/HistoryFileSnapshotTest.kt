@@ -43,6 +43,21 @@ class HistoryFileSnapshotTest {
     }
 
     @Test
+    fun customCardNameSurvivesSnapshotRoundTripAndLegacyRowsDefaultToNull() {
+        val item = ShelfItem("clipboard payload", "Chrome", 98L, customName = "Project link")
+        val decoded = HistoryFileSnapshotCodec.decode(
+            HistoryFileSnapshotCodec.encode(HistoryFileSnapshot(items = listOf(item)))
+        )
+        assertEquals("clipboard payload", decoded.items.single().text)
+        assertEquals("Project link", decoded.items.single().customName)
+
+        val legacy = HistoryFileSnapshotCodec.decode(
+            """[{"text":"old","source":"Chrome","timestamp":99}]"""
+        )
+        assertNull(legacy.items.single().customName)
+    }
+
+    @Test
     fun tombstoneKeyIsStableOpaqueAndContentSensitive() {
         val first = ShelfItem("private clipboard content", "Chrome", 100L)
         val same = ShelfItem("private clipboard content", "Chrome", 100L)
