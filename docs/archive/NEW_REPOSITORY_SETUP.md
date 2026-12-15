@@ -1,3 +1,5 @@
+> **ARCHIVED — DO NOT USE AS CURRENT INSTRUCTIONS.** This guide describes the retired ZIP-import workflow and obsolete secret names. The project is already maintained directly in this repository. Use the root README and current CI workflow.
+
 # HubSync — repository and update setup
 
 ## Project identity and compatibility

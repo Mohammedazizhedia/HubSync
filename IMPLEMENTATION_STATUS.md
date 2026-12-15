@@ -686,3 +686,13 @@ Source work authored on `fix/privacy-disclosure-sync-v1`:
 - Compared against prior Release artifact `16851825345`: certificate SHA-256 is identical. This confirms signing continuity across these two CI artifacts.
 - APK v2/v3 signature verification and comparison with the user's currently installed APK remain open; no update installation is claimed.
 - Exact-head CI for the Keystore Identity class correction is pending as run `49500011495` (no runner assigned at last check).
+
+
+## 2026-12-15 — Exact-head CI and repository hygiene audit
+
+- CI run `49500011495` passed all steps on PR snapshot `777edcbdc3b8c02265eda4a0baa28c9ce37f15ea`: resource XML validation, Debug APK, persistent-signed Release APK, JVM unit tests, naming, and both uploads.
+- This snapshot includes source fix `ba637832920d47af4606ffc865e51a17565ee01c`, replacing the Keystore identity data class with a regular class to prevent generated `copy()` from exposing a private-key handle.
+- Artifacts: Release `16860450222`; Debug `16858988689`. Release APK SHA-256 `baa3ce43529238c1563943f5510f64ae4e45d3c038936220f6619cd1917f7ff7`.
+- Signer SHA-256 `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34` matches the previous CI Release artifact; v1/JAR verification passed. v2/v3 and installed-device comparison remain pending.
+- Repository cleanup retires the stale source ZIP importer and BFB.txt, archives historical patch notes/setup, consolidates design/privacy documentation, and replaces inaccurate security design claims with implementation-accurate status.
+- Physical device tests, Android instrumentation, two-device LAN/Relay, local History/image encryption, and final update-install acceptance remain open.

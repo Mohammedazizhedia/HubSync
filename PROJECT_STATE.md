@@ -129,3 +129,13 @@ Display filters such as All, Text, Images, and Links (only where supported) must
 Pairing requirements remain explicit: no text or overlay may cover the QR scan area; explanatory text stays outside/below the code. PairingActivity must follow the app's effective Light/Dark/System setting, including explicit app overrides. The Floating Shelf and group/item cards need visibly testable 3D depth that can be disabled or adjusted independently.
 
 **Status:** approved scope only; unified-toolbar implementation has not started. Existing QR/theme/3D/launcher repair source passed CI run 593 at 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f; physical confirmation and QR decoding remain open. PR #1 remains Draft/unmerged.
+
+
+## 2026-12-15 — Pre-closure audit and repository cleanup checkpoint
+
+- Mandatory P6 audit: `docs/PRE_RELEASE_AUDIT.md`; Arabic user guide draft: `docs/USER_GUIDE_AR.md`.
+- CI run `49500011495` passed on PR snapshot `777edcbdc3b8c02265eda4a0baa28c9ce37f15ea`, including Debug, persistent-signed Release, JVM unit tests, XML validation, and both artifacts. It includes Keystore identity fix `ba637832`; subsequent commits in this branch are documentation/repository organization only.
+- Release artifact `16860450222`; Debug artifact `16858988689`. Extracted Release APK SHA-256: `baa3ce43529238c1563943f5510f64ae4e45d3c038936220f6619cd1917f7ff7`.
+- Release signer SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`; matches the prior CI Release artifact. v1/JAR signature verified. v2/v3 and installed-app signer comparison remain open.
+- Repository cleanup: retire stale ZIP importer, remove stale BFB.txt, archive historical patch/build notes, consolidate design/privacy docs, and rewrite security status to separate implemented controls from planned work.
+- Device acceptance, two-device sync, at-rest encryption/migration, and final signature/update checks remain open.

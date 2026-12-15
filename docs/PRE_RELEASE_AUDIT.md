@@ -37,12 +37,12 @@
 **Exit:** reviewed code map, prioritized findings, each accepted fix tested, and no unresolved critical/high finding.
 
 ### C. Repository restructuring and cleanup
-- [ ] Inventory every root-level file, documentation file, build output, generated file, binary, archive, duplicate, and obsolete experiment.
-- [ ] Define a stable structure for app code, shared code, docs, assets, scripts, and release records.
-- [ ] Identify duplicate/obsolete copies by content hash and Git history; distinguish canonical source from historical evidence.
-- [ ] Delete only confirmed unnecessary copies; retain legal notices, source assets, Gradle wrapper, migration fixtures, and release provenance.
-- [ ] Move files in small commits, repair all links/references, and verify Git history where useful.
-- [ ] Normalize filenames, README navigation, ownership, and contribution/build instructions.
+- [x] Inventory every root-level file, documentation file, build output, generated file, binary, archive, duplicate, and obsolete experiment.
+- [x] Define a stable structure for app code, shared code, docs, assets, scripts, and release records.
+- [x] Identify duplicate/obsolete copies by content, references, and Git history; distinguish canonical source from historical evidence.
+- [x] Delete only confirmed unnecessary copies; retain legal notices, source assets, Gradle wrapper, migration fixtures, and release provenance.
+- [x] Move historical files to docs/archive, repair README navigation, and preserve Git history.
+- [x] Normalize canonical documentation paths and README navigation; historical setup material is marked archived.
 - [ ] Add repository hygiene checks for accidental APK/keystore/secrets, generated build folders, and duplicate artifacts.
 
 **Exit:** clean root, one canonical copy per maintained document/asset, all references valid, build/tests pass. No keystore, passwords, clipboard data, pairing secrets, or user data in Git.
@@ -108,3 +108,16 @@
 - The local environment did not provide `apksigner`; APK Signature Scheme v2/v3 verification is therefore not independently confirmed in this inspection. Gradle config requests v1 and v2 signing, but configuration is not a substitute for APK-level verification.
 - The certificate has **not** yet been compared with the APK installed on the user's physical device. Update compatibility is not declared until that check and an in-place update test pass.
 - Latest PR CI for the Keystore warning correction is run `49500011495`, currently pending runner assignment; no validation claim for commit `ba637832` yet.
+
+
+## Repository cleanup execution — 2026-12-15
+
+- Baseline inventory: 173 tracked files, 26 root-level files, and 63 Android main Kotlin files.
+- Confirmed stale root duplicate: `BFB.txt` carried version 1.0.1/build 328 while `BFB.AI` carried version 1.0.4/build 331; repository code search found no references to `BFB.txt`.
+- Retired the 218 KB `HubSync-New-Repository.zip` and its manual extraction workflow. That workflow could re-import an old source snapshot over the live repository; it is no longer needed after the project was imported.
+- Moved historical patch notes and build-329 setup notes under `docs/archive/`; retained the history rather than discarding it. The old ZIP-based setup guide is archived with an explicit warning that its secret names and steps are obsolete.
+- Consolidated the substantive root technical design into `docs/DESIGN.md`; moved the technical privacy implementation status to `docs/PRIVACY_IMPLEMENTATION_STATUS.md`.
+- Replaced the placeholder/stale `docs/SECURITY.md` with an evidence-based security status. The old 1.0.0 design draft is retained in the archive because it described unimplemented controls as if they were active.
+- Updated README navigation and BFB.AI canonical metadata. `VERSION`, `BUILD_NUMBER`, and `gradle.properties` all agree on 1.0.4/build 331.
+- Root clutter and stale importer are removed in the same atomic cleanup commit; no app source, app identity, signing secret, or user data is changed.
+- Remaining hygiene item: add automated repository checks for accidental secrets, APKs, generated build folders, and duplicate artifacts.

@@ -81,3 +81,13 @@
 - The signer certificate matches the prior Release artifact from run `49478566516` exactly.
 - APK Signature Scheme v2/v3 was not independently checked because `apksigner` was unavailable in the inspection environment. The signer has not yet been compared against the user's installed APK certificate, and no in-place update test is claimed.
 - Treat this as CI-artifact continuity evidence, not final installation-signature approval.
+
+
+## 1.0.4 / build 331 — Keystore warning correction and post-audit CI — 2026-12-15
+
+- Source fix: `ba637832920d47af4606ffc865e51a17565ee01c` changed the Android Keystore identity holder from data class to regular class, removing the generated `copy()` method that exposed a private-key handle and triggered a Kotlin 2.1 future-error warning.
+- PR workflow run `49500011495` passed all workflow steps on PR snapshot `777edcbdc3b8c02265eda4a0baa28c9ce37f15ea`: XML validation, Debug build, persistent-signed Release build, JVM unit tests, artifact naming, and uploads.
+- Release artifact `16860450222`; Debug artifact `16858988689`.
+- Extracted Release APK SHA-256: `baa3ce43529238c1563943f5510f64ae4e45d3c038936220f6619cd1917f7ff7`.
+- Release signer SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`; matches the prior CI Release artifact. v1/JAR verification passed.
+- APK v2/v3 verification, comparison with the user's installed APK, and in-place update installation remain open. No final release is declared.

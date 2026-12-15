@@ -19,7 +19,8 @@ HubSync is an Android clipboard and content workspace with a Floating Shelf, His
 - [Changelog](CHANGELOG.md) — chronological changes.
 - [Release History](docs/RELEASE_HISTORY.md) — build and artifact provenance.
 - [Handover](docs/HANDOVER.md) — continuity and next actions.
-- [Security](docs/SECURITY.md) and [Privacy](docs/PRIVACY.md) — security boundaries and privacy behavior.
+- [Technical Design](docs/DESIGN.md) — current component and data-flow overview.
+- [Security](docs/SECURITY.md), [Privacy](docs/PRIVACY.md), and [Privacy Implementation Status](docs/PRIVACY_IMPLEMENTATION_STATUS.md) — security controls, user-facing behavior, and implementation details.
 
 ## Build and validation
 

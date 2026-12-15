@@ -753,3 +753,12 @@
 
 - CI run 49478566516 passed Android resource validation, Debug, persistent-signed Release, JVM unit tests, and both artifact uploads at 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f.
 - Artifacts: Release 16851825345, Debug 16851635239. Automated success does not replace QR decoding or physical-device confirmation.
+
+
+## 2026-12-15 — Pre-closure audit and repository hygiene
+
+- Added mandatory pre-release audit covering functional optimization, architecture/security review, repository cleanup, Arabic user documentation, and cryptographic signing verification.
+- Added Arabic user guide draft and refreshed repository README navigation.
+- Corrected a Keystore identity data-class warning that would become a Kotlin 2.1 error; exact-head CI run 49500011495 passed.
+- Inspected Release APK signer continuity against the preceding CI Release artifact; v1/JAR signature verified and certificate fingerprints match. Installed-device and APK v2/v3 verification remain pending.
+- Retired the stale ZIP import workflow and archive, moved historical patch notes to docs/archive, consolidated design/privacy documents, and rewrote security status to distinguish implemented controls from planned work.
