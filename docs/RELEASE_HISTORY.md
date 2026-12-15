@@ -70,3 +70,14 @@
 - The mandatory audit includes functional/code optimization, architecture/security review, repository restructuring and duplicate cleanup, user documentation with real screenshots, APK signature verification, and update-install/data-preservation testing.
 - No version bump or release declaration is made. PR #1 remains Draft/unmerged.
 - First source correction after audit opening: `ba637832920d47af4606ffc865e51a17565ee01c` changes the Android Keystore identity holder from data class to regular class to prevent generated `copy()` from exposing the private-key handle. Exact-head CI is pending.
+
+
+### APK signer continuity inspection — partial — 2026-12-15
+
+- Downloaded Release artifact `16856360485` from run `49485671406`; extracted APK SHA-256: `b7496229bed1be39c870aa07b1994c468aa3d709398f7ec4bdcfc8bd81cfbb1b`.
+- Release artifact ZIP SHA-256: `dc9742358e2c2fca704cdee688bec51ceeddd14575d7d6bd9cb70edf3d13edb6`.
+- `jarsigner -verify` reported the APK's v1/JAR signature as verified.
+- Signer certificate SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`.
+- The signer certificate matches the prior Release artifact from run `49478566516` exactly.
+- APK Signature Scheme v2/v3 was not independently checked because `apksigner` was unavailable in the inspection environment. The signer has not yet been compared against the user's installed APK certificate, and no in-place update test is claimed.
+- Treat this as CI-artifact continuity evidence, not final installation-signature approval.
