@@ -537,6 +537,13 @@ object ShelfSettings {
                 if (!o.has(e.key)) continue
                 val value = o.get(e.key) as? String ?: return false
                 if (value.length > 256) return false
+                val valid = when (e.key) {
+                    "fontFamily" -> value in setOf("", "sans-serif", "sans-serif-condensed", "serif", "monospace", "casual", "cursive")
+                    "throwAction" -> value in setOf("hide", "collapse")
+                    "openOnCopy" -> value in setOf(ShelfBehavior.OPEN_PEEK, ShelfBehavior.OPEN_FULL, ShelfBehavior.OPEN_PULSE)
+                    else -> true
+                }
+                if (!valid) return false
                 stagedTexts += e to value
             }
 
@@ -575,6 +582,7 @@ object ShelfSettings {
 
                 fun readPackageSet(key: String): Set<String>? {
                     val array = priv.optJSONArray(key) ?: return if (priv.has(key)) null else emptySet()
+                    if (array.length() > 500) return null
                     val values = LinkedHashSet<String>()
                     for (i in 0 until array.length()) {
                         val value = array.get(i) as? String ?: return null
