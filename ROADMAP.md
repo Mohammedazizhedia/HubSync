@@ -1,3 +1,14 @@
+## 2026-12-16 — Accessibility service state detection
+
+- [x] Confirm Android Accessibility is enabled on the user's device; the in-app `Service Off` indicator was therefore not sufficient evidence of a disabled service.
+- [x] Replace singleton-only status inference with Android `AccessibilityManager` enabled-service detection for HubSync's exact component.
+- [x] Separate `Connected`, `Enabled — waiting to connect`, and `Service is off` states.
+- [x] Make lifecycle cleanup identity-safe in `onUnbind` and `onDestroy`.
+- [ ] Run exact-head CI: Debug, signed Release, unit tests, and artifact verification.
+- [ ] Verify on the user's device that status changes correctly across app/process restart and service reconnect.
+
+**Closure rule:** source change is complete only after CI passes; device-state behavior remains pending until the user confirms it. No uninstall, data clear, or package/signing change.
+
 ## CI launcher-icon assertion repair — 2026-12-15
 
 - [x] Confirm Debug APK build succeeds.
