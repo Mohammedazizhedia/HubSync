@@ -95,3 +95,16 @@
 - Replaced `internal data class Identity` with `internal class Identity` in commit `ba637832920d47af4606ffc865e51a17565ee01c`. This removes the generated copy API that could expose the Keystore private-key handle while retaining the constructor/properties/signing method.
 - **Validation pending:** exact-head CI must compile and run unit tests after this source change. Android Keystore instrumentation test remains a separate device/instrumentation gate; hosted JVM unit tests do not execute it.
 - Other compiler/API deprecation warnings and GitHub Actions Node 20/setup-java warnings were observed. They are recorded for prioritized review; do not perform broad API migrations without checking supported SDK behavior and tests.
+
+
+## Release APK signature inspection — partial evidence, 2026-12-15
+
+- Downloaded Release artifact `16856360485` from CI run `49485671406` and extracted `HubSync-v1.0.4-build331-release.apk`.
+- APK SHA-256: `b7496229bed1be39c870aa07b1994c468aa3d709398f7ec4bdcfc8bd81cfbb1b`.
+- Release artifact ZIP SHA-256: `dc9742358e2c2fca704cdee688bec51ceeddd14575d7d6bd9cb70edf3d13edb6`.
+- APK v1/JAR signature verification completed successfully with `jarsigner -verify`.
+- Extracted signer certificate SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`.
+- Downloaded the prior Release artifact from run `49478566516` (artifact `16851825345`); its signer certificate SHA-256 is identical. This proves continuity between these two CI Release artifacts.
+- The local environment did not provide `apksigner`; APK Signature Scheme v2/v3 verification is therefore not independently confirmed in this inspection. Gradle config requests v1 and v2 signing, but configuration is not a substitute for APK-level verification.
+- The certificate has **not** yet been compared with the APK installed on the user's physical device. Update compatibility is not declared until that check and an in-place update test pass.
+- Latest PR CI for the Keystore warning correction is run `49500011495`, currently pending runner assignment; no validation claim for commit `ba637832` yet.
