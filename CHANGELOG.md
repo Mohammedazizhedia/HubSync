@@ -883,3 +883,9 @@
 - Added an explicit open-state drag handle wired to the existing shelf movement gesture.
 - LAN logs show transient socket timeouts followed by delivery acknowledgements; retry/peer behavior remains under review. Context7 is not part of runtime behavior.
 - Validation: source changes are committed; exact-head CI and physical-device acceptance are pending.
+
+## 2026-12-15 — Floating Shelf root-cause fixes
+
+- Fixed the open-shelf drag grip’s actual view hierarchy and visibility: it is now attached above the toolbar and visible only while the shelf is open (`f4506f8`).
+- Unified duplicate group-name display in the “Add to group” selector with the navigation/card display, without changing stored group names or IDs (`c05fbc0`).
+- Exact-head CI and physical-device validation remain pending; no APK is approved from these changes yet.
