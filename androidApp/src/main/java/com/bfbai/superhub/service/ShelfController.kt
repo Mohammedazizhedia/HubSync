@@ -703,8 +703,11 @@ class ShelfController(
 
         groupsBtn.textSize = 12.5f
         groupsBtn.gravity = Gravity.CENTER
+        groupsBtn.text = "▤"
         groupsBtn.maxLines = 1
-        groupsBtn.maxWidth = px(190)
+        groupsBtn.minWidth = px(38)
+        groupsBtn.maxWidth = px(42)
+        groupsBtn.includeFontPadding = false
         groupsBtn.ellipsize = TextUtils.TruncateAt.END
         groupsBtn.setPadding(px(9), px(7), px(9), px(7))
         groupsBtn.background = GradientDrawable().apply {
@@ -743,8 +746,8 @@ class ShelfController(
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
-        topBar.addView(groupsBtn)
         topBar.addView(titleBox)
+        topBar.addView(groupsBtn)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
         topBar.addView(menuBtn)
@@ -763,6 +766,11 @@ class ShelfController(
         closedCountTv.textSize = 10.5f
         closedCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         closedCountTv.gravity = Gravity.CENTER
+        closedCountTv.setSingleLine(true)
+        closedCountTv.maxLines = 1
+        closedCountTv.includeFontPadding = false
+        closedCountTv.ellipsize = TextUtils.TruncateAt.END
+        closedCountTv.textDirection = View.TEXT_DIRECTION_LTR
         closedTile.addView(closedCountTv)
         closedHintTv.text = tr("اسحب أو افتح", "Drag or view")
         closedHintTv.textSize = 8f
@@ -799,8 +807,7 @@ class ShelfController(
         dropTv.textSize = 15f
         dropTv.compoundDrawablePadding = px(10)
 
-        // The old vertical grip looked like an accidental divider in the collapsed shelf.
-        // Drag/touch handling remains on the shelf root, so the visual handle is unnecessary.
+        // A dedicated open-state drag target avoids conflicts with the scrollable shelf content.
         grip.visibility = View.GONE
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, headerPx))
         val sbp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, selectBarPx)
@@ -834,6 +841,10 @@ class ShelfController(
         )
         ubp.setMargins(px(10), 0, px(10), px(10))
         root.addView(undoBar, ubp)
+        root.addView(
+            grip,
+            FrameLayout.LayoutParams(px(42), px(4), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        )
 
         // الإفلات على مساحة فاضية جوه الرف (للسحب الداخلي) بيطلّع الكارت من مجموعته
         list.setOnDragListener { _, e ->
@@ -880,7 +891,7 @@ class ShelfController(
             .onEach { onStyleChanged() }
             .launchIn(scope)
 
-        root.setOnTouchListener(object : View.OnTouchListener {
+        val shelfDragTouchListener = object : View.OnTouchListener {
             private var startX = 0
             private var startY = 0
             private var touchX = 0f
@@ -1021,7 +1032,9 @@ class ShelfController(
                 }
                 return false
             }
-        })
+        }
+        root.setOnTouchListener(shelfDragTouchListener)
+        grip.setOnTouchListener(shelfDragTouchListener)
 
         root.setOnDragListener { _, e -> handleDrag(e) }
 
@@ -1357,6 +1370,7 @@ class ShelfController(
         handler.removeCallbacks(collapseRunnable)
         handler.removeCallbacks(driftRunnable)
         mode = m
+        grip.visibility = if (m == Mode.OPEN) View.VISIBLE else View.GONE
         if (m != Mode.OPEN) {
             hideCustomMenu()
             hideDiag()
@@ -1409,9 +1423,13 @@ class ShelfController(
             "codes" -> tr("أكواد", "Codes")
             "images" -> tr("صور", "Images")
             "pinned" -> tr("مثبت", "Pinned")
-            else -> ""
+            else -> tr("الكل", "All")
         }
-        groupsBtn.text = if (selectedViewName.isBlank()) "$selectedGroupName  ▾" else "$selectedGroupName · $selectedViewName  ▾"
+        groupsBtn.text = "▤"
+        groupsBtn.contentDescription = tr(
+            "المجموعات: $selectedGroupName، العرض: $selectedViewName",
+            "Groups: $selectedGroupName, view: $selectedViewName"
+        )
         closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         (grip.background as? GradientDrawable)?.setColor(
             withAlpha(if (priv) PRIVATE_COLOR else ShelfStyle.accent, 0xCC)
@@ -1939,8 +1957,8 @@ class ShelfController(
         showMenuPanel(tr("المجموعات والعرض", "Groups & view"), entries)
     }
 
-    private fun groupScopedItemsForNavigation(): List<Triple<String, String, Int>> =
-        items.filter { !it.groupId.isNullOrBlank() }
+    private fun groupScopedItemsForNavigation(): List<Triple<String, String, Int>> {
+        val raw = items.filter { !it.groupId.isNullOrBlank() }
             .groupBy { it.groupId!! }
             .map { (id, members) ->
                 val explicit = members.firstNotNullOfOrNull { member -> member.groupName?.takeIf { it.isNotBlank() } }
@@ -1950,6 +1968,18 @@ class ShelfController(
                 Triple(id, explicit ?: automatic ?: tr("مجموعة", "Group"), members.size)
             }
             .sortedBy { it.second.lowercase(Locale.ROOT) }
+
+        // Keep distinct group IDs, but make repeated display names distinguishable.
+        val totals = raw.groupingBy { it.second.lowercase(Locale.ROOT) }.eachCount()
+        val seen = HashMap<String, Int>()
+        return raw.map { (id, name, count) ->
+            val key = name.lowercase(Locale.ROOT)
+            val ordinal = (seen[key] ?: 0) + 1
+            seen[key] = ordinal
+            val displayName = if ((totals[key] ?: 0) > 1) "$name ($ordinal)" else name
+            Triple(id, displayName, count)
+        }
+    }
 
     private fun buildCategoryBar() {
         categoryRow.removeAllViews()
@@ -2985,6 +3015,11 @@ class ShelfController(
         meta.setTextColor(ShelfStyle.metaColor)
         meta.typeface = ShelfStyle.tf(Typeface.NORMAL)
         meta.textSize = sz(11f)
+        meta.setSingleLine(true)
+        meta.maxLines = 1
+        meta.includeFontPadding = false
+        meta.ellipsize = TextUtils.TruncateAt.END
+        meta.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         row.addView(meta)
         return row
     }
@@ -3398,7 +3433,9 @@ class ShelfController(
             noteView.text = "✎  $groupNote"
             noteView.textSize = 11f
             noteView.setTextColor(ShelfStyle.subTextColor)
-            noteView.maxLines = 2
+            noteView.setSingleLine(true)
+            noteView.maxLines = 1
+            noteView.includeFontPadding = false
             noteView.ellipsize = TextUtils.TruncateAt.END
             noteView.setPadding(px(8), px(2), px(8), px(5))
             box.addView(noteView)
