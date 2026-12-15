@@ -499,27 +499,121 @@ object ShelfSettings {
     fun importJson(text: String): Boolean {
         try {
             val o = JSONObject(text.trim())
-            if (!o.has("hubsync")) return false
-            for (e in nums) if (o.has(e.key)) e.write(o.getDouble(e.key).toFloat())
-            for (e in cols) if (o.has(e.key)) e.write(o.getInt(e.key))
-            for (e in flags) if (o.has(e.key)) e.write(o.getBoolean(e.key))
-            for (e in txts) if (o.has(e.key)) e.write(o.getString(e.key))
-            if (o.has("appIcon")) appIconKey = o.getString("appIcon")
-            if (o.has("tileIcon")) tileIconKey = o.getString("tileIcon")
-            if (o.has("visualPreset")) visualPresetKey = o.getString("visualPreset")
-            val priv = o.optJSONObject("privacy")
-            if (priv != null) {
-                PrivacyPolicy.setMode(priv.optString("mode", PrivacyPolicy.MODE_ALL))
-                val b = HashSet<String>()
-                val a = HashSet<String>()
-                val ba = priv.optJSONArray("blocked")
-                val aa = priv.optJSONArray("allowed")
-                if (ba != null) for (i in 0 until ba.length()) b.add(ba.getString(i))
-                if (aa != null) for (i in 0 until aa.length()) a.add(aa.getString(i))
-                PrivacyPolicy.setBlockedApps(b)
-                PrivacyPolicy.setAllowedApps(a)
-                PrivacyPolicy.setAutoWipeDays(priv.optInt("wipeDays", 0))
+            val schema = o.opt("hubsync") as? Number ?: return false
+            if (schema.toInt() != 1 || schema.toDouble() != 1.0) return false
+
+            // Parse and validate the complete payload before changing any live setting.
+            val stagedNums = ArrayList<Pair<Num, Float>>()
+            for (e in nums) {
+                if (!o.has(e.key)) continue
+                val raw = o.get(e.key) as? Number ?: return false
+                val value = raw.toDouble()
+                if (!value.isFinite()) return false
+                val asFloat = value.toFloat()
+                if (!asFloat.isFinite()) return false
+                stagedNums += e to asFloat
             }
+
+            val stagedCols = ArrayList<Pair<Col, Int>>()
+            for (e in cols) {
+                if (!o.has(e.key)) continue
+                val raw = o.get(e.key) as? Number ?: return false
+                val value = raw.toDouble()
+                if (!value.isFinite() || value % 1.0 != 0.0 ||
+                    value < Int.MIN_VALUE.toDouble() || value > Int.MAX_VALUE.toDouble()
+                ) return false
+                stagedCols += e to value.toInt()
+            }
+
+            val stagedFlags = ArrayList<Pair<Flag, Boolean>>()
+            for (e in flags) {
+                if (!o.has(e.key)) continue
+                val value = o.get(e.key) as? Boolean ?: return false
+                stagedFlags += e to value
+            }
+
+            val stagedTexts = ArrayList<Pair<Txt, String>>()
+            for (e in txts) {
+                if (!o.has(e.key)) continue
+                val value = o.get(e.key) as? String ?: return false
+                if (value.length > 256) return false
+                stagedTexts += e to value
+            }
+
+            val stagedAppIcon = if (o.has("appIcon")) {
+                (o.get("appIcon") as? String)?.takeIf { value ->
+                    IconOptions.apps.any { it.first == value }
+                } ?: return false
+            } else appIconKey
+
+            val stagedTileIcon = if (o.has("tileIcon")) {
+                (o.get("tileIcon") as? String)?.takeIf { value ->
+                    IconOptions.tiles.any { it.first == value }
+                } ?: return false
+            } else tileIconKey
+
+            val stagedPreset = if (o.has("visualPreset")) {
+                (o.get("visualPreset") as? String)?.takeIf {
+                    it in setOf("classic", "ocean", "graphite", "day", "professional", "aurora", "frost", "emerald")
+                } ?: return false
+            } else visualPresetKey
+
+            data class StagedPrivacy(
+                val mode: String,
+                val blocked: Set<String>,
+                val allowed: Set<String>,
+                val wipeDays: Int
+            )
+
+            val stagedPrivacy = if (o.has("privacy")) {
+                val priv = o.get("privacy") as? JSONObject ?: return false
+                val mode = if (priv.has("mode")) {
+                    (priv.get("mode") as? String)?.takeIf {
+                        it == PrivacyPolicy.MODE_ALL || it == PrivacyPolicy.MODE_ALLOW_ONLY
+                    } ?: return false
+                } else PrivacyPolicy.MODE_ALL
+
+                fun readPackageSet(key: String): Set<String>? {
+                    val array = priv.optJSONArray(key) ?: return if (priv.has(key)) null else emptySet()
+                    val values = LinkedHashSet<String>()
+                    for (i in 0 until array.length()) {
+                        val value = array.get(i) as? String ?: return null
+                        if (value.isBlank() || value.length > 255) return null
+                        values += value
+                    }
+                    return values
+                }
+
+                val blocked = readPackageSet("blocked") ?: return false
+                val allowed = readPackageSet("allowed") ?: return false
+                val wipeDays = if (priv.has("wipeDays")) {
+                    val raw = priv.get("wipeDays") as? Number ?: return false
+                    val value = raw.toDouble()
+                    if (!value.isFinite() || value % 1.0 != 0.0 ||
+                        value !in setOf(0.0, 7.0, 30.0, 90.0)
+                    ) return false
+                    value.toInt()
+                } else 0
+
+                StagedPrivacy(mode, blocked, allowed, wipeDays)
+            } else null
+
+            // Commit only after every field and nested privacy value has passed validation.
+            stagedNums.forEach { (entry, value) -> entry.write(value) }
+            stagedCols.forEach { (entry, value) -> entry.write(value) }
+            stagedFlags.forEach { (entry, value) -> entry.write(value) }
+            stagedTexts.forEach { (entry, value) -> entry.write(value) }
+            appIconKey = stagedAppIcon
+            tileIconKey = stagedTileIcon
+            visualPresetKey = stagedPreset
+
+            stagedPrivacy?.let { privacy ->
+                PrivacyPolicy.setMode(privacy.mode)
+                PrivacyPolicy.setBlockedApps(privacy.blocked)
+                PrivacyPolicy.setAllowedApps(privacy.allowed)
+                PrivacyPolicy.setAutoWipeDays(privacy.wipeDays)
+            }
+
             persistAll()
             bump()
             return true
