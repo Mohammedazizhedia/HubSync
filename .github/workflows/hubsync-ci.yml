@@ -157,14 +157,22 @@ jobs:
       - name: Verify embedded app identity and launcher icon metadata
         shell: bash
         run: |
+          set -euo pipefail
           AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
-          for APK in $(find androidApp/build/outputs/apk -type f -name '*.apk' ! -name 'HubSync-*.apk'); do
+          mapfile -t APKS < <(
+            find androidApp/build/outputs/apk/debug -type f -name '*.apk' ! -name 'HubSync-*.apk'
+            if [[ -d androidApp/build/outputs/apk/release ]]; then
+              find androidApp/build/outputs/apk/release -type f -name '*.apk' ! -name 'HubSync-*.apk'
+            fi
+          )
+          test "${#APKS[@]}" -gt 0
+          for APK in "${APKS[@]}"; do
+            echo "Verifying application APK: $APK"
             BADGING=$("$AAPT" dump badging "$APK")
             printf '%s\n' "$BADGING" | grep -F "package: name='com.bfbai.superhub' versionCode='$APP_BUILD' versionName='$APP_VERSION'"
             printf '%s\n' "$BADGING" | grep -F "application-label:'HubSync'"
             printf '%s\n' "$BADGING" | grep -E "^application:.*icon='[^']+'"
           done
-
       - name: Run Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest
 
