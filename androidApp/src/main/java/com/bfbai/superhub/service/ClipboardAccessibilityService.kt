@@ -45,7 +45,7 @@ private class CaptureReq(
     val sourcePkg: String? = null
 )
 
-private enum class Res { DONE, RETRY }
+private enum class Res { DONE, RETRY, WAITING }
 
 class ClipboardAccessibilityService : AccessibilityService() {
 
@@ -56,6 +56,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         // مدة اعتبار ضغطة النسخ مصدراً للنص (ملي ثانية)
         private const val TRIGGER_WINDOW = 2500L
         private const val MAX_FOREGROUND_AGE = 10_000L
+        private const val CLIPBOARD_POLL_INTERVAL_MS = 400L
     }
 
     private lateinit var clipboardManager: ClipboardManager
@@ -75,13 +76,22 @@ class ClipboardAccessibilityService : AccessibilityService() {
     // حد أقصى لحماية الذاكرة إذا علّق النظام في إتاحة الحافظة.
     private var captureBusy: Boolean = false
     private var captureToken: Int = 0
-    private val pending = ArrayDeque<CaptureReq>()
-    private val maxPendingCaptures = 256
+    private var captureTimeoutToken: Int = 0
+    private var captureTimeoutRunnable: Runnable? = null
+    // Clipboard listener snapshots are immutable and cheap to enqueue. Keep enough headroom for rapid bursts.
+    private val captureQueue = ClipboardCaptureQueue<CaptureReq>(maxPending = MAX_PENDING_CAPTURE_REQUESTS)
 
     // آخر نسخة اتعالجت (ختم وقتها من النظام)
     private var lastClipTs: Long = 0L
+    // Rejected snapshots have no text/URI, so remember their timestamp separately to stop poll retries.
+    private var lastSkippedClipTs: Long = 0L
+    // Exact in-memory identity of the last source-policy-blocked snapshot; never persisted/logged.
+    private var lastPrivacyBlockedClipTs: Long = 0L
+    private var lastPrivacyBlockedText: String? = null
+    private var lastPrivacyBlockedUri: String? = null
     private var lastEvtPkg: String? = null
     private var lastCaptured: String? = null
+    private var lastHandledClipElapsed: Long = 0L
 
     // آخر نص لصقناه إحنا من الرف: لو رجع من الحافظة في التقاط سلبي بنتجاهله
     private var lastInsertedText: String? = null
@@ -90,6 +100,8 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var selectionPkg: String? = null
     private var selectionAt: Long = 0L
 
+    // Polling is a fallback for apps/ROMs that omit clipboard-change callbacks.
+    // A 400ms cadence reduces missed intermediate copies without busy-looping.
     // قفل الشاشة والفحص الدوري للحافظة
     private var lockReceiver: BroadcastReceiver? = null
     private var pollNullCount = 0
@@ -100,7 +112,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                 pollClipboard()
             } catch (e: Exception) {
             }
-            handler.postDelayed(this, 1500)
+            handler.postDelayed(this, CLIPBOARD_POLL_INTERVAL_MS)
         }
     }
 
@@ -181,10 +193,33 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         pollNullCount = 0
-        if (snap.ts <= 0L || (snap.ts == lastClipTs && (snap.uri != null || snap.text == lastCaptured))) return
+        val sourcePkg = sourceAt(snap.ts.takeIf { it > 0L } ?: System.currentTimeMillis())
+        if (ClipboardPrivacyBlockPolicy.isDuplicate(
+                timestamp = snap.ts,
+                lastTimestamp = lastPrivacyBlockedClipTs,
+                text = snap.text,
+                uri = snap.uri?.toString(),
+                lastText = lastPrivacyBlockedText,
+                lastUri = lastPrivacyBlockedUri
+            )) return
+        if (snap.ts <= 0L || ClipboardPollPolicy.isDuplicate(
+                timestamp = snap.ts,
+                skipped = snap.skipped,
+                lastClipTimestamp = lastClipTs,
+                lastSkippedTimestamp = lastSkippedClipTs,
+                hasImage = snap.uri != null,
+                text = snap.text,
+                lastCapturedText = lastCaptured
+            )) return
         // نسخة إحنا اللي عملناها (لصق من الرف أو مزامنة): نعتبرها اتعالجت من غير ما نسجلها
         if (ignoring) {
             lastClipTs = snap.ts
+            return
+        }
+        if (!PrivacyPolicy.allowsCapture(sourcePkg)) {
+            rememberPrivacyBlockedSnapshot(snap)
+            if (snap.ts > 0L) lastClipTs = snap.ts
+            DiagLog.d("poll", "snapshot blocked by source privacy policy")
             return
         }
         DiagLog.d("poll", "new clip ts=${snap.ts}")
@@ -194,8 +229,14 @@ class ClipboardAccessibilityService : AccessibilityService() {
             expectChange = false,
             maxAttempts = 0,
             snapshot = snap,
-            sourcePkg = sourceAt(snap.ts.takeIf { it > 0L } ?: System.currentTimeMillis())
+            sourcePkg = sourcePkg
         )
+    }
+
+    private fun rememberPrivacyBlockedSnapshot(snap: ClipSnap) {
+        lastPrivacyBlockedClipTs = snap.ts
+        lastPrivacyBlockedText = snap.text
+        lastPrivacyBlockedUri = snap.uri?.toString()
     }
 
     // ---------- تمييز التطبيقات ----------
@@ -339,6 +380,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
             val clipTs = edgeSnapshot?.ts ?: 0L
             val pkg = sourceAt(clipTs.takeIf { it > 0L } ?: System.currentTimeMillis())
             if (!PrivacyPolicy.allowsCapture(pkg)) {
+                edgeSnapshot?.let(::rememberPrivacyBlockedSnapshot)
                 dbg(tr("الالتقاط متوقف", "Capture blocked") + " [" + (pkg ?: "?") + "]")
                 return@OnPrimaryClipChangedListener
             }
@@ -357,7 +399,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         registerLockReceiver()
         readClipSnap()?.let { if (it.ts > 0L) lastClipTs = it.ts }
         handler.removeCallbacks(pollRunnable)
-        handler.postDelayed(pollRunnable, 1500)
+        handler.postDelayed(pollRunnable, CLIPBOARD_POLL_INTERVAL_MS)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -387,13 +429,16 @@ class ClipboardAccessibilityService : AccessibilityService() {
                 try { item.coerceToText(this)?.toString()?.takeIf { it.isNotBlank() } }
                 catch (_: Exception) { null }
             }.distinct().joinToString("\n").takeIf { it.isNotBlank() }
+            val imageMime = d?.hasMimeType("image/*") == true
+            val textMime = d == null || d.mimeTypeCount == 0 ||
+                (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }
             when {
-                sensitive -> ClipSnap(null, null, true, ts)
-                d != null && d.hasMimeType("image/*") && imageUri != null ->
-                    ClipSnap(null, imageUri, false, ts)
-                (d == null || d.mimeTypeCount == 0 || (0 until d.mimeTypeCount).any { d.getMimeType(it).startsWith("text/") }) && text != null ->
-                    ClipSnap(text, null, false, ts)
-                else -> ClipSnap(null, null, true, ts)
+                sensitive -> ClipSnap(null, null, true, ts, "sensitive")
+                imageMime && imageUri != null -> ClipSnap(null, imageUri, false, ts)
+                textMime && text != null -> ClipSnap(text, null, false, ts)
+                imageMime -> ClipSnap(null, null, true, ts, "image_unavailable")
+                textMime -> ClipSnap(null, null, true, ts, "text_unavailable")
+                else -> ClipSnap(null, null, true, ts, "unsupported_mime")
             }
         } catch (e: Exception) {
             null
@@ -413,7 +458,12 @@ class ClipboardAccessibilityService : AccessibilityService() {
         direct: Boolean
     ): Res {
         if (s.skipped) {
-            if (s.ts > 0L) lastClipTs = s.ts
+            if (s.ts > 0L) {
+                lastClipTs = s.ts
+                lastSkippedClipTs = s.ts
+            }
+            // Log only a fixed reason code; never include clipboard content or provider text.
+            DiagLog.d("capture", "clipboard snapshot ignored: ${s.skipReason ?: "unsupported"}")
             dbg(tr("اتجاهلته (حساس أو مش نص ولا صورة)", "Ignored (sensitive or not text/image)"))
             return Res.DONE
         }
@@ -456,8 +506,11 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return Res.DONE
         }
 
-        if (ts > 0L && ts == lastClipTs &&
-            ((uri != null && text == null) || (uri == null && text == lastCaptured))) {
+        if (ClipboardRepeatPolicy.shouldSuppress(
+                samePayload = uri == null && text != null && text == lastCaptured,
+                sameTimestamp = ts == lastClipTs,
+                elapsedSinceHandledMs = SystemClock.elapsedRealtime() - lastHandledClipElapsed
+            )) {
             DiagLog.d("svc", "same clipboard payload already handled ts=$ts")
             if (req.manual) shelf?.popOpen()
             return Res.DONE
@@ -466,13 +519,22 @@ class ClipboardAccessibilityService : AccessibilityService() {
         if (uri != null) {
             val prev = lastClipTs
             if (ts > 0L) lastClipTs = ts
+            // Keep the serialized capture queue occupied until the image has actually been
+            // persisted. Otherwise a following text clip can overtake this image in History.
+            val ownerToken = captureToken
             acceptImage(uri, pkg, req) { failed ->
-                if (failed) {
-                    lastClipTs = prev
-                    if (direct) requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
+                try {
+                    if (failed) {
+                        lastClipTs = prev
+                        if (direct) requestCapture(manual = false, passive = false, expectChange = false, maxAttempts = 2)
+                    }
+                } finally {
+                    // A retry enqueue must never prevent the image's owning request from
+                    // releasing the serialized queue, even if a downstream callback throws.
+                    finishCapture(ownerToken)
                 }
             }
-            return Res.DONE
+            return Res.WAITING
         }
 
         val t = text ?: return Res.DONE
@@ -497,42 +559,87 @@ class ClipboardAccessibilityService : AccessibilityService() {
             lastInsertedText = null
         }
         lastCaptured = text
+        lastHandledClipElapsed = SystemClock.elapsedRealtime()
         val name = nameOf(pkg)
         val targetShelf = shelf
         if (targetShelf != null) {
-            targetShelf.add(text, name, true, pkg)
+            targetShelf.add(text, name, true, pkg, captureEligible = true)
         } else {
             // Keep clipboard capture independent from the overlay lifecycle. If the shelf
             // view is temporarily unavailable, save directly to history instead of dropping it.
-            HistoryRepository.add(text, name, pkg)
+            HistoryRepository.add(text, name, pkg, captureEligible = true)
             DiagLog.d("capture", "saved text directly because shelf overlay is unavailable")
         }
         dbg(tr("اتسجل من $name", "Saved from $name"))
     }
 
     // بتحفظ الصورة. onFinished(true) معناها فشلت القراءة
+    // Save the image and wait for the history snapshot to become durable before
+    // releasing the serialized capture queue.
     private fun acceptImage(uri: Uri, pkg: String?, req: CaptureReq, onFinished: (Boolean) -> Unit) {
         val name = nameOf(pkg)
         DiagLog.d("svc", "image in clipboard, saving (from $name)")
         Thread {
             val path = ImageStore.saveFromUri(this, uri)
             val h = if (path != null) ImageStore.hashOf(path) else null
-            handler.post {
-                val p = path
-                if (p == null) {
-                    dbg(tr("مقدرتش أقرا الصورة", "Could not read the image") + ": " + (ImageStore.lastError ?: "-"))
-                    onFinished(true)
-                } else if (req.passive && HistoryRepository.isDismissedImage(h)) {
-                    ImageStore.delete(p)
-                    dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
-                    onFinished(false)
-                } else {
-                    if (h != null) HistoryRepository.forgetDismissedImage(h)
-                    HistoryRepository.addImage(p, name, pkg)
-                    shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
-                    dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
-                    onFinished(false)
+            var insertResult: HistoryRepository.ImageInsertResult? = null
+            if (path != null && !(req.passive && HistoryRepository.isDismissedImage(h))) {
+                insertResult = kotlinx.coroutines.runBlocking {
+                    var result: HistoryRepository.ImageInsertResult =
+                        HistoryRepository.ImageInsertResult.Rejected
+                    repeat(3) { attempt ->
+                        result = HistoryRepository.addImageAndAwait(path, name, pkg, captureEligible = true)
+                        if (result != HistoryRepository.ImageInsertResult.RetryRetained) {
+                            return@runBlocking result
+                        }
+                        if (attempt < 2) kotlinx.coroutines.delay(300L * (attempt + 1))
+                    }
+                    result
                 }
+            }
+
+            val posted = handler.post {
+                var failed = false
+                try {
+                    when {
+                        path == null -> {
+                            failed = true
+                            dbg(tr("مقدرتش أقرا الصورة", "Could not read the image") + ": " + (ImageStore.lastError ?: "-"))
+                        }
+                        req.passive && HistoryRepository.isDismissedImage(h) -> {
+                            ImageStore.delete(path)
+                            dbg(tr("الصورة دي اتمسحت قبل كده، اتجاهلتها", "That image was deleted before, ignored"))
+                        }
+                        insertResult == HistoryRepository.ImageInsertResult.Persisted -> {
+                            lastHandledClipElapsed = SystemClock.elapsedRealtime()
+                            if (h != null) HistoryRepository.forgetDismissedImage(h)
+                            shelf?.notifyNew(tr("صورة جديدة من $name", "new image from $name"))
+                            dbg(tr("اتسجلت صورة من $name", "Image saved from $name"))
+                        }
+                        insertResult == HistoryRepository.ImageInsertResult.RetryRetained -> {
+                            // The repository owns the in-memory item and file, but durable
+                            // persistence could not be confirmed after bounded retries.
+                            failed = true
+                            dbg(tr("الصورة اتضافت مؤقتًا والحفظ الدائم محتاج إعادة محاولة", "Image added temporarily; durable save needs retry"))
+                        }
+                        else -> {
+                            failed = true
+                            ImageStore.delete(path)
+                            dbg(tr("فشل حفظ الصورة في السجل", "Could not commit image to history"))
+                        }
+                    }
+                } catch (e: Exception) {
+                    failed = true
+                    DiagLog.d("capture", "image history commit failed: ${e.javaClass.simpleName}")
+                } finally {
+                    // Completion is the queue's ownership hand-off; it must run on every path.
+                    onFinished(failed)
+                }
+            }
+            if (!posted) {
+                // The main looper is no longer accepting callbacks. Do not report a
+                // successful capture when the history hand-off could not be completed.
+                onFinished(true)
             }
         }.start()
     }
@@ -557,6 +664,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val sourceTime = clipTs.takeIf { it > 0L } ?: System.currentTimeMillis()
         val resolvedSource = sourcePkg ?: sourceAt(sourceTime)
         if (!manual && !PrivacyPolicy.allowsCapture(resolvedSource)) {
+            initialSnapshot?.let(::rememberPrivacyBlockedSnapshot)
             DiagLog.d("svc", "capture skipped by privacy before focus")
             return
         }
@@ -565,41 +673,42 @@ class ClipboardAccessibilityService : AccessibilityService() {
         val snap = initialSnapshot?.takeIf { it.skipped || it.uri != null || !it.text.isNullOrBlank() }
         val snapPkg = sourcePkg ?: snap?.let { sourceAt(it.ts.takeIf { ts -> ts > 0L } ?: System.currentTimeMillis()) }
         val req = CaptureReq(manual, passive, expectChange, maxAttempts, snap, snapPkg)
-        // Deduplicate by payload, not timestamp alone. Android can reuse/coarsen the
-        // ClipDescription timestamp during rapid consecutive copies (notably code blocks).
-        // A different payload must always be retained even when its timestamp is identical.
-        if (snap != null && pending.any { queued ->
-                val q = queued.snapshot
-                q != null && q.text == snap.text && q.uri == snap.uri && q.skipped == snap.skipped
-            }) {
-            DiagLog.d("capture", "identical payload already queued; duplicate ignored")
-            return
-        }
-        if (snap != null && snap.text == lastCaptured && snap.uri == null &&
-            (snap.ts <= 0L || snap.ts == lastClipTs)) {
+        // Deduplicate by payload, not timestamp alone. Include the active request as well
+        // as queued requests so overlapping listener/Accessibility callbacks cannot enqueue
+        // a second copy while the first one is still being processed.
+        val payloadKey = snap?.let { ClipboardPayloadKey(it.text, it.uri?.toString(), it.skipped, it.ts) }
+        if (snap != null && ClipboardRepeatPolicy.shouldSuppress(
+                samePayload = snap.uri == null && snap.text != null && snap.text == lastCaptured,
+                sameTimestamp = snap.ts == lastClipTs,
+                elapsedSinceHandledMs = SystemClock.elapsedRealtime() - lastHandledClipElapsed
+            )) {
             DiagLog.d("capture", "same payload already captured; duplicate ignored")
             return
         }
-        if (captureBusy) {
-            if (pending.size < maxPendingCaptures) {
-                pending.addLast(req)
-                DiagLog.d("capture", "queued ts=${snap?.ts ?: 0L} pending=${pending.size}")
-            } else DiagLog.d("capture", "queue full; request dropped")
-            return
+        when (captureQueue.offer(req, payloadKey)) {
+            ClipboardCaptureQueue.OfferResult.STARTED -> {
+                DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${captureQueue.pendingCount}")
+                captureBusy = true
+                runCaptureRequest(req)
+            }
+            ClipboardCaptureQueue.OfferResult.QUEUED ->
+                DiagLog.d("capture", "queued ts=${snap?.ts ?: 0L} pending=${captureQueue.pendingCount}")
+            ClipboardCaptureQueue.OfferResult.DUPLICATE ->
+                DiagLog.d("capture", "identical payload already active or queued; duplicate ignored")
+            ClipboardCaptureQueue.OfferResult.FULL ->
+                DiagLog.d("capture", "queue full; request dropped")
         }
-        DiagLog.d("capture", "started ts=${snap?.ts ?: 0L} pending=${pending.size}")
-        captureBusy = true
-        runCaptureRequest(req)
     }
 
     private fun runCaptureRequest(req: CaptureReq) {
         val snap = req.snapshot
         if (snap != null) {
             val result = processSnap(snap, req, lastClipTs, lastCaptured, 0, true)
-            if (result == Res.RETRY && req.maxAttempts > 0) {
-                startCapture(CaptureReq(req.manual, req.passive, req.expectChange, req.maxAttempts, null, req.sourcePkg))
-            } else {
-                finishCapture()
+            when {
+                result == Res.RETRY && req.maxAttempts > 0 ->
+                    startCapture(CaptureReq(req.manual, req.passive, req.expectChange, req.maxAttempts, null, req.sourcePkg))
+                result == Res.WAITING -> Unit // async image persistence owns queue completion
+                else -> finishCapture()
             }
             return
         }
@@ -613,8 +722,14 @@ class ClipboardAccessibilityService : AccessibilityService() {
             return
         }
         val token = ++captureToken
-        // Safety timeout in case the overlay never returns a clipboard result.
-        handler.postDelayed({ if (captureToken == token && captureBusy) finishCapture(token) }, 8000)
+        // Safety timeout protects only the focus/overlay response, not asynchronous image I/O.
+        captureTimeoutRunnable?.let(handler::removeCallbacks)
+        captureTimeoutToken = token
+        val timeout = Runnable {
+            if (captureToken == token && captureBusy) finishCapture(token)
+        }
+        captureTimeoutRunnable = timeout
+        handler.postDelayed(timeout, 8000)
         captureLoop(s, 0, lastClipTs, lastCaptured, req, token)
     }
 
@@ -622,13 +737,16 @@ class ClipboardAccessibilityService : AccessibilityService() {
      * release a newer queued request after the safety timeout has advanced the queue. */
     private fun finishCapture(expectedToken: Int? = null) {
         if (expectedToken != null && (captureToken != expectedToken || !captureBusy)) return
+        captureTimeoutRunnable?.let(handler::removeCallbacks)
+        captureTimeoutRunnable = null
+        captureTimeoutToken = 0
         captureToken++ // invalidate any outstanding callback and safety timeout
         captureBusy = false
-        val next = pending.pollFirst()
+        val next = captureQueue.complete()
         if (next != null) {
             captureBusy = true
             handler.postDelayed({
-                if (captureBusy) runCaptureRequest(next)
+                if (captureBusy) runCaptureRequest(next.request)
             }, 20)
         }
     }
@@ -653,6 +771,15 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     }
                 }, 250)
                 Res.DONE -> finishCapture(token)
+                Res.WAITING -> {
+                    // The overlay response arrived; image persistence may legitimately take
+                    // longer than the overlay timeout. Let its completion own queue advancement.
+                    if (captureTimeoutToken == token) {
+                        captureTimeoutRunnable?.let(handler::removeCallbacks)
+                        captureTimeoutRunnable = null
+                        captureTimeoutToken = 0
+                    }
+                }
             }
         }
     }
@@ -683,10 +810,9 @@ class ClipboardAccessibilityService : AccessibilityService() {
                     selectionPkg = null
                     markTrigger(sp, wall(selectionAt))
                     if (PrivacyPolicy.allowsCapture(sp)) {
-                        DiagLog.d("svc", "left $sp after selection, checking clipboard")
-                        handler.postDelayed({
-                            requestCapture(manual = false, passive = true, expectChange = true, maxAttempts = 1)
-                        }, 450)
+                        // The clipboard listener is the authoritative event edge and snapshots
+                        // each new clip immediately. A delayed read here can only see a later copy.
+                        DiagLog.d("svc", "left $sp after selection; waiting for clipboard listener")
                     } else {
                         DiagLog.d("svc", "left excluded app $sp after selection, skipped")
                     }
@@ -701,11 +827,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
                         dbg(tr("ضغطة نسخ في تطبيق مستثنى، اتجاهلتها", "Copy tap in an excluded app, ignored") + " [$pkg]")
                         return
                     }
-                    DiagLog.d("svc", "copy tap in $pkg")
-                    // التطبيق محتاج لحظة يحط النص في الحافظة قبل ما نقراه
-                    handler.postDelayed({
-                        requestCapture(manual = false, passive = false, expectChange = true, maxAttempts = 3)
-                    }, 50)
+                    // Do not read the clipboard after a delay: another rapid copy may already
+                    // have replaced this value. The clipboard-change listener captures the
+                    // immutable snapshot at the actual change edge; this event only attributes source.
+                    DiagLog.d("svc", "copy tap in $pkg; awaiting clipboard-change snapshot")
                 }
             }
 

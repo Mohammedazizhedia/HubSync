@@ -4,7 +4,7 @@ Built For Benefits, by AI
 Project: HubSync
 Version: 1.0.4
 Build: 331
-Date: 2026-12-02
+Last updated: 2026-12-15
 
 Brand signature placements:
 - Splash screen branding image (bottom, approximately 60% alpha)
@@ -12,7 +12,7 @@ Brand signature placements:
 - Floating shelf footer (11sp, approximately 60% alpha)
 - README, changelog, and security report headers
 - First-line source header in main Kotlin files
-- BFB.txt included in every source ZIP
+- Canonical brand metadata source: this BFB.AI file
 
 Official SVG logo artwork was not included in the supplied BFB.AI specification file.
 The current app uses a typographic BFB.AI signature as a safe fallback; replace it with the official

@@ -19,6 +19,42 @@ import org.json.JSONObject
  * سجل واحد لكل الإعدادات: شاشة الإعدادات بتقرا وتكتب بالمفتاح، والرف بيتحدث فوراً.
  * قيم ShelfStyle بتتحفظ هنا، وقيم ShelfBehavior بتتحفظ في ملفها هي.
  */
+internal object ShelfClosedGeometryPolicy {
+    fun size(
+        hidden: Boolean,
+        freePosition: Boolean,
+        squareEnabled: Boolean,
+        squareDp: Float,
+        edgeWidthDp: Float,
+        edgeHeightDp: Float
+    ): Pair<Float, Float> = when {
+        hidden -> 12f to edgeHeightDp
+        freePosition && squareEnabled -> squareDp to squareDp
+        else -> edgeWidthDp to edgeHeightDp
+    }
+}
+
+internal object ShelfMenuOrderPolicy {
+    val defaultOrder = listOf("groups", "cleanup", "history", "private", "pair")
+    private val allowed = defaultOrder.toSet()
+
+    fun normalize(order: List<String>): List<String> =
+        (order.filter { it in allowed } + defaultOrder).distinct()
+
+    /** Move one known action by a signed number of slots; hidden actions retain their place. */
+    fun move(order: List<String>, id: String, delta: Int): List<String> {
+        val normalized = normalize(order)
+        val from = normalized.indexOf(id)
+        if (from < 0 || delta == 0) return normalized
+        val to = (from + delta).coerceIn(0, normalized.lastIndex)
+        if (to == from) return normalized
+        return normalized.toMutableList().also { list ->
+            val moved = list.removeAt(from)
+            list.add(to, moved)
+        }
+    }
+}
+
 object ShelfSettings {
 
     private class Num(val key: String, val def: Float, val read: () -> Float, val write: (Float) -> Unit, val stored: Boolean)
@@ -32,12 +68,16 @@ object ShelfSettings {
     private val txts = ArrayList<Txt>()
 
     private var prefs: SharedPreferences? = null
+    private var density: Float = 1f
     private val ver = MutableStateFlow(0)
     val changes: StateFlow<Int> = ver.asStateFlow()
 
     private var appIconKey: String = "shelf"
     private var tileIconKey: String = "shelf"
     private var visualPresetKey: String = "classic"
+
+    private val defaultMenuOrder = ShelfMenuOrderPolicy.defaultOrder
+    private val menuActionIds = defaultMenuOrder.toSet()
 
     // قيم افتراضية من ShelfStyle نفسه (قبل أي تحميل)
     private fun n(key: String, read: () -> Float, write: (Float) -> Unit) {
@@ -83,6 +123,11 @@ object ShelfSettings {
         n("blurRadiusDp", { ShelfStyle.blurRadiusDp }, { ShelfStyle.blurRadiusDp = it })
         n("closedWidthDp", { ShelfStyle.closedWidthDp }, { ShelfStyle.closedWidthDp = it })
         n("closedHeightDp", { ShelfStyle.closedHeightDp }, { ShelfStyle.closedHeightDp = it })
+        n("freeClosedSquareDp", { ShelfStyle.freeClosedSquareDp }, { ShelfStyle.freeClosedSquareDp = it })
+        n("menuWidthDp", { ShelfStyle.menuWidthDp }, { ShelfStyle.menuWidthDp = it })
+        n("dropZoneSquareDp", { ShelfStyle.dropZoneSquareDp }, { ShelfStyle.dropZoneSquareDp = it })
+        n("floatingDepthDp", { ShelfStyle.floatingDepthDp }, { ShelfStyle.floatingDepthDp = it.coerceIn(0f, 20f) })
+        n("floatingCornerExtraDp", { ShelfStyle.floatingCornerExtraDp }, { ShelfStyle.floatingCornerExtraDp = it.coerceIn(0f, 12f) })
         n("expandedWidthDp", { ShelfStyle.expandedWidthDp }, { ShelfStyle.expandedWidthDp = it })
         n("expandedHeightDp", { ShelfStyle.expandedHeightDp }, { ShelfStyle.expandedHeightDp = it })
         n("peekHeightDp", { ShelfStyle.peekHeightDp }, { ShelfStyle.peekHeightDp = it })
@@ -137,7 +182,13 @@ object ShelfSettings {
         f("cardTintByKind", { ShelfStyle.cardTintByKind }, { ShelfStyle.cardTintByKind = it })
         f("rotateTextColors", { ShelfStyle.rotateTextColors }, { ShelfStyle.rotateTextColors = it })
         f("boldText", { ShelfStyle.boldText }, { ShelfStyle.boldText = it })
+        f("cardNamingEnabled", { ShelfStyle.cardNamingEnabled }, { ShelfStyle.cardNamingEnabled = it })
         f("blurEnabled", { ShelfStyle.blurEnabled }, { ShelfStyle.blurEnabled = it })
+        f("freeClosedSquareEnabled", { ShelfStyle.freeClosedSquareEnabled }, { ShelfStyle.freeClosedSquareEnabled = it })
+        f("floating3dEnabled", { ShelfStyle.floating3dEnabled }, { ShelfStyle.floating3dEnabled = it })
+        f("floating3dShelfEnabled", { ShelfStyle.floating3dShelfEnabled }, { ShelfStyle.floating3dShelfEnabled = it })
+        f("floating3dGroupsEnabled", { ShelfStyle.floating3dGroupsEnabled }, { ShelfStyle.floating3dGroupsEnabled = it })
+        f("dropZoneSquareEnabled", { ShelfStyle.dropZoneSquareEnabled }, { ShelfStyle.dropZoneSquareEnabled = it })
         f("dragWakesShelf", { ShelfStyle.dragWakesShelf }, { ShelfStyle.dragWakesShelf = it })
         f("throwEnabled", { ShelfStyle.throwEnabled }, { ShelfStyle.throwEnabled = it })
         f("debug", { ShelfStyle.debug }, { ShelfStyle.debug = it })
@@ -167,6 +218,7 @@ object ShelfSettings {
     fun init(ctx: Context) {
         if (prefs != null) return
         val app = ctx.applicationContext
+        density = app.resources.displayMetrics.density
         ShelfBehavior.init(app)
         prefs = app.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
         load()
@@ -178,7 +230,35 @@ object ShelfSettings {
         for (e in cols) if (p.contains(e.key)) e.write(p.getInt(e.key, e.def))
         for (e in flags) if (e.stored && p.contains(e.key)) e.write(p.getBoolean(e.key, e.def))
         for (e in txts) if (e.stored && p.contains(e.key)) e.write(p.getString(e.key, e.def) ?: e.def)
+
+        // Migrate only the untouched legacy default edge grip. Preserve custom sizes and
+        // keep the saved tile center stable when the compact grip dimensions change.
+        if (p.contains("closedWidthDp") && p.contains("closedHeightDp") &&
+            p.getFloat("closedWidthDp", 24f) == 24f && p.getFloat("closedHeightDp", 150f) == 150f
+        ) {
+            ShelfStyle.closedWidthDp = 38f
+            ShelfStyle.closedHeightDp = 82f
+            ShelfBehavior.loadPosition()?.let { saved ->
+                val dx = if (!saved.snapL && !saved.snapR) ((24f - 38f) * density / 2f).toInt() else 0
+                val dy = if (!saved.snapT && !saved.snapB) ((150f - 82f) * density / 2f).toInt() else 0
+                ShelfBehavior.savePosition(
+                    saved.x + dx, saved.y + dy,
+                    saved.snapL, saved.snapR, saved.snapT, saved.snapB
+                )
+            }
+            p.edit().putFloat("closedWidthDp", 38f).putFloat("closedHeightDp", 82f).apply()
+        }
+
         appIconKey = p.getString("appIcon", "shelf") ?: "shelf"
+        // One-time migration: restore the original shelf-mark launcher icon for existing installs.
+        // Keep later user-selected icon preferences intact after this migration.
+        if (!p.getBoolean("shelfLauncherMarkRestoredV1", false)) {
+            appIconKey = "shelf"
+            p.edit()
+                .putString("appIcon", "shelf")
+                .putBoolean("shelfLauncherMarkRestoredV1", true)
+                .apply()
+        }
         tileIconKey = p.getString("tileIcon", "shelf") ?: "shelf"
         visualPresetKey = p.getString("visualPreset", "classic") ?: "classic"
 
@@ -211,6 +291,84 @@ object ShelfSettings {
     }
 
     fun notifyChanged() = bump()
+
+    // ---------- إعدادات القائمة ورأس الرف ----------
+    fun menuOrder(): List<String> {
+        val saved = prefs?.getString("shelf_menu_order", null)
+            ?.split(',')?.map { it.trim() }?.filter { it in menuActionIds }
+            ?: emptyList()
+        return ShelfMenuOrderPolicy.normalize(saved)
+    }
+
+    fun setMenuOrder(order: List<String>) {
+        val normalized = ShelfMenuOrderPolicy.normalize(order)
+        prefs?.edit()?.putString("shelf_menu_order", normalized.joinToString(","))?.apply()
+        bump()
+    }
+
+    fun menuVisible(): Boolean = prefs?.getBoolean("shelf_menu_visible", true) ?: true
+    fun setMenuVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_menu_visible", visible)?.apply()
+        bump()
+    }
+
+    fun menuActionVisible(id: String): Boolean =
+        if (id !in menuActionIds) false else prefs?.getBoolean("shelf_menu_action_$id", true) ?: true
+
+    fun setMenuActionVisible(id: String, visible: Boolean) {
+        if (id !in menuActionIds) return
+        prefs?.edit()?.putBoolean("shelf_menu_action_$id", visible)?.apply()
+        bump()
+    }
+
+    fun menuSearchVisible(): Boolean = prefs?.getBoolean("shelf_menu_search_visible", true) ?: true
+    fun setMenuSearchVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_menu_search_visible", visible)?.apply()
+        bump()
+    }
+
+    fun quickNoteVisible(): Boolean = prefs?.getBoolean("shelf_quick_note_visible", true) ?: true
+    fun setQuickNoteVisible(visible: Boolean) {
+        prefs?.edit()?.putBoolean("shelf_quick_note_visible", visible)?.apply()
+        bump()
+    }
+
+    fun headerControlVisible(id: String): Boolean = when (id) {
+        "settings" -> true // recovery route is intentionally never hideable
+        "groups", "notes", "close" -> prefs?.getBoolean("shelf_header_$id", true) ?: true
+        else -> false
+    }
+
+    fun setHeaderControlVisible(id: String, visible: Boolean) {
+        if (id !in setOf("groups", "notes", "close")) return
+        prefs?.edit()?.putBoolean("shelf_header_$id", visible)?.apply()
+        bump()
+    }
+
+    fun viewFilterVisible(id: String): Boolean {
+        if (id == "all") return true
+        if (id !in setOf("text", "links", "codes", "images", "pinned")) return false
+        return prefs?.getBoolean("shelf_view_filter_$id", true) ?: true
+    }
+
+    fun setViewFilterVisible(id: String, visible: Boolean) {
+        if (id !in setOf("text", "links", "codes", "images", "pinned")) return
+        prefs?.edit()?.putBoolean("shelf_view_filter_$id", visible)?.apply()
+        bump()
+    }
+
+    fun resetMenuDefaults() {
+        val ed = prefs?.edit() ?: return
+        ed.remove("shelf_menu_order")
+        ed.remove("shelf_menu_visible")
+        ed.remove("shelf_menu_search_visible")
+        ed.remove("shelf_quick_note_visible")
+        for (id in menuActionIds) ed.remove("shelf_menu_action_$id")
+        for (id in listOf("groups", "notes", "close")) ed.remove("shelf_header_$id")
+        for (id in listOf("text", "links", "codes", "images", "pinned")) ed.remove("shelf_view_filter_$id")
+        ed.apply()
+        bump()
+    }
 
     // ---------- قراءة ----------
     fun num(key: String): Float {

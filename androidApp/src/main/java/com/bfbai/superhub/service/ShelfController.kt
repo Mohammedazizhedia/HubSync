@@ -26,6 +26,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.TextUtils
+import android.text.TextWatcher
+import android.widget.EditText
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
@@ -45,14 +47,20 @@ import android.widget.Toast
 import com.bfbai.superhub.ui.GroupNameActivity
 import com.bfbai.superhub.ui.HistoryActivity
 import com.bfbai.superhub.ui.PairingActivity
+import com.bfbai.superhub.ui.NotesActivity
 import com.bfbai.superhub.ui.SettingsActivity
+import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.utils.Detection
 import com.bfbai.superhub.utils.DiagLog
 import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.PrivacyPolicy
+import com.bfbai.superhub.utils.PhoneSearchPolicy
+import com.bfbai.superhub.utils.PersonalNote
+import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.ShelfBehavior
+import com.bfbai.superhub.utils.ShelfMenuDismissPolicy
 import com.bfbai.superhub.utils.SmartDetector
 import com.bfbai.superhub.utils.SourceIcons
 import com.bfbai.superhub.utils.Thumbs
@@ -62,6 +70,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -78,11 +87,21 @@ data class ShelfItem(
     val groupId: String? = null,
     val groupName: String? = null,
     val pastedAt: Long = 0L,
-    val sourcePkg: String? = null
+    val sourcePkg: String? = null,
+    // null = legacy/unprovenanced; true = capture passed source privacy checks; false = local-only.
+    val captureEligible: Boolean? = null,
+    val remoteDeviceId: String? = null,
+    val remoteDeviceName: String? = null,
+    // Local-only note attached to the containing group; legacy records default to null.
+    val groupNote: String? = null,
+    val customName: String? = null,
+    val customNameUpdatedAt: Long = 0L,
+    val syncOriginDeviceId: String? = null,
+    val syncItemKey: String? = null
 )
 
 /** نتيجة قراءة الحافظة: النص أو الصورة، وهل اتجاهلناها، وختم وقت النسخ من النظام */
-class ClipSnap(val text: String?, val uri: Uri?, val skipped: Boolean, val ts: Long)
+class ClipSnap(val text: String?, val uri: Uri?, val skipped: Boolean, val ts: Long, val skipReason: String? = null)
 
 internal fun withAlpha(color: Int, alpha: Int): Int = (alpha shl 24) or (color and 0x00FFFFFF)
 
@@ -115,6 +134,7 @@ object ShelfStyle {
     var metaColor: Int = Color.parseColor("#4DE1E1")
     var menuColor: Int = Color.parseColor("#F20E1F42")
     var boldText: Boolean = true
+    var cardNamingEnabled: Boolean = true
     var fontFamily: String = ""
     var textScale: Float = 1f
 
@@ -137,8 +157,18 @@ object ShelfStyle {
     var blurEnabled: Boolean = true
     var blurRadiusDp: Float = 28f
 
-    var closedWidthDp: Float = 24f
-    var closedHeightDp: Float = 150f
+    var closedWidthDp: Float = 38f
+    var closedHeightDp: Float = 82f
+    var freeClosedSquareDp: Float = 78f
+    var freeClosedSquareEnabled: Boolean = true
+    var menuWidthDp: Float = 210f
+    var dropZoneSquareDp: Float = 148f
+    var floating3dEnabled: Boolean = true
+    var floating3dShelfEnabled: Boolean = true
+    var floating3dGroupsEnabled: Boolean = true
+    var floatingDepthDp: Float = 8f
+    var floatingCornerExtraDp: Float = 4f
+    var dropZoneSquareEnabled: Boolean = true
     var expandedWidthDp: Float = 280f
     var expandedHeightDp: Float = 560f
     var peekHeightDp: Float = 220f
@@ -451,14 +481,16 @@ class ShelfController(
     private val collapsedGroups: HashSet<String> = HashSet()
     private var selectMode: Boolean = false
     private var categoryFilter: String = "all"
+    private var activeGroupFilter: String? = null
     private var manualInfo: HistoryRepository.ManualGroup? = null
 
     init {
         ShelfSettings.init(ctx)
-        categoryFilter = ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
-            .getString("shelf_category_filter", "all")
+        val navigationPrefs = ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+        categoryFilter = navigationPrefs.getString("shelf_category_filter", "all")
             ?.takeIf { it in CATEGORY_FILTERS }
             ?: "all"
+        activeGroupFilter = navigationPrefs.getString("shelf_group_filter", null)?.takeIf { it.isNotBlank() }
     }
 
     private val job = SupervisorJob()
@@ -483,6 +515,7 @@ class ShelfController(
     private var snapAnim: ValueAnimator? = null
 
     private var dragSource: ShelfItem? = null
+    private var latestPersonalNote: PersonalNote? = null
 
     var onShownChanged: ((Boolean) -> Unit)? = null
     var appNameProvider: (() -> String)? = null
@@ -491,7 +524,7 @@ class ShelfController(
     val isShown: Boolean get() = added && !userHidden
 
     private val headerPx: Int = (54 * dp).toInt()
-    private val categoryBarPx: Int = (42 * dp).toInt()
+    private val categoryBarPx: Int = (48 * dp).toInt()
     private val selectBarPx: Int = (46 * dp).toInt()
 
     private companion object {
@@ -505,6 +538,14 @@ class ShelfController(
     private val titleTv: TextView = TextView(ctx)
     private val countTv: TextView = TextView(ctx)
     private val menuBtn: TextView = TextView(ctx)
+    private val groupsBtn: TextView = TextView(ctx)
+    private val notesBtn: TextView = TextView(ctx)
+    private val settingsBtn: TextView = TextView(ctx)
+    private val closeBtn: TextView = TextView(ctx)
+    private val closedTile: LinearLayout = LinearLayout(ctx)
+    private val closedIcon: ImageView = ImageView(ctx)
+    private val closedCountTv: TextView = TextView(ctx)
+    private val closedHintTv: TextView = TextView(ctx)
     private val grip: View = View(ctx)
     private val categoryBar: HorizontalScrollView = HorizontalScrollView(ctx)
     private val categoryRow: LinearLayout = LinearLayout(ctx)
@@ -516,6 +557,7 @@ class ShelfController(
     private val undoTv: TextView = TextView(ctx)
     private val dropTv: TextView = TextView(ctx)
     private var customMenu: View? = null
+    private var menuOwnsWindowFocus: Boolean = false
     private var diagLayer: View? = null
 
     private val lp: WindowManager.LayoutParams = WindowManager.LayoutParams(
@@ -567,8 +609,17 @@ class ShelfController(
 
     init {
         ShelfBehavior.init(ctx)
+        ShelfSettings.init(ctx)
         PrivacyPolicy.init(ctx)
         HistoryRepository.init(ctx)
+        PersonalNotesRepository.init(ctx)
+        scope.launch { runCatching { PersonalNotesRepository.load() } }
+        PersonalNotesRepository.notes
+            .onEach { notes ->
+                latestPersonalNote = notes.firstOrNull()
+                if (mode == Mode.OPEN) render()
+            }
+            .launchIn(scope)
 
         val sp = ShelfBehavior.loadPosition()
         if (sp != null) {
@@ -601,7 +652,11 @@ class ShelfController(
                 outline.setConvexPath(path)
             }
         }
-        root.clipToOutline = true
+        // The overlay root is a full-window host; clipping it to its rounded outline
+        // also clips child elevation shadows. Keep the rounded background, not the clip.
+        root.clipChildren = false
+        root.clipToPadding = false
+        root.clipToOutline = false
 
         // آخر 200dp من الرف ما يتعارضوش مع إيماءات النظام (الرجوع والهوم)
         root.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
@@ -618,6 +673,12 @@ class ShelfController(
         val pad = px(10)
         list.orientation = LinearLayout.VERTICAL
         list.setPadding(pad, pad, pad, px(64))
+        // Keep card shadows visible; default ViewGroup clipping cuts off elevation
+        // at each row/list boundary and made the 3D control appear ineffective.
+        list.clipChildren = false
+        list.clipToPadding = false
+        scroll.clipChildren = false
+        scroll.clipToPadding = false
 
         scroll.addView(list)
         scroll.isVerticalScrollBarEnabled = false
@@ -640,15 +701,82 @@ class ShelfController(
         titleBox.addView(titleTv)
         titleBox.addView(countTv)
 
+        groupsBtn.textSize = 12.5f
+        groupsBtn.gravity = Gravity.CENTER
+        groupsBtn.maxLines = 1
+        groupsBtn.maxWidth = px(190)
+        groupsBtn.ellipsize = TextUtils.TruncateAt.END
+        groupsBtn.setPadding(px(9), px(7), px(9), px(7))
+        groupsBtn.background = GradientDrawable().apply {
+            cornerRadius = 10 * dp
+            setColor(withAlpha(ShelfStyle.accent, 0x16))
+            setStroke(px(1), withAlpha(ShelfStyle.accent, 0x55))
+        }
+        groupsBtn.contentDescription = tr("اختيار المجموعة وطريقة العرض", "Choose group and content view")
+        groupsBtn.setOnClickListener { showShelfNavigationMenu() }
+
+        notesBtn.text = "✎"
+        notesBtn.textSize = 19f
+        notesBtn.gravity = Gravity.CENTER
+        notesBtn.setPadding(px(8), px(6), px(8), px(6))
+        notesBtn.contentDescription = tr("ملاحظاتي", "My Notes")
+        notesBtn.setOnClickListener { openScreen(NotesActivity::class.java) }
+
+        settingsBtn.text = "⚙"
+        settingsBtn.textSize = 18f
+        settingsBtn.gravity = Gravity.CENTER
+        settingsBtn.setPadding(px(8), px(6), px(8), px(6))
+        settingsBtn.contentDescription = tr("الإعدادات", "Settings")
+        settingsBtn.setOnClickListener { openScreen(SettingsActivity::class.java) }
+
+        closeBtn.text = "×"
+        closeBtn.textSize = 23f
+        closeBtn.gravity = Gravity.CENTER
+        closeBtn.setPadding(px(8), px(6), px(8), px(6))
+        closeBtn.contentDescription = tr("إغلاق الرف", "Close shelf")
+        closeBtn.setOnClickListener { setMode(Mode.BAR) }
+
         menuBtn.text = "⋮"
         menuBtn.textSize = 22f
         menuBtn.gravity = Gravity.CENTER
-        menuBtn.setPadding(px(14), px(6), px(14), px(6))
+        menuBtn.setPadding(px(12), px(6), px(12), px(6))
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
+        topBar.addView(groupsBtn)
         topBar.addView(titleBox)
+        topBar.addView(notesBtn)
+        topBar.addView(settingsBtn)
         topBar.addView(menuBtn)
+        topBar.addView(closeBtn)
+
+        closedTile.orientation = LinearLayout.VERTICAL
+        closedTile.gravity = Gravity.CENTER
+        closedTile.setPadding(px(2), px(4), px(2), px(4))
+        closedTile.isClickable = false
+        closedTile.isFocusable = false
+        val shelfIconId = ctx.resources.getIdentifier("ic_tile_shelf", "drawable", ctx.packageName)
+        if (shelfIconId != 0) closedIcon.setImageResource(shelfIconId)
+        closedIcon.scaleType = ImageView.ScaleType.FIT_CENTER
+        closedIcon.layoutParams = LinearLayout.LayoutParams(px(20), px(20))
+        closedTile.addView(closedIcon)
+        closedCountTv.textSize = 10.5f
+        closedCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
+        closedCountTv.gravity = Gravity.CENTER
+        closedTile.addView(closedCountTv)
+        closedHintTv.text = tr("اسحب أو افتح", "Drag or view")
+        closedHintTv.textSize = 8f
+        closedHintTv.gravity = Gravity.CENTER
+        closedHintTv.maxLines = 1
+        closedTile.addView(closedHintTv)
+        closedTile.background = GradientDrawable().apply {
+            cornerRadius = (ShelfStyle.cardCornerDp + ShelfStyle.floatingCornerExtraDp) * dp
+            setColor(withAlpha(ShelfStyle.cardFillColor, ShelfStyle.cardFillAlpha))
+            setStroke(px(1), withAlpha(ShelfStyle.cardStrokeColor, ShelfStyle.cardStrokeAlpha))
+        }
+        applyCardDepth(closedTile, ShelfStyle.floating3dShelfEnabled)
+        closedTile.clipToOutline = true
+        closedTile.outlineProvider = ViewOutlineProvider.BACKGROUND
 
         val gripBg = GradientDrawable()
         gripBg.cornerRadius = 3 * dp
@@ -658,7 +786,7 @@ class ShelfController(
         categoryBar.overScrollMode = View.OVER_SCROLL_NEVER
         categoryRow.orientation = LinearLayout.HORIZONTAL
         categoryRow.gravity = Gravity.CENTER_VERTICAL
-        categoryRow.setPadding(px(10), px(3), px(10), px(3))
+        categoryRow.setPadding(px(10), px(2), px(10), px(2))
         categoryBar.addView(categoryRow)
 
         selectBar.orientation = LinearLayout.HORIZONTAL
@@ -676,14 +804,12 @@ class ShelfController(
 
         dropTv.gravity = Gravity.CENTER
         dropTv.textSize = 15f
+        dropTv.compoundDrawablePadding = px(10)
 
         // The old vertical grip looked like an accidental divider in the collapsed shelf.
         // Drag/touch handling remains on the shelf root, so the visual handle is unnecessary.
         grip.visibility = View.GONE
         root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, headerPx))
-        val cbp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, categoryBarPx)
-        cbp.topMargin = headerPx
-        root.addView(categoryBar, cbp)
         val sbp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, selectBarPx)
         sbp.topMargin = headerPx
         root.addView(selectBar, sbp)
@@ -696,6 +822,13 @@ class ShelfController(
         )
         root.addView(
             dropTv,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        root.addView(
+            closedTile,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -782,7 +915,24 @@ class ShelfController(
                     return true
                 }
 
-                if (customMenu != null || diagLayer != null) return false
+                // A tap on the open shelf surface outside the menu dismisses it.
+                // Menu rows receive their own touch events and remain interactive.
+                val openMenu = customMenu
+                if (openMenu != null) {
+                    if (event.action == MotionEvent.ACTION_DOWN) {
+                        val menuBounds = Rect()
+                        openMenu.getHitRect(menuBounds)
+                        if (ShelfMenuDismissPolicy.shouldDismissMenu(
+                                menuVisible = true,
+                                touchInsideMenu = menuBounds.contains(event.x.toInt(), event.y.toInt())
+                            )
+                        ) {
+                            hideCustomMenu()
+                        }
+                    }
+                    return true
+                }
+                if (diagLayer != null) return false
                 if (mode == Mode.DROP) return true
 
                 when (event.action) {
@@ -899,13 +1049,23 @@ class ShelfController(
     }
 
     private fun applyTexts() {
-        dropTv.text = tr("أفلت\nهنا", "Drop\nhere")
+        dropTv.text = tr("اسحب هنا", "Drag here")
+        val dragIconId = ctx.resources.getIdentifier("ic_drag_here", "drawable", ctx.packageName)
+        val dragIcon = if (dragIconId != 0) ctx.getDrawable(dragIconId)?.mutate()?.apply { setTint(ShelfStyle.accent) } else null
+        dropTv.setCompoundDrawablesWithIntrinsicBounds(null, dragIcon, null, null)
     }
 
     private fun updateColors() {
         countTv.setTextColor(ShelfStyle.subTextColor)
         countTv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         menuBtn.setTextColor(ShelfStyle.accent)
+        groupsBtn.setTextColor(ShelfStyle.accent)
+        notesBtn.setTextColor(ShelfStyle.accent)
+        settingsBtn.setTextColor(ShelfStyle.accent)
+        closeBtn.setTextColor(ShelfStyle.accent)
+        closedIcon.setColorFilter(ShelfStyle.accent)
+        closedCountTv.setTextColor(ShelfStyle.textColor)
+        closedHintTv.setTextColor(ShelfStyle.subTextColor)
         selectCountTv.setTextColor(ShelfStyle.accent)
         selectCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         undoTv.setTextColor(ShelfStyle.textColor)
@@ -995,10 +1155,14 @@ class ShelfController(
     private fun sizeFor(m: Mode): IntArray {
         val sh = screenH()
         return when (m) {
-            Mode.BAR -> intArrayOf(
-                if (userHidden) px(12) else px(ShelfStyle.closedWidthDp),
-                px(ShelfStyle.closedHeightDp)
-            )
+            Mode.BAR -> ShelfClosedGeometryPolicy.size(
+                hidden = userHidden,
+                freePosition = !snapL && !snapR,
+                squareEnabled = ShelfStyle.freeClosedSquareEnabled,
+                squareDp = ShelfStyle.freeClosedSquareDp,
+                edgeWidthDp = ShelfStyle.closedWidthDp,
+                edgeHeightDp = ShelfStyle.closedHeightDp
+            ).let { intArrayOf(px(it.first), px(it.second)) }
             Mode.PEEK -> intArrayOf(
                 px(ShelfStyle.expandedWidthDp),
                 px(ShelfStyle.peekHeightDp).coerceAtMost((sh * 0.5f).toInt())
@@ -1007,7 +1171,10 @@ class ShelfController(
                 px(ShelfStyle.expandedWidthDp),
                 px(ShelfStyle.expandedHeightDp).coerceAtMost((sh * 0.9f).toInt())
             )
-            Mode.DROP -> intArrayOf(px(ShelfStyle.dropZoneWidthDp), px(ShelfStyle.dropZoneHeightDp))
+            Mode.DROP -> if (ShelfStyle.dropZoneSquareEnabled) {
+                val side = px(ShelfStyle.dropZoneSquareDp)
+                intArrayOf(side, side)
+            } else intArrayOf(px(ShelfStyle.dropZoneWidthDp), px(ShelfStyle.dropZoneHeightDp))
         }
     }
 
@@ -1059,12 +1226,18 @@ class ShelfController(
         snapR = !snapL && x + w >= sw - th
         snapT = y <= th
         snapB = !snapT && y + h >= sh - th
-        posX = x
-        posY = y
+        val targetSize = sizeFor(mode)
+        val centerX = x + w / 2
+        val centerY = y + h / 2
+        lp.width = targetSize[0]
+        lp.height = targetSize[1]
+        posX = (centerX - lp.width / 2).coerceIn(0, maxOf(0, sw - lp.width))
+        posY = (centerY - lp.height / 2).coerceIn(0, maxOf(0, sh - lp.height))
 
+        applyVisual()
         updateBackground()
-        val tx = anchorX(w, x)
-        val ty = anchorY(h, y)
+        val tx = anchorX(lp.width, posX)
+        val ty = anchorY(lp.height, posY)
         if (animate) {
             animateTo(tx, ty)
         } else {
@@ -1158,15 +1331,22 @@ class ShelfController(
     private fun applyVisual() {
         val open = mode == Mode.OPEN
         topBar.visibility = if (open) View.VISIBLE else View.GONE
-        categoryBar.visibility = if (open && !selectMode) View.VISIBLE else View.GONE
+        categoryBar.visibility = View.GONE
         selectBar.visibility = if (open && selectMode) View.VISIBLE else View.GONE
         scroll.visibility = if (open || mode == Mode.PEEK) View.VISIBLE else View.GONE
         grip.visibility = View.GONE
+        closedTile.visibility = if (mode == Mode.BAR) View.VISIBLE else View.GONE
+        closedHintTv.visibility = if (mode == Mode.BAR && ShelfStyle.freeClosedSquareEnabled && !snapL && !snapR) View.VISIBLE else View.GONE
+        menuBtn.visibility = if (ShelfSettings.menuVisible()) View.VISIBLE else View.GONE
+        groupsBtn.visibility = if (ShelfSettings.headerControlVisible("groups")) View.VISIBLE else View.GONE
+        notesBtn.visibility = if (ShelfSettings.headerControlVisible("notes")) View.VISIBLE else View.GONE
+        settingsBtn.visibility = View.VISIBLE
+        closeBtn.visibility = if (ShelfSettings.headerControlVisible("close")) View.VISIBLE else View.GONE
         dropTv.visibility = if (mode == Mode.DROP && dropActive) View.VISIBLE else View.GONE
         undoBar.visibility = if (open && undoShown) View.VISIBLE else View.GONE
 
         val sp = scroll.layoutParams as FrameLayout.LayoutParams
-        sp.topMargin = if (open) headerPx + (if (selectMode) selectBarPx else categoryBarPx) else 0
+        sp.topMargin = if (open && selectMode) headerPx + selectBarPx else if (open) headerPx else 0
         scroll.layoutParams = sp
 
         // الشاشة متقفلة: الرف مخفي تماماً
@@ -1198,6 +1378,7 @@ class ShelfController(
         applyBlur()
         flushLayout()
         if (m == Mode.PEEK) scroll.scrollTo(0, 0)
+        if (m == Mode.OPEN) render()
         resetAutoClose()
         if (m == Mode.BAR) scheduleDrift()
     }
@@ -1224,6 +1405,20 @@ class ShelfController(
         val priv = PrivacyPolicy.isPrivateMode()
         titleTv.text = if (priv) tr("HubSync • وضع خاص", "HubSync • Private") else "HubSync"
         titleTv.setTextColor(if (priv) PRIVATE_COLOR else ShelfStyle.textColor)
+        closedCountTv.text = items.size.toString()
+        val selectedGroupName = activeGroupFilter?.let { id ->
+            groupScopedItemsForNavigation().firstOrNull { it.first == id }?.second
+        } ?: tr("الكل", "All")
+        val selectedViewName = when (categoryFilter) {
+            "text" -> tr("نصوص", "Text")
+            "links" -> tr("روابط", "Links")
+            "codes" -> tr("أكواد", "Codes")
+            "images" -> tr("صور", "Images")
+            "pinned" -> tr("مثبت", "Pinned")
+            else -> ""
+        }
+        groupsBtn.text = if (selectedViewName.isBlank()) "$selectedGroupName  ▾" else "$selectedGroupName · $selectedViewName  ▾"
+        closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         (grip.background as? GradientDrawable)?.setColor(
             withAlpha(if (priv) PRIVATE_COLOR else ShelfStyle.accent, 0xCC)
         )
@@ -1611,10 +1806,13 @@ class ShelfController(
         }.start()
     }
 
-    fun add(text: String, source: String = tr("تطبيق", "App"), popUp: Boolean = true, pkg: String? = null) {
+    fun add(
+        text: String, source: String = tr("تطبيق", "App"), popUp: Boolean = true,
+        pkg: String? = null, captureEligible: Boolean? = null
+    ) {
         val t = text.trim()
         if (t.isEmpty()) return
-        HistoryRepository.add(t, source, pkg ?: pkgProvider?.invoke())
+        HistoryRepository.add(t, source, pkg ?: pkgProvider?.invoke(), captureEligible = captureEligible)
         if (popUp) notifyNew(tr("نسخ جديد من $source", "new copy from $source"))
     }
 
@@ -1673,27 +1871,91 @@ class ShelfController(
         return out
     }
 
-    private fun filteredItems(): List<ShelfItem> = items.filter { item ->
-        when (categoryFilter) {
-            "text" -> item.imagePath == null
-            "links" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.LINK
-            "codes" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.OTP
-            "images" -> item.imagePath != null
-            "pinned" -> item.isPinned
-            else -> true
-        }
+    private fun groupScopedItems(): List<ShelfItem> = items.filter { item ->
+        activeGroupFilter == null || item.groupId == activeGroupFilter
     }
 
-    private fun categoryCount(filter: String): Int = items.count { item ->
-        when (filter) {
-            "text" -> item.imagePath == null
-            "links" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.LINK
-            "codes" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.OTP
-            "images" -> item.imagePath != null
-            "pinned" -> item.isPinned
-            else -> true
-        }
+    private fun matchesCategory(item: ShelfItem, filter: String): Boolean = when (filter) {
+        "text" -> item.imagePath == null
+        "links" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.LINK
+        "codes" -> item.imagePath == null && detectOf(item.text).kind == ItemKind.OTP
+        "images" -> item.imagePath != null
+        "pinned" -> item.isPinned
+        else -> true
     }
+
+    private fun filteredItems(): List<ShelfItem> = groupScopedItems().filter { matchesCategory(it, categoryFilter) }
+
+    private fun categoryCount(filter: String): Int = groupScopedItems().count { matchesCategory(it, filter) }
+
+    private fun showShelfNavigationMenu() {
+        if (mode != Mode.OPEN) return
+        val entries = ArrayList<ShelfMenuEntry>()
+        entries.add(ShelfMenuEntry(tr("المجموعات", "Groups"), section = true))
+        entries.add(ShelfMenuEntry(
+            (if (activeGroupFilter == null) "✓  " else "") + tr("الكل", "All groups"),
+            {
+                activeGroupFilter = null
+                ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+                    .edit().remove("shelf_group_filter").apply()
+                render()
+                scroll.scrollTo(0, 0)
+            }
+        ))
+        for ((id, name, count) in groupScopedItemsForNavigation()) {
+            entries.add(ShelfMenuEntry(
+                (if (activeGroupFilter == id) "✓  " else "") + "$name · $count",
+                {
+                    activeGroupFilter = id
+                    ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+                        .edit().putString("shelf_group_filter", id).apply()
+                    render()
+                    scroll.scrollTo(0, 0)
+                }
+            ))
+        }
+        entries.add(ShelfMenuEntry(tr("طريقة العرض", "View type"), section = true))
+        val views = listOf(
+            "all" to tr("الكل", "All"),
+            "text" to tr("نصوص", "Text"),
+            "links" to tr("روابط", "Links"),
+            "codes" to tr("أكواد", "Codes"),
+            "images" to tr("صور", "Images"),
+            "pinned" to tr("مثبت", "Pinned")
+        )
+        if (!ShelfSettings.viewFilterVisible(categoryFilter)) {
+            categoryFilter = "all"
+            ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+                .edit().putString("shelf_category_filter", "all").apply()
+        }
+        for ((key, label) in views) {
+            if (!ShelfSettings.viewFilterVisible(key)) continue
+            val count = categoryCount(key)
+            entries.add(ShelfMenuEntry(
+                (if (categoryFilter == key) "✓  " else "") + "$label · $count",
+                {
+                    categoryFilter = key
+                    ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+                        .edit().putString("shelf_category_filter", key).apply()
+                    render()
+                    scroll.scrollTo(0, 0)
+                }
+            ))
+        }
+        showMenuPanel(tr("المجموعات والعرض", "Groups & view"), entries)
+    }
+
+    private fun groupScopedItemsForNavigation(): List<Triple<String, String, Int>> =
+        items.filter { !it.groupId.isNullOrBlank() }
+            .groupBy { it.groupId!! }
+            .map { (id, members) ->
+                val explicit = members.firstNotNullOfOrNull { member -> member.groupName?.takeIf { it.isNotBlank() } }
+                val automatic = if (ShelfBehavior.groupAutoName) {
+                    members.firstNotNullOfOrNull { member -> HistoryRepository.fileNameOf(member.text) }
+                } else null
+                Triple(id, explicit ?: automatic ?: tr("مجموعة", "Group"), members.size)
+            }
+            .sortedBy { it.second.lowercase(Locale.ROOT) }
 
     private fun buildCategoryBar() {
         categoryRow.removeAllViews()
@@ -1707,8 +1969,9 @@ class ShelfController(
         )
         for ((key, label) in entries) {
             val active = categoryFilter == key
+            val count = categoryCount(key)
             val color = if (active) ShelfStyle.accent else ShelfStyle.subTextColor
-            categoryRow.addView(pill("$label ${categoryCount(key)}", color, active, true) {
+            val chip = pill("$label $count", color, active, true) {
                 if (categoryFilter != key) {
                     categoryFilter = key
                     ctx.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
@@ -1716,19 +1979,90 @@ class ShelfController(
                     render()
                     scroll.scrollTo(0, 0)
                 }
-            })
+            }
+            // Category filters need a comfortable touch target without changing their actions.
+            chip.minWidth = px(56)
+            chip.minHeight = px(40)
+            chip.gravity = Gravity.CENTER
+            chip.contentDescription = tr(
+                "$label، $count عنصر${if (active) "، محدد" else ""}",
+                "$label, $count items${if (active) ", selected" else ""}"
+            )
+            chip.isFocusable = true
+            categoryRow.addView(chip)
         }
+    }
+
+    private fun buildQuickNoteCard(): View {
+        val note = latestPersonalNote
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(px(12), px(9), px(10), px(9))
+            layoutParams = cardLayoutParams(false)
+            val bg = GradientDrawable().apply {
+                cornerRadius = (ShelfStyle.cardCornerDp + ShelfStyle.floatingCornerExtraDp) * dp
+                setColor(withAlpha(ShelfStyle.accent, 0x16))
+                setStroke(px(1), withAlpha(ShelfStyle.accent, 0x66))
+            }
+            background = bg
+            applyCardDepth(this)
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            isClickable = true
+            isFocusable = true
+            contentDescription = tr("ملاحظة سريعة، اضغط لعرضها، واضغط مطولًا للتعديل", "Quick note: tap to view, long-press to edit")
+            setOnClickListener { openQuickNoteCard() }
+            setOnLongClickListener { openQuickNoteEditor(); true }
+        }
+        val textBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(ctx).apply {
+            text = note?.title?.takeIf { it.isNotBlank() } ?: tr("ملاحظة سريعة", "Quick note")
+            textSize = 12.5f
+            typeface = ShelfStyle.tf(Typeface.BOLD)
+            setTextColor(ShelfStyle.textColor)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val preview = TextView(ctx).apply {
+            text = note?.body?.replace('\n', ' ')?.trim()?.takeIf { it.isNotBlank() }
+                ?.let { if (it.length > 76) it.take(76) + "…" else it }
+                ?: tr("اضغط هنا لكتابة ملاحظة", "Tap here to write a note")
+            textSize = 10.5f
+            setTextColor(ShelfStyle.subTextColor)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        textBox.addView(title)
+        textBox.addView(preview)
+        card.addView(textBox)
+        val pencil = TextView(ctx).apply {
+            text = "✎"
+            textSize = 19f
+            setTextColor(ShelfStyle.accent)
+            gravity = Gravity.CENTER
+            minWidth = px(36)
+            minHeight = px(36)
+        }
+        card.addView(pencil)
+        return card
     }
 
     private fun render() {
         otpLabels.clear()
         shownItems.clear()
         list.removeAllViews()
+        if (ShelfSettings.quickNoteVisible()) list.addView(buildQuickNoteCard())
         buildCategoryBar()
         val visibleCount = categoryCount(categoryFilter)
         countTv.text = if (items.isEmpty()) tr("فارغ", "Empty") else
             if (categoryFilter == "all") tr("${items.size} عنصر", "${items.size} items")
             else tr("$visibleCount من ${items.size}", "$visibleCount of ${items.size}")
+        closedCountTv.text = items.size.toString()
+        closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         selectCountTv.text = tr("المحدد: ${selected.size}", "Selected: ${selected.size}")
 
         val m = manualInfo
@@ -1783,6 +2117,7 @@ class ShelfController(
 
         handler.removeCallbacks(ticker)
         handler.post(ticker)
+        updateTitle()
     }
 
     // ---------- التحديد والتجميع ----------
@@ -1915,22 +2250,42 @@ class ShelfController(
         }
     }
 
+    private fun openQuickNoteCard() {
+        val id = latestPersonalNote?.id ?: run { openQuickNoteEditor(); return }
+        setMode(Mode.BAR)
+        val intent = Intent(ctx, NotesActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(NotesActivity.EXTRA_VIEW_NOTE_ID, id)
+        try { ctx.startActivity(intent) }
+        catch (e: Exception) { toast(tr("تعذر فتح الملاحظة", "Could not open note")) }
+    }
+
+    private fun openQuickNoteEditor() {
+        setMode(Mode.BAR)
+        val id = latestPersonalNote?.id
+        val intent = Intent(ctx, NotesActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(NotesActivity.EXTRA_EDIT_NOTE_ID, id)
+            .putExtra(NotesActivity.EXTRA_CREATE_NOTE, id == null)
+        try { ctx.startActivity(intent) }
+        catch (e: Exception) { toast(tr("تعذر فتح الملاحظات", "Could not open My Notes")) }
+    }
+
     // ---------- القايمة وسجل التشخيص ----------
 
     private fun showCustomMenu() {
-        showMenuPanel(
-            tr("HubSync · القائمة", "HubSync · Menu"),
-            listOf(
-                ShelfMenuEntry("⌕  " + tr("السجل والبحث", "History & search"), { openScreen(HistoryActivity::class.java) }),
-                ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device with QR"), { openScreen(PairingActivity::class.java) }),
-                ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Groups & multi-select"), { showGroupsMenu() }),
-                ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
-                ShelfMenuEntry("ⓘ  " + tr("حالة التطبيق والتشخيص", "App status & diagnostics"), { showDiag() }),
-                ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Clean up & undo"), { showCleanupMenu() }),
-                ShelfMenuEntry("×  " + tr("إغلاق الرف", "Close shelf"), { setMode(Mode.BAR) }),
-                ShelfMenuEntry("⚙  " + tr("الإعدادات", "Settings"), { openScreen(SettingsActivity::class.java) })
-            )
+        val actions = mapOf(
+            "groups" to ShelfMenuEntry("▤  " + tr("المجموعات والتحديد المتعدد", "Group & multiselect"), { showGroupsMenu() }),
+            "cleanup" to ShelfMenuEntry("⌫  " + tr("تنظيف العناصر والتراجع", "Cleanup and undo"), { showCleanupMenu() }),
+            "history" to ShelfMenuEntry("⌕  " + tr("السجل والرف", "History & shelf"), { openScreen(HistoryActivity::class.java) }),
+            "private" to ShelfMenuEntry("◷  " + privateLabel(), { togglePrivate() }, PRIVATE_COLOR),
+            "pair" to ShelfMenuEntry("▦  " + tr("ربط جهاز عبر QR", "Pair device"), { openScreen(PairingActivity::class.java) })
         )
+        val entries = ShelfSettings.menuOrder()
+            .filter { ShelfSettings.menuActionVisible(it) }
+            .mapNotNull { actions[it] }
+            .ifEmpty { listOf(ShelfMenuEntry(tr("لا توجد عناصر ظاهرة. غيّر إعدادات القائمة.", "No visible actions. Change menu settings."))) }
+        showMenuPanel(tr("HubSync · القائمة", "HubSync · Menu"), entries)
     }
 
     private fun showGroupsMenu() {
@@ -2005,6 +2360,37 @@ class ShelfController(
         }
         menu.addView(dividerTop)
 
+        val searchBox = EditText(ctx).apply {
+            hint = tr("بحث في القائمة", "Search menu")
+            textSize = 13f
+            setSingleLine(true)
+            setTextColor(ShelfStyle.textColor)
+            setHintTextColor(ShelfStyle.subTextColor)
+            setPadding(px(10), px(7), px(10), px(7))
+            val searchBg = GradientDrawable().apply {
+                cornerRadius = 10 * dp
+                setColor(withAlpha(ShelfStyle.accent, 0x12))
+                setStroke(px(1), ShelfStyle.panelStroke)
+            }
+            background = searchBg
+            visibility = if (ShelfSettings.menuSearchVisible()) View.VISIBLE else View.GONE
+        }
+        if (ShelfSettings.menuSearchVisible()) {
+            val searchParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(42))
+            searchParams.setMargins(px(6), px(8), px(6), px(6))
+            menu.addView(searchBox, searchParams)
+        }
+        val filterableRows = ArrayList<Pair<View, String>>()
+        val filterableDividers = ArrayList<Triple<View, String, String>>()
+        val noMatches = TextView(ctx).apply {
+            text = tr("لا توجد نتائج", "No matching actions")
+            textSize = 12f
+            setTextColor(ShelfStyle.subTextColor)
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(px(8), px(14), px(8), px(14))
+        }
+
         for ((index, entry) in entries.withIndex()) {
             if (entry.section) {
                 val section = TextView(ctx).apply {
@@ -2030,13 +2416,38 @@ class ShelfController(
                     }
                 }
                 menu.addView(row)
+                filterableRows.add(row to entry.label)
             }
             if (index < entries.lastIndex && !entry.section && !entries[index + 1].section) {
-                menu.addView(View(ctx).apply {
+                val divider = View(ctx).apply {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(1))
                     setBackgroundColor(withAlpha(ShelfStyle.accent, 0x20))
-                })
+                }
+                menu.addView(divider)
+                filterableDividers.add(Triple(divider, entry.label, entries[index + 1].label))
             }
+        }
+        menu.addView(noMatches)
+        if (ShelfSettings.menuSearchVisible()) {
+            searchBox.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val query = s?.toString()?.trim().orEmpty()
+                    var visibleCount = 0
+                    for ((view, label) in filterableRows) {
+                        val visible = query.isEmpty() || label.contains(query, ignoreCase = true)
+                        view.visibility = if (visible) View.VISIBLE else View.GONE
+                        if (visible) visibleCount++
+                    }
+                    for ((view, beforeLabel, afterLabel) in filterableDividers) {
+                        val beforeVisible = query.isEmpty() || beforeLabel.contains(query, ignoreCase = true)
+                        val afterVisible = query.isEmpty() || afterLabel.contains(query, ignoreCase = true)
+                        view.visibility = if (beforeVisible && afterVisible) View.VISIBLE else View.GONE
+                    }
+                    noMatches.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
         }
 
         val maxH = (lp.height - px(70)).coerceAtLeast(px(160))
@@ -2049,20 +2460,36 @@ class ShelfController(
             setStroke(px(1), ShelfStyle.panelStroke)
         }
         sv.background = bg
+        applyCardDepth(sv)
+        sv.clipToOutline = true
+        sv.outlineProvider = ViewOutlineProvider.BACKGROUND
         sv.layoutParams = FrameLayout.LayoutParams(
-            px(244), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+            px(ShelfStyle.menuWidthDp), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
         ).apply {
             topMargin = px(50)
             marginEnd = px(8)
         }
         customMenu = sv
         root.addView(sv)
+        if (ShelfSettings.menuSearchVisible() && (lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
+            lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            menuOwnsWindowFocus = true
+            flushLayout()
+            searchBox.requestFocus()
+        }
     }
 
     private fun hideCustomMenu() {
-        val m = customMenu ?: return
-        root.removeView(m)
-        customMenu = null
+        val m = customMenu
+        if (m != null) {
+            root.removeView(m)
+            customMenu = null
+        }
+        if (menuOwnsWindowFocus) {
+            lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            menuOwnsWindowFocus = false
+            flushLayout()
+        }
     }
 
     private fun showDiag() {
@@ -2076,6 +2503,9 @@ class ShelfController(
         bg.setColor(ShelfStyle.menuColor)
         bg.setStroke(px(1), ShelfStyle.panelStroke)
         layer.background = bg
+        applyCardDepth(layer)
+        layer.clipToOutline = true
+        layer.outlineProvider = ViewOutlineProvider.BACKGROUND
 
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.HORIZONTAL
@@ -2161,11 +2591,8 @@ class ShelfController(
         setMode(Mode.BAR)
     }
 
-    private fun whatsappUri(number: String): Uri {
-        var d = number.filter { it.isDigit() }
-        if (d.startsWith("00")) d = d.substring(2)
-        return Uri.parse("https://wa.me/$d")
-    }
+    private fun whatsappUri(number: String): Uri =
+        Uri.parse("https://wa.me/${PhoneSearchPolicy.toWhatsAppInternational(number)}")
 
     private fun kindLabel(k: ItemKind): String = when (k) {
         ItemKind.OTP -> tr("كود تحقق", "OTP")
@@ -2259,9 +2686,11 @@ class ShelfController(
     private fun pillW(label: String, color: Int, primary: Boolean, onClick: () -> Unit): TextView {
         val tv = pill(label, color, primary, true, onClick)
         tv.maxLines = 1
+        tv.ellipsize = TextUtils.TruncateAt.END
+        tv.includeFontPadding = false
         tv.gravity = Gravity.CENTER
-        tv.textSize = 11f
-        tv.setPadding(px(4), px(7), px(4), px(7))
+        tv.textSize = 10.5f
+        tv.setPadding(px(3), px(7), px(3), px(7))
         val p = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         p.marginEnd = px(6)
         tv.layoutParams = p
@@ -2326,6 +2755,23 @@ class ShelfController(
 
     // ---------- شكل الكروت ----------
 
+    private fun applyCardDepth(view: View, surfaceEnabled: Boolean = true) {
+        if (ShelfStyle.floating3dEnabled && surfaceEnabled) {
+            val depth = ShelfStyle.floatingDepthDp.coerceIn(0f, 20f)
+            view.elevation = px(depth).toFloat()
+            // A small Z translation makes the layer ordering and cast shadow
+            // perceptible on overlay windows, not just ordinary Activity views.
+            view.translationZ = px((depth * 0.35f).coerceAtMost(5f)).toFloat()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                view.outlineSpotShadowColor = Color.BLACK
+                view.outlineAmbientShadowColor = withAlpha(Color.BLACK, 0x66)
+            }
+        } else {
+            view.elevation = 0f
+            view.translationZ = 0f
+        }
+    }
+
     private fun cardBackground(color: Int, isSelected: Boolean): GradientDrawable {
         val fill = if (ShelfStyle.cardTintByKind) {
             withAlpha(color, ShelfStyle.cardFillAlpha)
@@ -2334,7 +2780,7 @@ class ShelfController(
         }
         val bg = GradientDrawable()
         bg.shape = GradientDrawable.RECTANGLE
-        bg.cornerRadius = ShelfStyle.cardCornerDp * dp
+        bg.cornerRadius = (ShelfStyle.cardCornerDp + if (ShelfStyle.floating3dEnabled) ShelfStyle.floatingCornerExtraDp else 0f) * dp
         if (ShelfStyle.cardGradient) {
             bg.setOrientation(GradientDrawable.Orientation.RIGHT_LEFT)
             bg.setColors(intArrayOf(fill, withAlpha(fill, ShelfStyle.cardGradientEndAlpha)))
@@ -2356,6 +2802,16 @@ class ShelfController(
         )
         p.setMargins(0, 0, 0, if (compact) px(6) else px(10))
         return p
+    }
+
+    /** Keep frequently used shelf actions comfortably tappable and screen-reader friendly. */
+    private fun configureActionTarget(view: TextView, description: String) {
+        val target = px(40)
+        view.minWidth = target
+        view.minHeight = target
+        view.gravity = Gravity.CENTER
+        view.contentDescription = description
+        view.isFocusable = true
     }
 
     private fun buildTopRow(
@@ -2393,6 +2849,7 @@ class ShelfController(
         chipBg.setColor(withAlpha(color, 0x2E))
         chip.background = chipBg
         top.addView(chip)
+
 
         if (item.pastedAt > 0L && !selectMode) {
             val pc = TextView(ctx)
@@ -2434,7 +2891,7 @@ class ShelfController(
             pinBtn.text = if (item.isPinned) "★" else "☆"
             pinBtn.textSize = 18f
             pinBtn.setTextColor(if (item.isPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
-            pinBtn.setPadding(px(10), 0, 0, 0)
+            configureActionTarget(pinBtn, if (item.isPinned) tr("إلغاء التثبيت", "Unpin item") else tr("تثبيت العنصر", "Pin item"))
             pinBtn.setOnClickListener { HistoryRepository.togglePin(item) }
             top.addView(pinBtn)
 
@@ -2442,11 +2899,58 @@ class ShelfController(
             delBtn.text = "✕"
             delBtn.textSize = 14f
             delBtn.setTextColor(ShelfStyle.subTextColor)
-            delBtn.setPadding(px(12), 0, 0, 0)
+            configureActionTarget(delBtn, tr("حذف العنصر", "Delete item"))
             delBtn.setOnClickListener { deleteItem(item, card) }
             top.addView(delBtn)
         }
         return top
+    }
+
+    private fun buildCardName(item: ShelfItem): View {
+        val title = TextView(ctx)
+        title.text = item.customName
+        title.setTextColor(ShelfStyle.textColor)
+        title.typeface = ShelfStyle.tf(Typeface.BOLD)
+        title.textSize = sz(13f)
+        title.maxLines = 1
+        title.ellipsize = TextUtils.TruncateAt.END
+        title.setPadding(0, px(4), 0, px(2))
+        title.contentDescription = tr("اسم الكارت: ", "Card name: ") + item.customName
+        return title
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showCardNameDialog(item: ShelfItem) {
+        val input = EditText(ctx).apply {
+            setSingleLine(true)
+            hint = tr("اكتب اسمًا للكارت", "Enter a card name")
+            setText(item.customName.orEmpty())
+            setSelection(text.length)
+            textSize = 16f
+        }
+        val dialog = android.app.AlertDialog.Builder(ctx)
+            .setTitle(tr("اسم الكارت", "Card name"))
+            .setView(input)
+            .setNegativeButton(tr("إلغاء", "Cancel"), null)
+            .setNeutralButton(tr("مسح الاسم", "Clear name")) { _, _ ->
+                val updatedAt = HistoryRepository.setCustomName(item, null)
+                SyncManager.sendCardName(item, null, updatedAt)
+                render()
+            }
+            .setPositiveButton(tr("حفظ", "Save")) { _, _ ->
+                val name = input.text?.toString()
+                val updatedAt = HistoryRepository.setCustomName(item, name)
+                SyncManager.sendCardName(item, name, updatedAt)
+                render()
+            }
+            .create()
+        // ShelfController is a service-owned overlay, not an Activity window.
+        dialog.window?.setType(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else WindowManager.LayoutParams.TYPE_PHONE
+        )
+        dialog.show()
     }
 
     // السطر الأخير في الكارت: أيقونة التطبيق المصدر + الاسم + الوقت
@@ -2560,15 +3064,19 @@ class ShelfController(
             } else {
                 ShelfStyle.neutralColor
             }
-        val pad = px(12)
+        val pad = px(if (compact) 10 else 12)
 
         val card = LinearLayout(ctx)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
+        applyCardDepth(card)
+        card.clipToOutline = true
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP))
+        if (!item.customName.isNullOrBlank()) card.addView(buildCardName(item))
 
         val content = TextView(ctx)
         if (det.kind == ItemKind.OTP) {
@@ -2591,12 +3099,15 @@ class ShelfController(
             content.maxLines = 3
             content.ellipsize = TextUtils.TruncateAt.END
         }
-        content.setPadding(0, px(6), 0, px(2))
+        content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
         card.addView(buildMeta(item))
 
         if (!selectMode) {
             val actions = newActionsRow()
+            if (ShelfSettings.flag("cardNamingEnabled")) {
+                actions.addView(pill(tr("تسمية الكارت", "Name card"), color, false) { showCardNameDialog(item) })
+            }
             when (det.kind) {
                 ItemKind.OTP -> {
                     actions.addView(pill(tr("نسخ الكود", "Copy code"), color, true) { copyText(det.value) })
@@ -2608,13 +3119,13 @@ class ShelfController(
                     actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
                 }
                 ItemKind.PHONE -> {
-                    actions.addView(pill(tr("اتصال", "Call"), color, true) {
-                        startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
+                    actions.addView(pillW(tr("اتصال", "Call"), color, true) {
+                        startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(PhoneSearchPolicy.localEgyptian(det.value)))))
                     })
-                    actions.addView(pill("WhatsApp", color, false) {
+                    actions.addView(pillW(tr("واتساب", "WhatsApp"), color, false) {
                         startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
                     })
-                    actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
+                    actions.addView(pillW(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
                 }
                 ItemKind.EMAIL -> {
                     actions.addView(pill(tr("مراسلة", "Email"), color, true) {
@@ -2657,9 +3168,13 @@ class ShelfController(
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(pad, pad, pad, pad)
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)))
+        applyCardDepth(card)
+        card.clipToOutline = true
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
         if (item.pastedAt > 0L && ShelfBehavior.pasteDim) card.alpha = ShelfStyle.pastedAlpha
 
         card.addView(buildTopRow(item, tr("صورة", "Image"), color, card, false))
+        if (!item.customName.isNullOrBlank()) card.addView(buildCardName(item))
 
         val iv = ImageView(ctx)
         iv.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -2682,6 +3197,9 @@ class ShelfController(
 
         if (!selectMode) {
             val actions = newActionsRow()
+            if (ShelfSettings.flag("cardNamingEnabled")) {
+                actions.addView(pill(tr("تسمية الكارت", "Name card"), color, false) { showCardNameDialog(item) })
+            }
             actions.addView(pill(tr("مشاركة", "Share"), color, true) {
                 startExternal(ImageStore.shareIntent(ctx, path))
             })
@@ -2768,7 +3286,7 @@ class ShelfController(
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(6), px(3), px(6), px(3))
+        row.setPadding(px(6), px(2), px(6), px(2))
 
         val dot = View(ctx)
         val dotBg = GradientDrawable()
@@ -2807,21 +3325,25 @@ class ShelfController(
             null
         }
         val title = explicit ?: auto ?: tr("مجموعة", "Group")
+        val groupNote = members.firstNotNullOfOrNull { it.groupNote?.trim()?.takeIf { value -> value.isNotEmpty() } }
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(px(8), px(8), px(8), px(2))
+        box.setPadding(px(6), px(6), px(6), px(2))
         val boxBg = GradientDrawable()
-        boxBg.cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
+        boxBg.cornerRadius = (ShelfStyle.cardCornerDp + if (ShelfStyle.floating3dEnabled && ShelfStyle.floating3dGroupsEnabled) ShelfStyle.floatingCornerExtraDp else 0f) * dp + px(2)
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
+        applyCardDepth(box, ShelfStyle.floating3dGroupsEnabled)
+        box.clipToOutline = true
+        box.outlineProvider = ViewOutlineProvider.BACKGROUND
         box.layoutParams = cardLayoutParams(false)
 
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.HORIZONTAL
         head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(px(4), px(2), px(4), px(8))
+        head.setPadding(px(4), px(1), px(4), px(4))
 
         val chev = TextView(ctx)
         chev.text = if (collapsed) "▸" else "▾"
@@ -2830,28 +3352,27 @@ class ShelfController(
         chev.setPadding(0, 0, px(6), 0)
         head.addView(chev)
 
-        if (hasFile) {
-            val kc = TextView(ctx)
-            kc.text = tr("ملف كود", "Code file")
-            kc.textSize = 10.5f
-            kc.setTextColor(color)
-            kc.typeface = ShelfStyle.tf(Typeface.BOLD)
-            kc.setPadding(px(8), px(2), px(8), px(2))
-            val kcBg = GradientDrawable()
-            kcBg.cornerRadius = 20 * dp
-            kcBg.setColor(withAlpha(color, 0x2E))
-            kc.background = kcBg
-            val kcp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            kcp.marginEnd = px(6)
-            kc.layoutParams = kcp
-            head.addView(kc)
-        }
+        val allPinned = members.all { it.isPinned }
+        val star = TextView(ctx)
+        star.text = if (allPinned) "★" else "☆"
+        star.textSize = 17f
+        star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
+        configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
+        star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
+        star.minWidth = px(25)
+        head.addView(star)
+
+        val del = TextView(ctx)
+        del.text = "✕"
+        del.textSize = 13f
+        del.setTextColor(ShelfStyle.subTextColor)
+        configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
+        del.setOnClickListener { HistoryRepository.removeGroup(id) }
+        del.minWidth = px(25)
+        head.addView(del)
 
         val titleView = TextView(ctx)
-        titleView.text = title
+        titleView.text = (if (hasFile) "⌘ " else "") + title
         titleView.textSize = sz(14f)
         titleView.setTextColor(ShelfStyle.textColor)
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
@@ -2862,31 +3383,23 @@ class ShelfController(
 
         val done = members.count { it.pastedAt > 0L }
         val meta = TextView(ctx)
-        meta.text = if (done > 0) tr("اتلصق $done/${members.size}", "pasted $done/${members.size}")
-        else tr("${members.size} عناصر", "${members.size} items")
-        meta.textSize = 11f
+        meta.text = if (done == members.size) "✓ ${members.size}" else members.size.toString()
+        meta.textSize = 10f
         meta.setTextColor(if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor)
-        meta.setPadding(px(6), 0, px(6), 0)
+        meta.setPadding(px(3), 0, px(3), 0)
         head.addView(meta)
 
-        val allPinned = members.all { it.isPinned }
-        val star = TextView(ctx)
-        star.text = if (allPinned) "★" else "☆"
-        star.textSize = 18f
-        star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
-        star.setPadding(px(8), 0, 0, 0)
-        star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
-        head.addView(star)
-
-        val del = TextView(ctx)
-        del.text = "✕"
-        del.textSize = 14f
-        del.setTextColor(ShelfStyle.subTextColor)
-        del.setPadding(px(12), 0, px(2), 0)
-        del.setOnClickListener { HistoryRepository.removeGroup(id) }
-        head.addView(del)
-
         head.setOnClickListener { toggleGroup(id) }
+        if (groupNote != null) {
+            val noteView = TextView(ctx)
+            noteView.text = "✎  $groupNote"
+            noteView.textSize = 11f
+            noteView.setTextColor(ShelfStyle.subTextColor)
+            noteView.maxLines = 2
+            noteView.ellipsize = TextUtils.TruncateAt.END
+            noteView.setPadding(px(8), px(2), px(8), px(5))
+            box.addView(noteView)
+        }
         box.addView(head)
 
         if (collapsed) {
@@ -2903,12 +3416,15 @@ class ShelfController(
 
         val act = newActionsRow()
         val ap = act.layoutParams as LinearLayout.LayoutParams
-        ap.topMargin = px(6)
-        ap.bottomMargin = px(8)
+        ap.topMargin = px(3)
+        ap.bottomMargin = px(4)
         act.layoutParams = ap
         act.addView(pillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
         act.addView(pillW(tr("تسمية", "Rename"), color, false) {
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit)
+        })
+        act.addView(pillW(tr("ملاحظة", "Note"), color, false) {
+            openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
         })
         act.addView(pillW(tr("فك", "Ungroup"), color, false) { HistoryRepository.ungroup(id) })
         box.addView(act)

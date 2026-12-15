@@ -4,11 +4,13 @@ package com.bfbai.superhub.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bfbai.superhub.service.ThemeEngine
@@ -24,7 +26,7 @@ class PairingActivity : ComponentActivity() {
         HistoryRepository.init(this)
         setContent {
             AppRoot {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Header(t("ربط جهاز", "Pair a device"), onBack = { finish() })
                     Column(
                         Modifier

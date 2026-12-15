@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.sync.DEFAULT_RELAY
+import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.sync.SyncPrefs
 import com.bfbai.superhub.utils.HistoryRepository
@@ -176,6 +178,20 @@ fun SyncContent() {
     SyncPrefs.init(ctx)
 
     val status by SyncManager.status.collectAsState()
+    val lanPeers by SyncManager.lanPeers.collectAsState()
+    val historyItems by HistoryRepository.items.collectAsState()
+    val recentSharedDevices = remember(historyItems) {
+        historyItems.filter { !it.remoteDeviceId.isNullOrBlank() }
+            .groupBy { it.remoteDeviceId!! }
+            .mapValues { (_, rows) ->
+                val latest = rows.maxByOrNull { it.timestamp }
+                Triple(
+                    DeviceAttributionPolicy.sanitizeDeviceName(latest?.remoteDeviceName),
+                    rows.size,
+                    latest?.timestamp ?: 0L
+                )
+            }.entries.sortedByDescending { it.value.third }
+    }
 
     var tick by remember { mutableStateOf(0) }
     var dlg by remember { mutableStateOf("") }
@@ -229,6 +245,53 @@ fun SyncContent() {
         modifier = Modifier.padding(vertical = 4.dp)
     )
 
+    if (lanPeers.isNotEmpty()) {
+        Text(
+            t("أجهزة متاحة على نفس الشبكة", "Devices available on this network"),
+            color = p.text, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+        )
+        lanPeers.forEach { peer ->
+            Text(
+                "●  ${peer.displayName}  ·  ${peer.deviceId.take(8)}",
+                color = androidx.compose.ui.graphics.Color.hsl(
+                    DeviceAttributionPolicy.hueForDevice(peer.deviceId).toFloat(), 0.68f, 0.52f
+                ),
+                fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            )
+        }
+        Text(
+            t("تظهر الأجهزة التي أعلن عنها اكتشاف الشبكة المحلية؛ لا يعني ذلك وجود نقل جارٍ الآن.", "These devices are discoverable on the local network; this does not mean a transfer is active."),
+            color = p.sub, fontSize = 10.sp,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+    }
+
+    if (recentSharedDevices.isNotEmpty()) {
+        Text(
+            t("أجهزة شاركت معك مؤخرًا", "Recent sharing devices"),
+            color = p.text, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+        )
+        recentSharedDevices.forEach { entry ->
+            val hue = DeviceAttributionPolicy.hueForDevice(entry.key).toFloat()
+            Text(
+                "●  ${entry.value.first}  ·  ${entry.value.second} ${t("عنصر", "items")}  ·  ${entry.key.take(8)}",
+                color = androidx.compose.ui.graphics.Color.hsl(hue, 0.68f, 0.52f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            )
+        }
+        Text(
+            t("الأسماء هنا لأجهزة سبق أن شاركت عناصر؛ لا تعني أن الجهاز متصل الآن.", "These are devices seen in previous shares, not a live connection indicator."),
+            color = p.sub, fontSize = 10.sp,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+    }
+
     Text(
         t("اسم الجهاز", "Device name"),
         color = p.sub,
@@ -260,6 +323,17 @@ fun SyncContent() {
     }
 
     if (!paired) {
+        if (SyncPrefs.hasLegacySecretPendingMigration()) {
+            Text(
+                t(
+                    "يوجد سر ربط قديم محفوظ بصيغة غير مشفّرة. أوقفنا استخدامه مؤقتًا حتى ينجح نقله إلى Android Keystore. لا تحذف بيانات التطبيق؛ أعد المحاولة بعد فتح قفل الجهاز.",
+                    "A legacy pairing secret is still stored without encryption. Its use is paused until migration to Android Keystore succeeds. Do not clear app data; retry after unlocking the device."
+                ),
+                color = p.danger,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
         Btn(
             t(
                 "إنشاء ربط جديد (على الجهاز الأول)",
@@ -267,9 +341,9 @@ fun SyncContent() {
             ),
             filled = true
         ) {
-            SyncPrefs.newSecret()
+            val saved = SyncPrefs.newSecret()
             tick++
-            if (SyncPrefs.paired()) {
+            if (saved && SyncPrefs.paired()) {
                 dlg = "show"
             } else {
                 toast(
@@ -467,6 +541,34 @@ fun SyncContent() {
                 dlg = ""
             }
         ) {
+            if (qrBitmap != null) {
+                // Keep the scan target visually isolated: no labels or instructions
+                // are allowed inside the QR's white quiet-zone container.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(248.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(androidx.compose.ui.graphics.Color.White)
+                        .border(1.dp, androidx.compose.ui.graphics.Color(0xFFD7DEE8), RoundedCornerShape(14.dp))
+                        .padding(8.dp)
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Text(
+                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
+                    color = p.sub,
+                    fontSize = 11.sp
+                )
+            }
+
             Text(
                 t(
                     "على الجهاز التاني: إعدادات ← المزامنة ← عندي كود ربط. وعلى الكمبيوتر الصق الكود في صفحة HubSync Web.",
@@ -475,26 +577,7 @@ fun SyncContent() {
                 color = p.sub,
                 fontSize = 12.sp
             )
-
             Spacer(Modifier.height(8.dp))
-
-            if (qrBitmap != null) {
-                Image(
-                    bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                )
-                Spacer(Modifier.height(8.dp))
-            } else {
-                Text(
-                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
-                    color = p.sub,
-                    fontSize = 11.sp
-                )
-            }
 
             // Pairing codes are long, unbroken tokens. Break them into fixed-width
             // chunks so they never paint across or behind the QR image on narrow screens.
@@ -540,8 +623,8 @@ fun SyncContent() {
                 } else {
                     toast(
                         tr(
-                            "الكود مش صالح",
-                            "Invalid code"
+                            "الكود غير صالح أو تعذر حفظ سر الربط بأمان. تحقق من قفل الجهاز ومساحة التخزين.",
+                            "Invalid code or secure storage failed. Check device lock and available storage."
                         )
                     )
                 }
@@ -562,10 +645,17 @@ fun SyncContent() {
             t("فك", "Unpair"),
             true,
             {
-                SyncPrefs.unpair()
+                val removed = SyncPrefs.unpair()
                 tick++
+                // Always stop transports because unpair disables sync, even if secure
+                // secret removal failed and needs to be retried.
                 SyncManager.restart()
-                dlg = ""
+                if (removed) {
+                    dlg = ""
+                    toast(tr("تم فك الربط وإزالة السر المحفوظ.", "Unpaired and saved secret removed."))
+                } else {
+                    toast(tr("توقفت المزامنة، لكن تعذر حذف سر الربط المحفوظ. أعد المحاولة بعد التحقق من قفل الجهاز ومساحة التخزين.", "Sync was stopped, but the saved pairing secret could not be removed. Retry after checking device lock and storage."))
+                }
             },
             {
                 dlg = ""

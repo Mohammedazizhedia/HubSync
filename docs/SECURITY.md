@@ -1,169 +1,71 @@
-# HubSync — Security Architecture
+# HubSync — Security Architecture and Verified Status
 
-> BFB.AI · Built For Benefits, by AI
-> Version: 1.0.0
+**Status date:** 2026-12-15  
+**App:** `com.bfbai.superhub` · version `1.0.4` · build `331`
 
----
+This is an implementation-status document, not a guarantee of security or a legal statement. It separates controls present in source from controls that still require implementation or validation.
 
-## Threat Model
+## 1. Data and threat scope
 
-HubSync handles **clipboard content** (often passwords, OTPs, private messages). Adversaries we defend against:
+HubSync processes clipboard text, metadata, images, notes, and paired-device messages. These may contain credentials, one-time codes, personal messages, or other sensitive content.
 
-1. **Malicious app with Accessibility Service** — reading overlay content
-2. **Tapjacking overlay** — tricking user into unintended taps
-3. **Network eavesdropper (LAN)** — intercepting WebSocket traffic
-4. **Rooted device / Frida / Xposed** — runtime hooking
-5. **Forensic extraction** — reading stored keys/data
-6. **Screenshot/recording** — capturing sensitive overlay
+Relevant threats include unintended capture, access by another app, local file extraction, overlay abuse, network interception, replay/duplicate messages, compromised devices, and signing-key loss. No app can guarantee protection on a compromised/rooted operating system.
 
-Out of scope: physical device seizure with unlocked screen, supply-chain compromise of OS.
+## 2. Controls present in the current implementation
 
----
+### Clipboard privacy
+- Capture can be disabled or restricted through Private Mode and app allow/exclusion rules.
+- Unknown-source handling is configurable.
+- External Android Share and drag/drop entry points are checked against the shared privacy policy in the current integration.
+- Apps and Android versions may restrict clipboard access or source attribution. HubSync does not bypass those restrictions.
 
-## Defense Layers
+### Local storage
+- History metadata and imported images are stored in app-private storage.
+- Pairing secrets use Android Keystore-backed AES-GCM encryption when available. Legacy plaintext values are retained until encrypted migration succeeds; new secrets are not intentionally persisted as plaintext when secure storage fails.
+- The Android Keystore device identity implementation creates a P-256 EC signing key under Android Keystore. The private-key handle is non-exportable on supported providers.
+- The v2 identity and trust-enrollment components are not yet connected to the production UI/transport activation path. Their existence in source is not proof of an active v2 pairing flow.
 
-### Layer 1 — Accessibility Spying Prevention
+### Synchronization
+- The current sync implementation encrypts message payloads for transport and includes durable retry/outbox and receipt-related logic.
+- Relay operators may observe connection metadata such as request timing and network endpoints even when payload encryption is functioning.
+- Broker/relay acceptance is not equivalent to confirmed recipient delivery. End-to-end LAN/Relay and two-device behavior remains an acceptance gate.
 
-**Android 14+ (API 34):**
-- Set `accessibilityDataSensitive` on every Composable/View showing clipboard content.
-- Prevents non-tool AccessibilityServices from reading or interacting.
-- Android 16+ extends this to block touch simulation on sensitive views.
+### Release integrity
+- CI uses a persistent Release keystore supplied through GitHub Actions secrets; the keystore and passwords are not stored in the repository.
+- The 1.0.4/build 331 Release artifact from run `49500011495` was downloaded and its v1/JAR signature verified. Its signer certificate SHA-256 is:
+  `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`.
+- The signer matches the preceding CI Release artifact. APK v2/v3 verification and comparison with the certificate of the APK installed on the user's device remain open.
 
-```kotlin
-Modifier.semantics { sensitiveData = true }
-```
+## 3. Important controls not yet complete
 
-Fallback (API 26–33):
+- History JSON and image files are not encrypted at rest.
+- Biometric/PIN app lock is not implemented.
+- A complete encrypted backup/export/import and verified restore workflow is not complete.
+- Full production trust enrollment, recipient-specific authenticated delivery, revocation, replay/reconnect fault testing, and two-physical-device verification remain open.
+- Physical review of sensitive accessibility semantics, overlay/tapjacking protections, permissions, exported components, and Android-version behavior is still required.
+- Root/Frida/Xposed detection, an SBOM, automated SAST/DAST, and a complete dependency vulnerability gate are not evidenced as completed controls.
+- The Release build currently has minification disabled; do not assume R8/ProGuard hardening is active.
 
-· Warn user if any non-tool AccessibilityService is enabled.
-· Offer "Restricted mode" (disables overlay when suspicious service detected).
+## 4. Validation currently evidenced
 
-Layer 2 — Tapjacking Prevention
+- GitHub Actions run `49500011495` passed Android resource XML validation, Debug build, persistent-signed Release build, JVM unit tests, artifact naming, and both APK uploads.
+- The Android Keystore identity holder was changed from a data class to a regular class to remove a Kotlin warning that would become an error in Kotlin 2.1; this source change passed that run.
+- Android instrumentation tests and physical-device tests are separate from the JVM unit-test task and are not claimed as passed.
+- The app has not yet passed final phone/tablet acceptance, installed-certificate comparison, in-place update, or two-device LAN/Relay acceptance gates.
 
-· setFilterTouchesWhenObscured(true) on all sensitive views.
-· Android 16+ enables it automatically with accessibilityDataSensitive.
-· Overlay windows: setHideOverlayWindows(true) (API 31+) so our app hides malicious overlays.
+## 5. Operational rules
 
-Layer 3 — Key Storage (Android Keystore)
+- Never commit keystores, passwords, private keys, pairing tokens, clipboard payloads, or user data.
+- Never uninstall the user's installed app or clear app data during validation.
+- Preserve `applicationId`, persistent signing identity, preferences, History/image paths, notes, clipboard identity, and sync identity.
+- Install only a Release APK whose signer is verified to match the installed app.
+- Keep PR #1 Draft/unmerged until the roadmap gates are satisfied.
 
-· AES-256-GCM key generated in AndroidKeyStore.
-· Prefer Hardware-backed (TEE/SE) when available.
-· Pairing key (derived from QR/PIN) stored only in Keystore, never in SharedPreferences/DataStore plaintext.
-· Key rotation on device revoke.
+## 6. Review queue
 
-```kotlin
-KeyGenParameterSpec.Builder("superhub_master",
-    PURPOSE_ENCRYPT or PURPOSE_DECRYPT)
-    .setBlockModes(BLOCK_MODE_GCM)
-    .setEncryptionPaddings(ENCRYPTION_PADDING_NONE)
-    .setKeySize(256)
-    .build()
-```
-
-Layer 4 — Transport Security
-
-LAN (v1.0):
-
-· ws:// + HMAC-SHA256 on every message, key derived from pairing secret (HKDF).
-· Replay protection: monotonic nonce + timestamp window (±30s).
-· Message format: {nonce, ts, payload_encrypted, hmac}.
-
-Internet (v2.0, planned):
-
-· wss:// (TLS 1.3 only)
-· Certificate Pinning + Backup Pin
-· No cleartext traffic (android:usesCleartextTraffic="false")
-
-Layer 5 — Runtime Integrity
-
-Detect and respond (warn + restrict, do not force-close):
-
-Check API Response
-Root su binary, Magisk, SuperSU Warn + disable sync
-Debugger Debug.isDebuggerConnected() Warn + disable sync
-Frida / Xposed library scan, /proc/self/maps Warn + disable sync
-APK signature PackageManager.getPackageInfo(GET_SIGNING_CERTIFICATES) Refuse to run
-Emulator Build.FINGERPRINT heuristics Warn only
-
-Layer 6 — Overlay Hardening
-
-· FLAG_SECURE on Hub Overlay → blocks screenshots & screen recording.
-· setHideOverlayWindows(true) (API 31+) → hides malicious overlays above ours.
-· android:exported="false" on all internal Activities/Services.
-· No PendingIntent with implicit intents.
-
-Layer 7 — Data at Rest
-
-· Clipboard history encrypted with Keystore-backed key (AES-256-GCM).
-· No plaintext in logs (PII scrubbing in crash handler).
-· Optional "Auto-wipe after N minutes" for clipboard history.
-· Backup file (.bfbtheme, settings export) encrypted with user passphrase (Argon2id → AES-256-GCM).
-
-Layer 8 — Least Privilege
-
-Permission Why When
-BIND_ACCESSIBILITY_SERVICE Read clipboard User enables in Settings
-FOREGROUND_SERVICE + FOREGROUND_SERVICE_DATA_SYNC Stay alive for sync On sync start
-POST_NOTIFICATIONS Foreground notification Android 13+
-INTERNET LAN WebSocket Always (LAN only)
-ACCESS_NETWORK_STATE Detect LAN Always
-REQUEST_IGNORE_BATTERY_OPTIMIZATIONS Battery exemption Onboarding
-CAMERA QR pairing On pairing only
-
-No READ_SMS, READ_CONTACTS, LOCATION, RECORD_AUDIO, or any GMS permission.
-
----
-
-Supply Chain
-
-· All dependencies: verified license (OSI-approved), last update < 12 months, no known Critical/High CVE.
-· SBOM generated per release (sbom.json — CycloneDX format).
-· Dependency monitoring: GitHub Dependabot + manual weekly review.
-· No GMS/HMS SDK (Open mode).
-
----
-
-Build Hardening
-
-· R8 + ProGuard (full mode)
-· android:debuggable="false" in release
-· android:allowBackup="false" (we do our own encrypted backup)
-· Network security config: cleartext disabled, only LAN IPs allowed for ws://
-· Signed with release key (injected via GitHub Secrets, never in repo)
-
----
-
-Testing
-
-Test Tool Gate
-SAST Android Lint + detekt 0 Critical/High
-DAST MobSF 0 Critical/High
-Dependency CVE ./gradlew dependencyCheckAnalyze 0 Critical/High
-Tapjacking Manual (overlay app) Blocked
-Accessibility spy Manual (malicious a11y app) Blocked on API 34+
-Root detection Magisk device Warns + restricts
-Frida detection Frida server Warns + restricts
-TLS (v2.0) testssl.sh TLS 1.3 only
-Backup encryption Manual Wrong passphrase fails
-
----
-
-Incident Response
-
-1. Report to security@bfb.ai (placeholder — user to configure).
-2. 72h acknowledgment, 7d fix for Critical, 30d for others.
-3. Coordinated disclosure with CVE if applicable.
-
----
-
-Known Limitations (honest)
-
-· No 100% protection on rooted devices with active Frida — we warn + restrict, but cannot guarantee.
-· API 26–33: Accessibility spying prevention is best-effort (warn only).
-· LAN WebSocket: HMAC protects integrity, but metadata (who talks to whom) is visible on LAN.
-
----
-
-Built with BFB.AI — Built For Benefits, by AI
-
-```
+1. Complete local History/image encryption design and non-destructive migration.
+2. Complete pairing trust/revocation and delivery semantics before enabling v2.
+3. Run Android instrumentation and physical-device security/functional tests.
+4. Verify APK v2/v3 signature and installed-app certificate continuity.
+5. Audit dependencies, exported components, permissions, and deprecated APIs.
+6. Revisit this document after every release; remove planned controls from the "not complete" list only with implementation and test evidence.

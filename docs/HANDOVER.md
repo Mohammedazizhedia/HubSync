@@ -1,0 +1,183 @@
+## Validation checkpoint — 2026-12-15
+
+- Run 642 (`cae3e0a`) completed Debug and signed Release APK build steps successfully, then failed one unit test: `HistorySearchPolicyTest.partialPhoneSearchMatchesEgyptianLocalAndInternationalForms` (the abbreviated `00210…` prefix case).
+- Fixed the abbreviated Egyptian prefix in `PhoneSearchPolicy.localEgyptian`; added centralized dial/WhatsApp normalization and regression tests for local, international and abbreviated forms.
+- Run 648 (`ea87ad9`) is still in progress at `Build signed Release APK`; no failure has been reported, but the job is unusually long-running.
+- Run 654 targets the current documentation head `496098c1c7` and is pending behind the earlier run. Exact-head CI is not yet green.
+- Keep PR #1 Draft/unmerged. Physical-device validation remains required for group rename, partial phone lookup/WhatsApp, note autosave/keyboard/formatting/view-edit gestures, and rapid sequential clipboard capture.
+
+## 2026-12-15 — Group, phone, notes and clipboard UX batch
+
+- Group naming is now launched through Settings; a group-name management list is available there. Group headers prioritize the group name, compress the count metadata, and the group selector has more width.
+- Phone history search supports partial digit fragments, Arabic-Indic digits, and Egyptian local/international forms including the abbreviated `00210…` prefix. Phone cards expose call, WhatsApp and copy actions; action pills stay on one line and WhatsApp links convert Egyptian local numbers to international format.
+- Standalone notes autosave drafts after a short typing pause and when leaving the editor. The editor resizes and scrolls with the keyboard, chooses text direction from Arabic/English content, and offers compact formatting controls (bold, italic, underline, H1/H2, bullets, numbering, checklist, quote and colors).
+- Tapping the quick-note card in the shelf opens a read-only note card; long-press opens the editor. Existing notes and their local storage format are retained.
+- Clipboard repeat suppression is limited to the short duplicate-callback window; the fallback polling cadence was tightened to reduce missed sequential copies. No clipboard payloads were added to diagnostics.
+- Exact-head CI and physical-device acceptance are still pending; PR #1 remains Draft and unmerged.
+
+## 2026-12-15 — Synchronized per-card names
+
+- Initial text/image sync carries an opaque stable identity derived from origin device, original timestamp, content kind, and SHA-256 payload digest.
+- Both peers persist the same origin identity with the card. Rename and clear use a separate encrypted name-only event; clipboard content is never retransmitted.
+- Receiver persists name revisions before acknowledging. Older revisions cannot overwrite newer ones. Legacy cards without a shared identity remain local until a new content sync establishes one.
+- Added protocol validation and snapshot round-trip regression tests. Exact-head CI and bidirectional device acceptance remain pending.
+
+# HubSync — Handover
+
+**Date:** 2026-12-14  
+**Branch:** `fix/privacy-disclosure-sync-v1`  
+**PR:** https://github.com/Mohammedazizhedia/HubSync/pull/1 (Draft, unmerged)
+
+## Start here
+- Canonical project state: `PROJECT_STATE.md`.
+- Approved shelf requirements: `docs/SHELF_REDESIGN_SPEC.md`.
+- Current plan: `ROADMAP.md`.
+- Implementation status: `IMPLEMENTATION_STATUS.md`.
+- Decisions: `docs/DECISIONS.md`.
+- Release evidence: `docs/RELEASE_HISTORY.md`.
+
+## Last completed source batch
+Latest shelf source/test commit: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
+
+Implemented in source:
+- Compact 38 × 82 dp edge grip; near-square free-position closed tile; user position remains authoritative.
+- Safe migration only for untouched old grip defaults; custom sizing is preserved and saved center adjusted.
+- Shelf-specific `ic_tile_shelf` icon, count, and free-position cue; distinct from launcher icon.
+- Groups, My Notes, Settings, Close X header controls.
+- Five-action menu order, compact configurable width, search, master visibility, per-action visibility, persistent order, header toggles, reset.
+- Long-press drag reorder editor.
+- Quick-note card backed by standalone My Notes storage.
+- Configurable square Drag here target with linear icon.
+- Tests authored for menu order normalization and four closed geometry cases.
+
+## Documentation and continuity
+- Added/updated `PROJECT_STATE.md`, `VERSION`, `BUILD_NUMBER`, `ROADMAP.md`, `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `docs/SHELF_REDESIGN_SPEC.md`, `docs/USER_FEEDBACK_2026-12-14.md`, `docs/DECISIONS.md`, `docs/RELEASE_HISTORY.md`, and this handover.
+- Current app version remains 1.0.4 / build 331. No version bump or new APK is claimed.
+
+## CI / verification
+- Last fully verified baseline remains commit `1608fa527f3c7de55bf31de505a8a84d2dcbb888`, run `49321131383` passed.
+- Run `49366202539` on intermediate commit `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` was cancelled before runner assignment.
+- Run `49367163902` (run 525) was pending on commit `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`; no jobs were assigned at last check.
+- No Gradle build, unit-test execution, exact-current-head CI completion, APK, or physical-device acceptance is confirmed for the shelf changes.
+- A local clone/build could not be performed in this execution environment because GitHub network access from the container was unavailable.
+
+## Next actions — do not repeat completed source work
+1. Check whether run `49367163902` acquired a runner; if it did, inspect job steps/logs and results.
+2. Trigger/obtain Debug, signed Release, and Unit Tests for the exact current PR head.
+3. Fix compile/test issues only; do not rewrite completed source paths without evidence.
+4. Device-check edge grip, center square, open state, icon, header controls, menu search keyboard, drag reorder persistence/reset, quick note, and Drag here on phone and tablet.
+5. Update status and release history with verified outcomes only.
+
+## Safety
+- Never uninstall or clear app data.
+- Preserve `com.bfbai.superhub`, signing identity, preference keys, user notes, History, groups, clipboard privacy, and sync identity.
+- Never expose clipboard payloads in logs, commits, or tests.
+- Keep PR Draft until exact-head CI and device acceptance pass.
+
+## Follow-up source increment — 2026-12-14
+
+- Latest source commit: `c31058c2425094bfa0bf65f204be284cf7a6bd30`.
+- Menu reorder rows now use stable Compose identity keyed by action ID so drag movement does not cancel the active gesture.
+- Tapping the quick-note card launches NotesActivity directly into new-note mode; the header pencil still opens the normal notes list.
+- CI run `49367163902` is running against earlier code checkpoint `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug succeeded, signed Release is in progress, Unit Tests are pending. Re-run on the exact latest head after this increment.
+
+## CI result update
+
+Run `49367163902` (run 525) completed successfully at `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`: Debug, signed Release, Unit Tests, XML validation, artifact naming, and uploads passed. Artifacts:
+- Debug `16797809151`, SHA-256 `2c81fc843fdcb96f365a0a9f1631dc2b2850c78dbb61e49860e59213dcc645e1`.
+- Release `16797248026`, SHA-256 `2688c40859db9257c9dae985ac0b95f43fa804d4a0b6952b1e6b8bba94312b24`.
+
+This run predates the later source refinements (`a17193e`, `63143e6`, `c31058c`). Do not treat it as verification of the latest head; obtain another exact-head run.
+
+## Exact-head CI result
+
+Workflow `49368100804` (run 539) passed at exact HEAD `008d8617bf8937ebcedb8ad157ca278b6a7a6461`. Debug, persistent-signed Release, Unit Tests, Android resource XML validation, artifact naming, and uploads succeeded.
+- Release artifact `16798804237`, SHA-256 `d4f02a044d6dadcb300d8ea7555f3a1c43ece23481ce7d7efe9e2428773c85ac`.
+- Debug artifact `16796409185`, SHA-256 `432f92540aac9688ed3b5f1c6e4902fc0182bbb8dfe6cf03e8d9d36c5ed994f0`.
+
+Next gate is physical-device acceptance on phone/tablet. Do not merge or claim visual completion until the user has verified the actual shelf states and interactions.
+
+
+
+## Notes visual/formatting increment — 2026-12-15
+
+- Source commit: `f997ef7b5b9155baf2286fae609b8ef1cced77d7` on `fix/privacy-disclosure-sync-v1`.
+- Notes editor now has separate rounded elevated title, formatting-toolbar, and body cards; stored note cards use matching rounded elevation and formatted previews.
+- Toolbar supports bold, italic, underline, bullet lines, and four text colors using inline markers in the existing body field. Existing plain text remains backward-compatible; no data migration performed.
+- Run 557 (`49392396166`) succeeded for Debug, signed Release, Unit Tests, XML validation, and artifact uploads at source `f48e323`; it predates this Notes commit. Do not use those APKs as a test of the Notes changes.
+- No build was started after `f997ef7`. Next: review formatting behavior and tests, update remaining continuity docs, then trigger exact-head CI. Device acceptance remains pending. PR #1 stays Draft/unmerged.
+
+## Latest CI closure — 2026-12-15
+
+- Fixed the Notes compile blocker by removing the invalid explicit Compose `weight` import in commit `1b86018d5c5c44e790e9b4c1f63fe144b3633549`.
+- Run `49429865980` (run 577) passed all workflow steps: XML validation, Debug APK, persistent-signed Release APK, JVM unit-test task, artifact naming, and both uploads.
+- Debug artifact `16827569278`; Release artifact `16828841301`. Download both from https://github.com/Mohammedazizhedia/HubSync/actions/runs/49429865980
+- PR #1 head is now `cb8d9ac7b4c369a4b9b25dec608be5614b8efebf`; the only commit after tested source `1b86018` edits PROJECT_STATE.md, so app source matches the tested commit.
+- Build evidence is not physical-device acceptance. Next gate: install/launch the signed Release APK as an update over the existing installation (never uninstall/clear data), then review Notes formatting, shelf states, drag/drop, and pairing on the target phone/tablet. Keep PR Draft until acceptance.
+
+## 2026-12-15 — Visual acceptance repair checkpoint
+
+User-reported blockers from the installed Release APK: wrong launcher icon, QR text interfering with scanning, invisible Floating Shelf 3D effect, and Pairing screen ignoring the app day/night appearance.
+
+Source changes on `fix/privacy-disclosure-sync-v1`:
+- Launcher adaptive icon now uses the first shelf glyph as its foreground and monochrome artwork.
+- Pairing QR is isolated in a white padded scan area; instructions are moved below the QR.
+- Shelf list/scroll no longer clips card shadows; floating card depth now uses elevation plus Z translation and explicit shadow colors.
+- PairingActivity root paints `MaterialTheme.colorScheme.background` from AppRoot.
+
+Commits: `f1b79fdf`, `b1c960ae`, `cf19e9a8`, `002d9113`, `4cd0fcc8`, `b430027d`, `40af5b01`.
+
+Not yet validated: CI, APK build, unit tests, QR decoding, or physical-device appearance. Do not claim completion until all automated checks pass and the user confirms the four device-level outcomes. Keep PR #1 Draft/unmerged; preserve app data and signing identity.
+
+### CI correction — 2026-12-15
+
+Run 587 failed compiling `SyncUi.kt:559`: missing import for `Modifier.fillMaxSize()` in the QR white scan-area container. Added `androidx.compose.foundation.layout.fillMaxSize` (commit `5c990a3d`).
+
+Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the overlay host (which could clip child shadows), sets root child clipping off, and applies the shared depth helper to the quick-note card. Run 590 was triggered before this last source change, so a fresh run on latest branch head is required. No APK from this repair batch is approved for installation yet.
+
+
+## 2026-12-15 — Current checkpoint and approved next scope
+
+### Verified repair CI
+- Run 49478566516 (run 593) passed all workflow steps at source commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f: XML validation, Debug, persistent-signed Release, JVM unit tests, artifact naming, and uploads.
+- Release artifact 16851825345; Debug artifact 16851635239. Download page: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49478566516
+- This is automated CI evidence only. QR decode and physical-device confirmation of launcher icon, QR scan, 3D card visibility, and Pairing day/night theme remain pending.
+
+### User-approved unified Floating Shelf scope — 2026-12-15
+- One toolbar only: My Notes, Settings, searchable Groups dropdown, overflow, Close. Existing group names live in the dropdown; no second horizontal group-name strip.
+- Merge the existing Groups list and Shelf content list into one expandable/collapsible content area. Preserve data, membership, ordering, item identity, and sync behavior.
+- Keep supported All/Text/Images/Links filters compact without adding a permanent second row. Reorganize overflow into concise functional sections rather than a long flat list.
+- Add independent Settings controls for toolbar actions, filters/search, and 3D surfaces; provide global/per-surface 3D enablement, depth, corner radius, reset, and preview/apply/cancel where practical.
+- Pairing QR must remain unobstructed with instructions below/outside. Pairing screen follows the effective app Light/Dark/System preference.
+- This unified layout is approved but not yet implemented. Start from the latest verified checkpoint; do not redo the completed repair batch. Keep PR #1 Draft/unmerged until device acceptance. Never uninstall or clear data.
+
+### 2026-12-15 — Per-card naming and menu ordering continuation
+- Latest source batch adds local-only custom names to text/image Shelf cards, including save/edit/clear and Settings toggle cardNamingEnabled.
+- Existing atomic history snapshot stores names; old snapshots remain compatible. Name updates match the existing item identity (text + timestamp) and do not change clipboard content or group membership.
+- Menu action order remains drag-reorderable in Settings; a visible reset button restores the approved sequence Groups & multiselect → Cleanup & undo → History & shelf → Private mode → Pair device.
+- Added snapshot regression test for custom-name round-trip and legacy records.
+- Exact-head run 630 (49509741301) is pending. Poll it before further source changes; inspect failures rather than blind reruns. PR #1 remains Draft/unmerged. Device acceptance is still required.
+
+
+## 2026-12-15 — Direct Shelf group rename restoration
+
+- Source commit: `f8b97f9d4c13d36e3bd549c83b49adf6fd64a56a`.
+- The Shelf group-card Rename action now launches `GroupNameActivity` directly, restoring the prior in-shelf editing flow.
+- Settings → Groups remains intact as an alternate management entry point. Both flows use `HistoryRepository.setGroupName`; no data model or storage migration was made.
+- Exact-head CI and physical-device verification remain pending. PR #1 remains Draft/unmerged.
+
+
+## 2026-12-15 — Clipboard test compile repair
+
+- Run 657 (`49548408419`) on `80a32f08` built Debug and signed Release successfully and passed release certificate continuity verification, but failed at `:androidApp:compileDebugUnitTestKotlin` because `assertTrue` was unresolved in `ClipboardCaptureQueuePolicyTest.kt`.
+- Added the missing `org.junit.Assert.assertTrue` import in commit `c12cc7a3ff0517eeae78ba3d58336d61e2c581ef`. This is test-only; no production code was altered.
+- Await exact-head CI for the import repair. Do not treat the prior APKs as verified for this latest source head; physical-device acceptance remains open. PR #1 stays Draft/unmerged.
+
+
+## 2026-12-15 — Original Shelf launcher mark
+
+- Source commits: `5abc1b74160383048dc7d8ed650c45f6936d1a89` (one-time saved-preference migration) and `c94ca5cf63d05f9a7e0d9c8538c33cc4486fb109` (apply saved alias state at app startup).
+- Existing installations migrate their app icon preference to `shelf` once. The existing `ic_shelf_launcher_fg.xml` is reused; no artwork dependency added.
+- Startup applies the saved choice to launcher aliases. Future manual choices remain supported after the one-time migration.
+- No uninstall, app-data clear, or history/storage migration is involved.
+- CI and physical-device launcher rendering remain pending; do not claim the icon is verified on-device until the user confirms the update-install and launcher refresh.

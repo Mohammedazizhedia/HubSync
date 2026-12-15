@@ -10,10 +10,16 @@ on:
 permissions:
   contents: read
 
+# Avoid duplicate builds when several commits are pushed to the same PR branch.
+concurrency:
+  group: hubsync-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -22,16 +28,41 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Repository hygiene
+        run: python3 scripts/check_repository_hygiene.py
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          # The action defaults to the obsolete "tools" package, which
+          # sdkmanager no longer provides. Install only current tools here.
+          packages: platform-tools
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          sdkmanager --licenses </dev/null >/dev/null
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --list_installed
+
+      - name: Verify Gradle wrapper files
+        shell: bash
+        run: |
+          test -s ./gradlew
+          test -s ./gradle/wrapper/gradle-wrapper.jar
+          test -s ./gradle/wrapper/gradle-wrapper.properties
+          grep -q 'gradle-8.9-bin.zip' ./gradle/wrapper/gradle-wrapper.properties
+
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Make Gradle executable
         run: chmod +x ./gradlew
@@ -71,12 +102,46 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" \
             | awk '/SHA256:/{print "Release certificate SHA-256: " $0}'
 
+      - name: Validate Android resource XML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          roots = [Path("androidApp/src/main/res"), Path("shared/src/commonMain/resources")]
+          files = [p for root in roots if root.exists() for p in root.rglob("*.xml")]
+          for path in files:
+              ET.parse(path)
+          print(f"Validated {len(files)} Android/resource XML files")
+          PY
+
       - name: Build Debug APK
         run: ./gradlew :androidApp:assembleDebug
 
       - name: Build signed Release APK
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
         run: ./gradlew :androidApp:assembleRelease
+
+      - name: Verify Release APK signature and certificate continuity
+        if: ${{ env.SIGNING_CONFIGURED == 'true' }}
+        shell: bash
+        run: |
+          RELEASE_SOURCE=$(find androidApp/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name 'HubSync-*.apk' | head -1)
+          test -n "$RELEASE_SOURCE"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          test -x "$APKSIGNER"
+          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$RELEASE_SOURCE")
+          printf '%s\n' "$VERIFY_OUTPUT"
+          EXPECTED_CERT=$(tr -d '[:space:]:' < RELEASE_CERT_SHA256 | tr '[:upper:]' '[:lower:]')
+          ACTUAL_CERT=$(printf '%s\n' "$VERIFY_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test -n "$ACTUAL_CERT"
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Release APK signer does not match RELEASE_CERT_SHA256"
+            exit 1
+          fi
+          echo "Release APK signer matches the pinned certificate."
+          sha256sum "$RELEASE_SOURCE"
 
       - name: Run Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest
@@ -94,7 +159,7 @@ jobs:
           fi
 
       - name: Upload Debug APK (test only; not for update installs)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-debug
           path: androidApp/build/outputs/apk/debug/HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-debug.apk
@@ -102,7 +167,7 @@ jobs:
 
       - name: Upload persistent-signed Release APK
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-release
           path: androidApp/build/outputs/apk/release/HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-release.apk

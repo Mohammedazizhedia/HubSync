@@ -18,8 +18,45 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.bfbai.superhub.ui.MediaPermissionActivity
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+
+internal const val MAX_CLIPBOARD_IMAGE_BYTES = 50L * 1024L * 1024L
+internal const val MAX_CLIPBOARD_IMAGE_PIXELS = 100_000_000L
+
+internal fun isAcceptableImageBounds(width: Int, height: Int): Boolean =
+    width > 0 && height > 0 &&
+        width.toLong() * height.toLong() <= MAX_CLIPBOARD_IMAGE_PIXELS
+
+internal fun sampleSizeFor(width: Int, height: Int, targetPx: Int): Int {
+    if (width <= 0 || height <= 0) return 1
+    val target = targetPx.coerceAtLeast(1).toLong()
+    var sample = 1L
+    while (maxOf(width.toLong() / (sample * 2L), height.toLong() / (sample * 2L)) >= target) {
+        sample *= 2L
+    }
+    return sample.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+}
+
+internal fun copyBounded(input: InputStream, output: OutputStream, maxBytes: Long): Long {
+    require(maxBytes >= 0L) { "maxBytes must not be negative" }
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        if (total > maxBytes - count.toLong()) {
+            throw IOException("Image exceeds the $maxBytes byte limit")
+        }
+        output.write(buffer, 0, count)
+        total += count.toLong()
+    }
+    return total
+}
 
 /** حفظ الصور جوه التطبيق + نسخها ومشاركتها */
 object ImageStore {
@@ -77,36 +114,40 @@ object ImageStore {
                 "image/gif" -> "gif"
                 else -> "jpg"
             }
-            val f = File(
-                dir(app),
-                "img_" + System.currentTimeMillis() + "_" + (Math.random() * 10000).toInt() + "." + ext
-            )
+            val f = File.createTempFile("img_", ".$ext", dir(app))
             out = f
             val input = app.contentResolver.openInputStream(uri)
             if (input == null) {
+                f.delete()
                 lastError = "التطبيق المصدر رفض فتح الصورة"
                 return null
             }
-            input.use { ins -> f.outputStream().use { os -> ins.copyTo(os) } }
+            input.use { ins ->
+                f.outputStream().use { os ->
+                    copyBounded(ins, os, MAX_CLIPBOARD_IMAGE_BYTES)
+                }
+            }
 
-            if (!f.exists() || f.length() <= 0L) {
+            if (!f.isFile || f.length() <= 0L) {
                 f.delete()
                 lastError = "الملف طلع فاضي"
                 return null
             }
 
-            // لو النوع معروف إنه صورة نقبله كما هو، وإلا نتأكد إنه فعلاً صورة
-            val knownImage = mime != null && mime.startsWith("image/")
-            if (!knownImage) {
-                val bounds = BitmapFactory.Options()
-                bounds.inJustDecodeBounds = true
-                BitmapFactory.decodeFile(f.absolutePath, bounds)
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                    f.delete()
-                    lastError = "الملف مش صورة (النوع: ${mime ?: "غير معروف"})"
-                    return null
+            // Never trust the provider MIME type alone: verify the bytes are a decodable,
+            // bounded raster image before keeping them in app-private storage.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.absolutePath, bounds)
+            if (!isAcceptableImageBounds(bounds.outWidth, bounds.outHeight)) {
+                f.delete()
+                lastError = if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    "أبعاد الصورة أكبر من الحد المسموح"
+                } else {
+                    "الملف مش صورة صالحة (النوع: ${mime ?: "غير معروف"})"
                 }
+                return null
             }
+
             lastError = null
             return f.absolutePath
         } catch (e: SecurityException) {
@@ -121,10 +162,14 @@ object ImageStore {
             }
             return null
         } catch (e: Exception) {
-            lastError = e.javaClass.simpleName + ": " + (e.message ?: "")
             try {
                 out?.delete()
             } catch (ignored: Exception) {
+            }
+            lastError = if (e is IOException && e.message?.contains("limit") == true) {
+                "حجم الصورة أكبر من الحد المسموح (50 ميجابايت)"
+            } else {
+                e.javaClass.simpleName + ": " + (e.message ?: "")
             }
             return null
         }
@@ -185,12 +230,9 @@ object ImageStore {
             val b = BitmapFactory.Options()
             b.inJustDecodeBounds = true
             BitmapFactory.decodeFile(path, b)
-            var sample = 1
-            while (b.outWidth / (sample * 2) >= targetPx && b.outHeight / (sample * 2) >= targetPx) {
-                sample *= 2
-            }
+            if (!isAcceptableImageBounds(b.outWidth, b.outHeight)) return null
             val o = BitmapFactory.Options()
-            o.inSampleSize = sample
+            o.inSampleSize = sampleSizeFor(b.outWidth, b.outHeight, targetPx)
             BitmapFactory.decodeFile(path, o)
         } catch (t: Throwable) {
             null

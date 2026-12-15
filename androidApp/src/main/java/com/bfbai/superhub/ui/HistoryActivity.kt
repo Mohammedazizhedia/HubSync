@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -66,7 +67,10 @@ import androidx.compose.ui.unit.sp
 import com.bfbai.superhub.service.ShelfItem
 import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
+import com.bfbai.superhub.sync.DeviceAttributionPolicy
 import com.bfbai.superhub.utils.HistoryRepository
+import com.bfbai.superhub.utils.HistorySearchPolicy
+import com.bfbai.superhub.utils.PhoneSearchPolicy
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.ItemKind
 import com.bfbai.superhub.utils.SmartDetector
@@ -165,26 +169,32 @@ private fun HCard(
     onDelete: () -> Unit
 ) {
     val p = LocalPal.current
-    val kc = kindColor(kind, p.sub)
-    val shape = RoundedCornerShape(18.dp)
+    val context = LocalContext.current
+    val deviceHue = item.remoteDeviceId?.let { DeviceAttributionPolicy.hueForDevice(it) }
+    val kc = deviceHue?.let { Color.hsl(it.toFloat(), 0.68f, 0.52f) } ?: kindColor(kind, p.sub)
+    val shape = RoundedCornerShape(15.dp)
     val tf = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(p.card, p.card2)))
+            .background(p.card)
             .border(1.dp, p.stroke, shape)
             .clickable { onCopy() }
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(kc))
-        Column(Modifier.weight(1f).padding(14.dp)) {
+        Box(Modifier.width(5.dp).fillMaxHeight().background(kc))
+        Column(Modifier.weight(1f).padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(kc.copy(alpha = 0.16f))
                         .padding(horizontal = 9.dp, vertical = 2.dp)
                 ) {
                     Text(kindLabel(kind), color = kc, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                if (DeviceAttributionPolicy.isShared(item.remoteDeviceId)) {
+                    Text(t("مشاركة", "Shared"), color = kc, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                    item.remoteDeviceName?.takeIf { it.isNotBlank() }?.let { sender -> Text("· $sender", color = p.sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 val gn = item.groupName
                 if (!gn.isNullOrBlank()) {
@@ -213,7 +223,16 @@ private fun HCard(
                 item.source + "  •  " + tf.format(Date(item.timestamp)),
                 color = p.sub, fontSize = 11.sp
             )
-            Row(Modifier.padding(top = 4.dp)) {
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (kind == ItemKind.PHONE) {
+                    MiniAction(t("اتصال", "Call"), p.accent) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(PhoneSearchPolicy.localEgyptian(value))))) }
+                    }
+                    MiniAction("WhatsApp", p.accent) {
+                        val wa = PhoneSearchPolicy.toWhatsAppInternational(value)
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$wa"))) }
+                    }
+                }
                 MiniAction(t("نسخ", "Copy"), p.accent, onCopy)
                 MiniAction(t("مشاركة", "Share"), p.accent, onShare)
                 MiniAction(if (item.isPinned) t("إلغاء التثبيت", "Unpin") else t("تثبيت", "Pin"), Color(0xFFFFB020), onPin)
@@ -253,10 +272,16 @@ fun HistoryScreen(onBack: () -> Unit) {
                 "codes" -> k == ItemKind.OTP
                 "images" -> i.imagePath != null
                 "pinned" -> i.isPinned
+                "shared" -> DeviceAttributionPolicy.isShared(i.remoteDeviceId)
                 else -> true
             }
-            val okQ = q.isEmpty() || i.text.contains(q, true) || i.source.contains(q, true) ||
-                (i.groupName ?: "").contains(q, true)
+            val okQ = HistorySearchPolicy.matches(
+                query = q,
+                text = i.text,
+                source = i.source,
+                groupName = i.groupName,
+                remoteDeviceName = i.remoteDeviceName
+            )
             okF && okQ
         }.sortedByDescending { it.timestamp }
     }
@@ -307,12 +332,18 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         }
 
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text(
+                t("كل ما نسخته — مرتب وقابل للبحث", "Everything you copied — organized and searchable"),
+                color = p.sub, fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 12.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End
+            )
             BasicTextField(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = p.text, fontSize = 14.sp),
+                textStyle = TextStyle(color = p.text, fontSize = 14.sp, textDirection = androidx.compose.ui.text.style.TextDirection.ContentOrLtr),
                 cursorBrush = SolidColor(p.accent),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
@@ -322,7 +353,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(p.card2)
                             .border(1.dp, p.stroke, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.Search, null, tint = p.sub)
@@ -334,6 +365,12 @@ fun HistoryScreen(onBack: () -> Unit) {
                     }
                 }
             )
+            Text(
+                t("التصفية السريعة", "Quick filters"),
+                color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End
+            )
             ChipRow {
                 Chip(t("الكل", "All"), filter == "all") { filter = "all" }
                 Chip(t("نصوص", "Text"), filter == "text") { filter = "text" }
@@ -341,6 +378,19 @@ fun HistoryScreen(onBack: () -> Unit) {
                 Chip(t("أكواد", "Codes"), filter == "codes") { filter = "codes" }
                 Chip(t("صور", "Images"), filter == "images") { filter = "images" }
                 Chip(t("المثبت", "Pinned"), filter == "pinned") { filter = "pinned" }
+                Chip(t("مشاركة", "Shared"), filter == "shared") { filter = "shared" }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    t("عرض ${shown.size} من ${all.size} عنصر", "Showing ${shown.size} of ${all.size} items"),
+                    color = p.sub,
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End
+                )
             }
         }
 
@@ -357,7 +407,7 @@ fun HistoryScreen(onBack: () -> Unit) {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(
                     rows,
@@ -370,8 +420,9 @@ fun HistoryScreen(onBack: () -> Unit) {
                 ) { r ->
                     when (r) {
                         is HRow.Head -> Text(
-                            r.title, color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 10.dp, start = 4.dp)
+                            r.title, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End
                         )
                         is HRow.Entry -> {
                             val item = r.item

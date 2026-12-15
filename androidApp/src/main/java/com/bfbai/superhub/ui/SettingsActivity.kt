@@ -1,6 +1,8 @@
 // Built with BFB.AI — Built For Benefits, by AI
 package com.bfbai.superhub.ui
 
+import com.bfbai.superhub.service.ShelfMenuOrderPolicy
+
 import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -26,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +54,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -71,12 +75,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,20 +123,54 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 class SettingsActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_EDIT_GROUP_ID = "com.bfbai.superhub.extra.EDIT_GROUP_ID"
+        const val EXTRA_EDIT_GROUP_NAME = "com.bfbai.superhub.extra.EDIT_GROUP_NAME"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
+        ShelfSettings.init(this)
+        // Reconcile launcher component state with the migrated/persisted icon preference.
+        AppIconSwitcher.apply(this, ShelfSettings.appIcon())
         PrivacyPolicy.init(this)
         HistoryRepository.init(this)
-        setContent { AppRoot { SettingsScreen { finish() } } }
+        val groupId = intent.getStringExtra(EXTRA_EDIT_GROUP_ID)
+        val groupName = intent.getStringExtra(EXTRA_EDIT_GROUP_NAME)
+        setContent { AppRoot { SettingsScreen({ finish() }, groupId, groupName) } }
     }
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, editGroupId: String? = null, editGroupName: String? = null) {
     var page by remember { mutableStateOf("main") }
-    BackHandler(enabled = page != "main") { page = "main" }
+    var groupName by remember(editGroupId, editGroupName) { mutableStateOf(editGroupName.orEmpty()) }
+    BackHandler(enabled = page != "main" || editGroupId != null) {
+        if (editGroupId != null) onBack() else page = "main"
+    }
+    if (editGroupId != null) {
+        AlertDialog(
+            onDismissRequest = onBack,
+            title = { Text(t("تعديل اسم المجموعة", "Edit group name")) },
+            text = {
+                OutlinedTextField(
+                    value = groupName,
+                    onValueChange = { groupName = it.take(40) },
+                    singleLine = true,
+                    label = { Text(t("اسم المجموعة", "Group name")) }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    HistoryRepository.setGroupName(editGroupId, groupName)
+                    onBack()
+                }) { Text(t("حفظ", "Save")) }
+            },
+            dismissButton = { TextButton(onClick = onBack) { Text(t("إلغاء", "Cancel")) } }
+        )
+    }
     if (page == "apps") AppPickerPage { page = "main" } else MainSettings(onBack) { page = "apps" }
 }
 
@@ -655,6 +695,72 @@ private fun SelectedAppRow(pkg: String, allow: Boolean) {
     }
 }
 
+
+@Composable
+private fun MenuActionOrderEditor() {
+    val tick = ShelfSettings.changes.collectAsState().value
+    val order = remember(tick) { mutableStateListOf<String>().apply { addAll(ShelfSettings.menuOrder()) } }
+    val draggingId = remember { mutableStateOf<String?>(null) }
+    val p = LocalPal.current
+    val density = LocalContext.current.resources.displayMetrics.density
+    val stepPx = 54f * density
+    val labels = mapOf(
+        "groups" to t("المجموعات والتحديد المتعدد", "Group & multiselect"),
+        "cleanup" to t("التنظيف والتراجع", "Cleanup and undo"),
+        "history" to t("السجل والرف", "History & shelf"),
+        "private" to t("الوضع الخاص", "Private mode"),
+        "pair" to t("ربط جهاز", "Pair device")
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+        order.forEachIndexed { index, id ->
+            key(id) {
+                Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (draggingId.value == id) p.accent.copy(alpha = 0.18f) else p.card2)
+                    .border(1.dp, if (draggingId.value == id) p.accent else p.stroke, RoundedCornerShape(10.dp))
+                    .pointerInput(id) {
+                        var accumulated = 0f
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { draggingId.value = id; accumulated = 0f },
+                            onDragEnd = {
+                                draggingId.value = null
+                                ShelfSettings.setMenuOrder(order.toList())
+                            },
+                            onDragCancel = {
+                                draggingId.value = null
+                                order.clear()
+                                order.addAll(ShelfSettings.menuOrder())
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                accumulated += amount.y
+                                val steps = (accumulated / stepPx).toInt()
+                                if (steps != 0) {
+                                    val reordered = ShelfMenuOrderPolicy.move(order.toList(), id, steps)
+                                    if (reordered != order.toList()) {
+                                        order.clear()
+                                        order.addAll(reordered)
+                                    }
+                                    accumulated -= steps * stepPx
+                                }
+                            }
+                        )
+                    }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Menu, t("اسحب لإعادة الترتيب", "Drag to reorder"), tint = p.sub)
+                Spacer(Modifier.width(10.dp))
+                Text(labels[id] ?: id, color = p.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text((index + 1).toString(), color = p.sub, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SelectedApps(allow: Boolean) {
     val p = LocalPal.current
@@ -682,6 +788,14 @@ private fun SelectedApps(allow: Boolean) {
 private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalPal.current
+    val historyItems by HistoryRepository.items.collectAsState()
+    val namedGroupRows = remember(historyItems) {
+        historyItems.filter { !it.groupId.isNullOrBlank() }
+            .groupBy { it.groupId!! }
+            .map { (id, members) ->
+                id to (members.firstNotNullOfOrNull { it.groupName?.takeIf(String::isNotBlank) } ?: "")
+            }.sortedBy { it.second.lowercase() }
+    }
     ShelfSettings.changes.collectAsState().value
     PrivacyPolicy.changes.collectAsState().value
     var running by remember { mutableStateOf(ClipboardAccessibilityService.instance != null) }
@@ -877,6 +991,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                         ctx.startActivity(i)
                     }
                     Btn(t("السجل", "History")) { ctx.startActivity(Intent(ctx, HistoryActivity::class.java)) }
+                    Btn(t("ملاحظاتي", "My Notes")) { ctx.startActivity(Intent(ctx, NotesActivity::class.java)) }
                     if (running) {
                         Btn(if (shown) t("إخفاء الرف", "Hide shelf") else t("إظهار الرف", "Show shelf")) {
                             val s = ClipboardAccessibilityService.instance
@@ -979,15 +1094,95 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("ارتفاع الرف المفتوح", "Open height"), "expandedHeightDp", 300f, 900f) { "${it.toInt()} dp" }
                 Sl(t("عرض الرف المفتوح", "Open width"), "expandedWidthDp", 220f, 380f) { "${it.toInt()} dp" }
                 Sl(t("ارتفاع المعاينة", "Preview height"), "peekHeightDp", 120f, 380f) { "${it.toInt()} dp" }
-                Sl(t("عرض الشريط", "Bar width"), "closedWidthDp", 14f, 44f) { "${it.toInt()} dp" }
-                Sl(t("ارتفاع الشريط", "Bar height"), "closedHeightDp", 80f, 280f) { "${it.toInt()} dp" }
+                Sl(t("عرض المقبض الجانبي", "Edge grip width"), "closedWidthDp", 14f, 44f) { "${it.toInt()} dp" }
+                Sl(t("ارتفاع المقبض الجانبي", "Edge grip height"), "closedHeightDp", 80f, 280f) { "${it.toInt()} dp" }
+                Sw(t("مربع عند تحريك الرف بعيدًا عن الحافة", "Use a square tile away from screen edges"), "freeClosedSquareEnabled")
+                Sl(t("حجم المربع العائم", "Free-position square size"), "freeClosedSquareDp", 64f, 112f) { "${it.toInt()} dp" }
                 Sl(t("قرب الحافة اللي بيلتصق عندها", "Snap distance"), "snapThresholdDp", 8f, 72f) { "${it.toInt()} dp" }
                 Sw(t("يروح لأقرب جنب بعد فترة", "Drift to nearest edge"), "idleDrift")
                 Sl(t("المدة قبل ما يروح جنب", "Drift delay"), "idleDriftSec", 2f, 30f) { "${it.toInt()} s" }
                 Sl(t("القفل التلقائي بعد", "Auto close after"), "autoCloseSec", 3f, 60f) { "${it.toInt()} s" }
                 Sw(t("ضبابية الخلفية", "Background blur"), "blurEnabled", t("أندرويد 12+ ولو الجهاز بيدعمها", "Android 12+ if supported"))
                 Sl(t("شدة الضبابية", "Blur strength"), "blurRadiusDp", 4f, 60f) { "${it.toInt()} dp" }
+                Sw(t("التصميم ثلاثي الأبعاد للكروت العائمة", "3D floating-card appearance"), "floating3dEnabled")
+                Sw(t("تأثير ثلاثي الأبعاد على بلاطة الرف العائم", "3D on the floating shelf tile"), "floating3dShelfEnabled")
+                Sw(t("تأثير ثلاثي الأبعاد على كروت المجموعات", "3D on group cards"), "floating3dGroupsEnabled")
+                Sl(t("عمق الظل والارتفاع", "Card depth and elevation"), "floatingDepthDp", 0f, 20f) { "${it.toInt()} dp" }
+                Sl(t("زيادة استدارة الأركان", "Extra corner rounding"), "floatingCornerExtraDp", 0f, 12f) { "${it.toInt()} dp" }
+                Note(t("تُطبّق الإعدادات على كروت الرف والمجموعات والبطاقة العائمة، ويمكن إيقاف التأثير أو تخفيفه.", "These controls tune shelf, group and floating cards; disable or soften the effect at any time."))
             }
+            }
+
+            // ---- القائمة ورأس الرف ----
+            if (showSection("menu", listOf("القائمة", "menu", "ترتيب", "إظهار", "إخفاء", "بحث", "groups", "notes"))) {
+                SectionCard(t("القائمة ورأس الرف", "Menu & shelf header"), Icons.Default.Menu) {
+                    SwitchLine(
+                        t("إظهار قائمة الإجراءات", "Show action menu"),
+                        t("يمكنك إخفاؤها بالكامل؛ زر الإعدادات يظل ظاهرًا لاستعادتها.", "Hide the whole menu; Settings remains available to restore it."),
+                        ShelfSettings.menuVisible()
+                    ) { ShelfSettings.setMenuVisible(it) }
+                    Sw(
+                        t("إظهار إمكانية تسمية الكروت", "Allow naming individual cards"),
+                        "cardNamingEnabled",
+                        t("يظهر زر تسمية داخل كل كارت. إيقافه يخفي الزر دون حذف الأسماء المحفوظة.", "Shows a rename action on each card. Turning it off hides the action without deleting saved names.")
+                    )
+                    SwitchLine(
+                        t("إظهار البحث داخل القائمة", "Show menu search"),
+                        null,
+                        ShelfSettings.menuSearchVisible()
+                    ) { ShelfSettings.setMenuSearchVisible(it) }
+                    SwitchLine(
+                        t("إظهار الملاحظة السريعة أعلى المجموعات", "Show quick note above groups"),
+                        t("تفتح مساحة ملاحظاتي المستقلة دون خلطها بملاحظات المجموعات.", "Opens standalone My Notes without mixing them with group notes."),
+                        ShelfSettings.quickNoteVisible()
+                    ) { ShelfSettings.setQuickNoteVisible(it) }
+                    Sl(t("عرض القائمة", "Menu width"), "menuWidthDp", 180f, 260f) { "${it.toInt()} dp" }
+                    Label(t("ترتيب عناصر القائمة — اسحب المقبض", "Menu order — drag the handle"))
+                    MenuActionOrderEditor()
+                    TextButton(onClick = { ShelfSettings.resetMenuDefaults() }) {
+                        Text(t("استعادة الترتيب الافتراضي للقائمة", "Restore default menu order"), color = p.accent)
+                    }
+                    Label(t("إظهار أو إخفاء عناصر القائمة", "Show or hide menu actions"))
+                    for (id in ShelfSettings.menuOrder()) {
+                        val label = when (id) {
+                            "groups" -> t("المجموعات والتحديد المتعدد", "Group & multiselect")
+                            "cleanup" -> t("التنظيف والتراجع", "Cleanup and undo")
+                            "history" -> t("السجل والرف", "History & shelf")
+                            "private" -> t("الوضع الخاص", "Private mode")
+                            else -> t("ربط جهاز", "Pair device")
+                        }
+                        SwitchLine(label, null, ShelfSettings.menuActionVisible(id)) {
+                            ShelfSettings.setMenuActionVisible(id, it)
+                        }
+                    }
+                    Label(t("فلاتر العرض داخل قائمة المجموعات", "View filters in the Groups dropdown"))
+                    for ((id, label) in listOf(
+                        "text" to t("النصوص", "Text"),
+                        "links" to t("الروابط", "Links"),
+                        "codes" to t("الأكواد", "Codes"),
+                        "images" to t("الصور", "Images"),
+                        "pinned" to t("العناصر المثبتة", "Pinned items")
+                    )) {
+                        SwitchLine(label, null, ShelfSettings.viewFilterVisible(id)) {
+                            ShelfSettings.setViewFilterVisible(id, it)
+                        }
+                    }
+                    Note(t("خيار الكل يظل متاحًا دائمًا لاستعادة عرض المحتوى.", "All remains available as a permanent recovery view."))
+                    Label(t("أزرار رأس الرف", "Shelf header controls"))
+                    for ((id, label) in listOf(
+                        "groups" to t("زر المجموعات", "Groups button"),
+                        "notes" to t("زر ملاحظاتي", "My Notes button"),
+                        "close" to t("زر الإغلاق X", "Close X button")
+                    )) {
+                        SwitchLine(label, null, ShelfSettings.headerControlVisible(id)) {
+                            ShelfSettings.setHeaderControlVisible(id, it)
+                        }
+                    }
+                    Note(t("زر الإعدادات لا يمكن إخفاؤه حتى تظل قادرًا على استعادة القائمة. إعادة الضبط لا تمس الملاحظات أو السجل.", "Settings cannot be hidden, so menu recovery always remains available. Reset does not affect notes or history."))
+                    Btn(t("إعادة ترتيب وظهور القائمة للوضع الافتراضي", "Reset menu order and visibility")) {
+                        ShelfSettings.resetMenuDefaults()
+                    }
+                }
             }
 
             // ---- الحركات ----
@@ -1014,8 +1209,10 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
             SectionCard(t("السحب والإفلات", "Drag & drop"), Icons.Default.Share) {
                 Sw(t("السحب من أي تطبيق يظهر منطقة الإفلات", "Dragging from apps shows the drop zone"), "dragWakesShelf")
                 Sw(t("السحب داخل الرف يضم الكارت لمجموعة", "Drag inside the shelf to group"), "dragToGroup")
-                Sl(t("عرض منطقة الإفلات", "Drop zone width"), "dropZoneWidthDp", 60f, 220f) { "${it.toInt()} dp" }
-                Sl(t("ارتفاع منطقة الإفلات", "Drop zone height"), "dropZoneHeightDp", 120f, 420f) { "${it.toInt()} dp" }
+                Sw(t("منطقة إفلات مربعة", "Use a square drop target"), "dropZoneSquareEnabled")
+                Sl(t("حجم منطقة الإفلات المربعة", "Square drop target size"), "dropZoneSquareDp", 112f, 200f) { "${it.toInt()} dp" }
+                Sl(t("عرض منطقة الإفلات المستطيلة", "Rectangular drop zone width"), "dropZoneWidthDp", 60f, 220f) { "${it.toInt()} dp" }
+                Sl(t("ارتفاع منطقة الإفلات المستطيلة", "Rectangular drop zone height"), "dropZoneHeightDp", 120f, 420f) { "${it.toInt()} dp" }
                 Note(t("سحب الصور محتاج صلاحية الصور. المشاركة (Share) هي الأضمن.", "Dragging images needs the Photos permission. Share is the most reliable."))
             }
             }
@@ -1047,6 +1244,25 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sw(t("كشف ملف كود (يوسّع المدة لـ 5 دقايق)", "Code-file detection (5 min window)"), "groupCodeFile")
                 Sw(t("اسم المجموعة من اسم الملف", "Name group after file"), "groupAutoName")
                 Sw(t("المجموعات تبدأ مطوية", "Groups start collapsed"), "groupsStartCollapsed")
+                Label(t("إدارة أسماء المجموعات", "Manage group names"))
+                if (namedGroupRows.isEmpty()) {
+                    Note(t("هتظهر المجموعات هنا بعد إنشاء أول مجموعة.", "Groups will appear here after you create one."))
+                } else namedGroupRows.forEach { (groupId, groupName) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(p.card2).clickable {
+                                ctx.startActivity(Intent(ctx, SettingsActivity::class.java)
+                                    .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_ID, groupId)
+                                    .putExtra(SettingsActivity.EXTRA_EDIT_GROUP_NAME, groupName))
+                            }.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(groupName.ifBlank { t("مجموعة بدون اسم", "Unnamed group") },
+                            modifier = Modifier.weight(1f), color = p.text, maxLines = 1)
+                        Icon(Icons.Default.Edit, t("تعديل الاسم", "Edit name"), tint = p.accent)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 Sl(t("المجموعة اليدوية تتقفل بعد", "Manual group closes after"), "manualIdleMin", 0f, 120f) {
                     if (it.toInt() == 0) tr("أبداً", "never") else "${it.toInt()} min"
                 }

@@ -2,35 +2,57 @@
 package com.bfbai.superhub
 
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import com.bfbai.superhub.service.ClipboardAccessibilityService
+import com.bfbai.superhub.utils.HistoryRepository
+import com.bfbai.superhub.utils.PrivacyPolicy
 
 class ProcessTextActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        if (intent.action == Intent.ACTION_PROCESS_TEXT) {
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
-            if (!text.isNullOrEmpty()) {
-                // نسخ النص للحافظة عشان الرف يلتقطه
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("shelf", text)
-                clipboard.setPrimaryClip(clip)
-                
-                // إرسال أمر للخدمة عشان تفتح الرف وتاخد النص
-                val serviceIntent = Intent(this, com.bfbai.superhub.service.ClipboardAccessibilityService::class.java)
-                serviceIntent.action = "ADD_FROM_PROCESS_TEXT"
-                startService(serviceIntent)
-                
-                Toast.makeText(this, "تم النسخ إلى HubSync", Toast.LENGTH_SHORT).show()
-            }
+
+        if (intent.action != Intent.ACTION_PROCESS_TEXT) {
+            finish()
+            return
         }
-        
-        // نقفل الشاشة فوراً ونرجعنا للتطبيق الأصلي
+
+        HistoryRepository.init(this)
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+        if (text.isNullOrBlank()) {
+            Toast.makeText(this, "مفيش نص صالح للحفظ", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        val sourcePackage = referrer?.host?.takeIf { it.isNotBlank() && it != packageName }
+        if (!PrivacyPolicy.allowsCapture(sourcePackage)) {
+            Toast.makeText(this, "تم تجاهل النص لأن مصدره مستثنى أو غير مسموح", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
+        val source = sourcePackage?.let { pkg ->
+            try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+            } catch (_: Exception) {
+                "نص محدد"
+            }
+        } ?: "نص محدد"
+
+        val saved = HistoryRepository.addIfAccepted(
+            text = text,
+            source = source,
+            pkg = sourcePackage,
+            captureEligible = true
+        )
+        if (saved) {
+            ClipboardAccessibilityService.instance?.popShelf()
+            Toast.makeText(this, "تم الحفظ في HubSync", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "تعذر حفظ النص أو أنه غير صالح", Toast.LENGTH_SHORT).show()
+        }
         finish()
     }
 }
