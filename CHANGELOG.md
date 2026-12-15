@@ -723,3 +723,11 @@
 - Added lightweight selection formatting for bold, italic, underline, bullet lines, and four text colors; saved-note previews render these styles.
 - Formatting is stored inline in the existing note body field; no migration is required for existing plain-text notes.
 - Not yet build-verified: CI run 557 is for the preceding source commit, not this Notes change. Exact-head Debug/Release/Unit Tests and physical-device review remain pending.
+
+## 2026-12-15 — Visual acceptance repair batch
+
+- Restored the first Floating Shelf glyph as the default Android launcher artwork through the existing `ic_hubsync` adaptive icon; kept the package ID, launcher alias identity, and signing configuration unchanged.
+- Isolated the pairing QR in a white, padded scan area and moved pairing instructions below it so text cannot cover the QR quiet zone.
+- Made the PairingActivity root explicitly paint the app's Material theme background, preventing the Android window's dark default background from showing through in day mode.
+- Fixed Floating Shelf depth rendering by allowing row/list shadows to draw beyond child bounds and applying elevation + Z translation + explicit shadow colors to floating cards.
+- Validation pending: XML/resource validation, Debug and signed Release builds, JVM tests, QR decode verification, and physical device acceptance. No device pass is claimed.
