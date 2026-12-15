@@ -769,14 +769,7 @@ class ShelfController(
         closedHintTv.gravity = Gravity.CENTER
         closedHintTv.maxLines = 1
         closedTile.addView(closedHintTv)
-        closedTile.background = GradientDrawable().apply {
-            cornerRadius = (ShelfStyle.cardCornerDp + ShelfStyle.floatingCornerExtraDp) * dp
-            setColor(withAlpha(ShelfStyle.cardFillColor, ShelfStyle.cardFillAlpha))
-            setStroke(px(1), withAlpha(ShelfStyle.cardStrokeColor, ShelfStyle.cardStrokeAlpha))
-        }
-        applyCardDepth(closedTile, ShelfStyle.floating3dShelfEnabled)
-        closedTile.clipToOutline = true
-        closedTile.outlineProvider = ViewOutlineProvider.BACKGROUND
+        updateClosedTileStyle()
 
         val gripBg = GradientDrawable()
         gripBg.cornerRadius = 3 * dp
@@ -1091,6 +1084,7 @@ class ShelfController(
         updateTitle()
         applyGeometry()
         updateBackground()
+        updateClosedTileStyle()
         applyVisual()
         applyBlur()
         flushLayout()
@@ -2011,7 +2005,7 @@ class ShelfController(
             outlineProvider = ViewOutlineProvider.BACKGROUND
             isClickable = true
             isFocusable = true
-            contentDescription = tr("ملاحظة سريعة، اضغط لعرضها، واضغط مطولًا للتعديل", "Quick note: tap to view, long-press to edit")
+            contentDescription = tr("ملاحظة سريعة، اضغط للتحرير", "Quick note: tap to edit")
             setOnClickListener { openQuickNoteCard() }
             setOnLongClickListener { openQuickNoteEditor(); true }
         }
@@ -2251,13 +2245,9 @@ class ShelfController(
     }
 
     private fun openQuickNoteCard() {
-        val id = latestPersonalNote?.id ?: run { openQuickNoteEditor(); return }
-        setMode(Mode.BAR)
-        val intent = Intent(ctx, NotesActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra(NotesActivity.EXTRA_VIEW_NOTE_ID, id)
-        try { ctx.startActivity(intent) }
-        catch (e: Exception) { toast(tr("تعذر فتح الملاحظة", "Could not open note")) }
+        // Tapping the quick-note surface opens the editor directly; the toolbar pencil
+        // remains the entry point to the full My Notes list.
+        openQuickNoteEditor()
     }
 
     private fun openQuickNoteEditor() {
@@ -2754,6 +2744,19 @@ class ShelfController(
     }
 
     // ---------- شكل الكروت ----------
+
+    private fun updateClosedTileStyle() {
+        val use3d = ShelfStyle.floating3dEnabled && ShelfStyle.floating3dShelfEnabled
+        closedTile.background = GradientDrawable().apply {
+            cornerRadius = (ShelfStyle.cardCornerDp +
+                if (use3d) ShelfStyle.floatingCornerExtraDp else 0f) * dp
+            setColor(withAlpha(ShelfStyle.cardFillColor, ShelfStyle.cardFillAlpha))
+            setStroke(px(1), withAlpha(ShelfStyle.cardStrokeColor, ShelfStyle.cardStrokeAlpha))
+        }
+        applyCardDepth(closedTile, ShelfStyle.floating3dShelfEnabled)
+        closedTile.clipToOutline = true
+        closedTile.outlineProvider = ViewOutlineProvider.BACKGROUND
+    }
 
     private fun applyCardDepth(view: View, surfaceEnabled: Boolean = true) {
         if (ShelfStyle.floating3dEnabled && surfaceEnabled) {
