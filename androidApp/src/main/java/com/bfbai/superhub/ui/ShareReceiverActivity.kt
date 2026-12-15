@@ -11,8 +11,7 @@ import com.bfbai.superhub.utils.HistoryRepository
 import com.bfbai.superhub.utils.ImageStore
 import com.bfbai.superhub.utils.PrivacyPolicy
 
-// رسائل التشخيص المؤقتة
-private const val SHARE_DEBUG = true
+private const val MAX_SHARED_IMAGES = 20
 
 class ShareReceiverActivity : Activity() {
 
@@ -40,6 +39,7 @@ class ShareReceiverActivity : Activity() {
         val src = sourceName()
         val uris = ArrayList<Uri>()
         var text: String? = null
+        var truncatedImages = false
 
         when (i.action) {
             Intent.ACTION_SEND -> {
@@ -55,11 +55,14 @@ class ShareReceiverActivity : Activity() {
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                uris.addAll(streamUris(i))
+                val streams = streamUris(i)
+                if (streams.size > MAX_SHARED_IMAGES) truncatedImages = true
+                uris.addAll(streams.take(MAX_SHARED_IMAGES))
                 if (uris.isEmpty()) {
                     val cd = i.clipData
                     if (cd != null) {
-                        for (k in 0 until cd.itemCount) {
+                        if (cd.itemCount > MAX_SHARED_IMAGES) truncatedImages = true
+                        for (k in 0 until minOf(cd.itemCount, MAX_SHARED_IMAGES)) {
                             val u = cd.getItemAt(k).uri
                             if (u != null) uris.add(u)
                         }
@@ -68,37 +71,36 @@ class ShareReceiverActivity : Activity() {
             }
         }
 
-        if (SHARE_DEBUG) {
-            Toast.makeText(
-                this,
-                "HubSync: استلمت مشاركة | ${i.action?.substringAfterLast('.')} | ${i.type} | صور=${uris.size}",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-
         val t = text
         if (!t.isNullOrBlank()) {
             HistoryRepository.add(t, src)
             saved++
         }
 
-        // الصور بتتحفظ في خيط تاني، والـ Activity بتفضل عايشة لحد ما تخلص (عشان صلاحية القراءة)
-        for (u in uris) {
-            pending++
-            Thread {
-                val path = ImageStore.saveFromUri(this, u)
+        val imageUris = uris.distinct().take(MAX_SHARED_IMAGES)
+        if (truncatedImages) {
+            Toast.makeText(this, "تم استيراد أول $MAX_SHARED_IMAGES صورة فقط", Toast.LENGTH_LONG).show()
+        }
+
+        // Use one bounded worker instead of creating one thread per externally supplied URI.
+        if (imageUris.isNotEmpty()) {
+            pending = 1
+            Thread({
+                val savedPaths = imageUris.mapNotNull { uri ->
+                    ImageStore.saveFromUri(this, uri)
+                }
                 runOnUiThread {
-                    if (path != null) {
+                    savedPaths.forEach { path ->
                         HistoryRepository.addImage(path, src)
                         saved++
                     }
-                    pending--
-                    if (pending == 0) finishUp()
+                    pending = 0
+                    finishUp()
                 }
-            }.start()
+            }, "HubSync-ShareImport").start()
+        } else {
+            finishUp()
         }
-
-        if (pending == 0) finishUp()
     }
 
     private fun finishUp() {
