@@ -718,3 +718,11 @@ This phase was explicitly added by the user and must finish **before final closu
 - [ ] Install the verified Debug APK as an update without uninstalling or clearing app data.
 - [ ] Complete physical acceptance for 3D settings, Quick Note, IME behavior, and shelf interactions.
 - [ ] Keep PR #1 Draft/unmerged: current compare 833 ahead / 17 behind, mergeable=false; plan safe integration separately.
+
+
+## CI verification correction — 2026-12-15
+
+- [x] Diagnose run 686: Debug/Release builds and release signing passed; identity check failed because test APKs were included in the scan.
+- [x] Restrict app identity/icon validation to Debug and Release application APK directories.
+- [ ] Trigger and verify a fresh workflow run against the fix commit; do not use artifacts from failed run 686.
+- [ ] After CI passes, verify artifact SHA and install/update-test on device without clearing data.
