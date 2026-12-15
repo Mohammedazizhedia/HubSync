@@ -549,3 +549,7 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [ ] User confirms launcher icon, QR scan, 3D cards, and day/night Pair screen on device.
 
 **Exit gate:** automated validation passes and user confirms all four issues are resolved on the installed app. Source edits alone do not close the phase; PR remains Draft until acceptance.
+
+- [x] Correct missing Compose `fillMaxSize` import discovered by CI run 587 (`5c990a3d`).
+- [x] Further remove overlay-root clipping of card shadows and apply shared depth treatment to quick-note card (`33c6aada`).
+- [ ] Run CI against latest branch head including `33c6aada`; run 590 at `5c990a3d` is not sufficient for final acceptance.
