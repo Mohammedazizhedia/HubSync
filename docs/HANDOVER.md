@@ -73,3 +73,12 @@ Workflow `49368100804` (run 539) passed at exact HEAD `008d8617bf8937ebcedb8ad15
 
 Next gate is physical-device acceptance on phone/tablet. Do not merge or claim visual completion until the user has verified the actual shelf states and interactions.
 
+
+
+## Notes visual/formatting increment — 2026-12-15
+
+- Source commit: `f997ef7b5b9155baf2286fae609b8ef1cced77d7` on `fix/privacy-disclosure-sync-v1`.
+- Notes editor now has separate rounded elevated title, formatting-toolbar, and body cards; stored note cards use matching rounded elevation and formatted previews.
+- Toolbar supports bold, italic, underline, bullet lines, and four text colors using inline markers in the existing body field. Existing plain text remains backward-compatible; no data migration performed.
+- Run 557 (`49392396166`) succeeded for Debug, signed Release, Unit Tests, XML validation, and artifact uploads at source `f48e323`; it predates this Notes commit. Do not use those APKs as a test of the Notes changes.
+- No build was started after `f997ef7`. Next: review formatting behavior and tests, update remaining continuity docs, then trigger exact-head CI. Device acceptance remains pending. PR #1 stays Draft/unmerged.
