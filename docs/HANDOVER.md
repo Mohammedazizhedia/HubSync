@@ -104,3 +104,9 @@ Source changes on `fix/privacy-disclosure-sync-v1`:
 Commits: `f1b79fdf`, `b1c960ae`, `cf19e9a8`, `002d9113`, `4cd0fcc8`, `b430027d`, `40af5b01`.
 
 Not yet validated: CI, APK build, unit tests, QR decoding, or physical-device appearance. Do not claim completion until all automated checks pass and the user confirms the four device-level outcomes. Keep PR #1 Draft/unmerged; preserve app data and signing identity.
+
+### CI correction — 2026-12-15
+
+Run 587 failed compiling `SyncUi.kt:559`: missing import for `Modifier.fillMaxSize()` in the QR white scan-area container. Added `androidx.compose.foundation.layout.fillMaxSize` (commit `5c990a3d`).
+
+Follow-up 3D hardening commit `33c6aada` removes `root.clipToOutline` from the overlay host (which could clip child shadows), sets root child clipping off, and applies the shared depth helper to the quick-note card. Run 590 was triggered before this last source change, so a fresh run on latest branch head is required. No APK from this repair batch is approved for installation yet.
