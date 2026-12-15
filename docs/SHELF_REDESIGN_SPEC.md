@@ -127,3 +127,46 @@ The default edge-docked grip is now compact (38 × 82 dp), rather than the previ
 - Settings → Shelf exposes a master enable/disable switch, elevation depth (0–20 dp), and extra corner rounding (0–12 dp). Values are persisted through the existing ShelfSettings registry and participate in the normal settings reset behavior.
 - The visual treatment must preserve compact layout, text contrast, existing touch targets, card spacing, and phone/tablet responsiveness. Avoid heavy shadows or exaggerated perspective that reduce readability.
 - Acceptance: compare light/dark themes on phone and tablet; verify disabled mode removes elevation, changed values survive app restart, and shelf gestures/drag targets remain unaffected.
+
+
+## User-approved unified shelf layout and visual controls — 2026-12-15
+
+The user approved consolidating the current Groups list and current Shelf content list into one unified content area, with one toolbar only. Do not add a second persistent group-navigation strip.
+
+### Single toolbar
+- Keep one compact toolbar containing the standalone My Notes shortcut, Settings, a Groups dropdown, overflow (three dots), and Close.
+- The Groups dropdown is the only persistent group-navigation control. It lists the user's existing group names and provides direct navigation, including an All choice; support search/filtering when group count grows.
+- The content area below is one unified list/workspace presenting existing groups and their contained items with expandable/collapsible group sections. Do not maintain separate Groups and Items lists.
+- Do not add a second horizontal row of group names.
+- Keep display filtering/view choices (All, Text, Images, Links where supported by the existing content model) compact without adding another permanent toolbar row or bloating the overflow menu.
+- Preserve existing group names, ordering, membership, item identity, and data ownership. This is a presentation/navigation consolidation, not a data migration.
+
+### Overflow menu length
+- Reorganize overflow actions into concise functional sections or nested submenus rather than appending every new action as a flat row.
+- Avoid duplicate entries for My Notes, Settings, group navigation, or Close when those actions already have dedicated toolbar controls.
+- Keep essential actions reachable; settings visibility controls must retain a recovery route.
+
+### Settings Studio — independent visibility and appearance
+Every new or changed visual control must be configurable in Settings, including:
+- Independent show/hide for My Notes, Settings, Groups dropdown, overflow, and Close controls, with safe fallback/recovery paths for essential actions.
+- Independent visibility of supported content filters/view modes and search.
+- Unified list density, group expansion defaults, and group dropdown search behavior.
+- Per-surface 3D enable/disable for the floating shelf tile, group cards, item cards, image cards, and quick-note card, plus a global 3D master switch.
+- 3D depth/elevation and corner rounding controls; preserve existing depth and rounding ranges unless a reviewed design change is needed.
+- Per-surface reset and global reset to defaults. Hiding or resetting presentation controls must never delete, move, or alter user data.
+- Preview/apply/cancel behavior for visual changes where practical; do not persist a preview until Apply.
+
+### Pairing QR and theme acceptance
+- QR code must remain unobstructed: reserve a clean scan area/quiet zone, keep all explanatory text outside and below the QR, and do not place labels, icons, or overlays on top of the code.
+- Pairing screen must use the app's effective theme (explicit Light/Dark/System preference), not blindly follow the device theme when the user has selected an app-level override. Background, surfaces, text, icons, and instructions must have readable contrast in both modes.
+- QR readability and scan-safe contrast are non-disableable functional requirements.
+
+### 3D card acceptance
+- Visible 3D treatment applies to the floating shelf and individual group cards (and supported item/image cards), with restrained elevation/shadow and rounded surfaces.
+- User can disable the treatment globally or independently per supported surface, adjust depth and corner rounding, and restore defaults.
+- Validate clipping, contrast, touch targets, drag gestures, and performance in both themes and on phone/tablet. Compilation alone does not prove visible 3D acceptance.
+
+### Status
+- User approval of this scope is confirmed on 2026-12-15.
+- The current source repair batch passed CI run 593 at commit 3c33e5d49bd9ab82fced79c226b73d56a51dfd3f; this validates the current repair source only, not this newly approved unified-toolbar implementation.
+- QR decoding and physical-device confirmation of the four visual blockers remain open. Unified-toolbar implementation has not yet been started or verified.
