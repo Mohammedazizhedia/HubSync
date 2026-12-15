@@ -185,6 +185,8 @@ object ShelfSettings {
         f("blurEnabled", { ShelfStyle.blurEnabled }, { ShelfStyle.blurEnabled = it })
         f("freeClosedSquareEnabled", { ShelfStyle.freeClosedSquareEnabled }, { ShelfStyle.freeClosedSquareEnabled = it })
         f("floating3dEnabled", { ShelfStyle.floating3dEnabled }, { ShelfStyle.floating3dEnabled = it })
+        f("floating3dShelfEnabled", { ShelfStyle.floating3dShelfEnabled }, { ShelfStyle.floating3dShelfEnabled = it })
+        f("floating3dGroupsEnabled", { ShelfStyle.floating3dGroupsEnabled }, { ShelfStyle.floating3dGroupsEnabled = it })
         f("dropZoneSquareEnabled", { ShelfStyle.dropZoneSquareEnabled }, { ShelfStyle.dropZoneSquareEnabled = it })
         f("dragWakesShelf", { ShelfStyle.dragWakesShelf }, { ShelfStyle.dragWakesShelf = it })
         f("throwEnabled", { ShelfStyle.throwEnabled }, { ShelfStyle.throwEnabled = it })
@@ -333,6 +335,18 @@ object ShelfSettings {
         bump()
     }
 
+    fun viewFilterVisible(id: String): Boolean {
+        if (id == "all") return true
+        if (id !in setOf("text", "links", "codes", "images", "pinned")) return false
+        return prefs?.getBoolean("shelf_view_filter_$id", true) ?: true
+    }
+
+    fun setViewFilterVisible(id: String, visible: Boolean) {
+        if (id !in setOf("text", "links", "codes", "images", "pinned")) return
+        prefs?.edit()?.putBoolean("shelf_view_filter_$id", visible)?.apply()
+        bump()
+    }
+
     fun resetMenuDefaults() {
         val ed = prefs?.edit() ?: return
         ed.remove("shelf_menu_order")
@@ -341,6 +355,7 @@ object ShelfSettings {
         ed.remove("shelf_quick_note_visible")
         for (id in menuActionIds) ed.remove("shelf_menu_action_$id")
         for (id in listOf("groups", "notes", "close")) ed.remove("shelf_header_$id")
+        for (id in listOf("text", "links", "codes", "images", "pinned")) ed.remove("shelf_view_filter_$id")
         ed.apply()
         bump()
     }
