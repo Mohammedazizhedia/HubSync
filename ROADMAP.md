@@ -726,3 +726,17 @@ This phase was explicitly added by the user and must finish **before final closu
 - [x] Restrict app identity/icon validation to Debug and Release application APK directories.
 - [ ] Trigger and verify a fresh workflow run against the fix commit; do not use artifacts from failed run 686.
 - [ ] After CI passes, verify artifact SHA and install/update-test on device without clearing data.
+
+
+
+## Floating Shelf device-feedback closure batch — 2026-12-15
+
+- [x] Fix crowded header so HubSync title retains visible width.
+- [x] Replace cramped combined group/filter text with a compact group navigation control.
+- [x] Enforce single-line category chips, card metadata, group notes, and closed-shelf count.
+- [x] Distinguish repeated group names in navigation and group cards without mutating saved data.
+- [x] Add a dedicated open-state drag handle using the existing movement gesture logic.
+- [ ] Run exact-head CI and resolve any compile/test failures.
+- [ ] Install the verified Debug APK as an update without uninstalling or clearing data.
+- [ ] Device-test open-shelf dragging, header/title, category labels, repeated groups, and the 166-style count case.
+- [ ] Diagnose LAN timeouts with peer/device/network evidence; do not treat transient timeouts as confirmed data loss.
