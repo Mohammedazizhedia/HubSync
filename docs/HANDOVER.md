@@ -1,3 +1,10 @@
+## 2026-12-16 — Accessibility service status repair
+
+- User confirmed the service is enabled in Android Accessibility settings, despite HubSync showing `Service Off`.
+- Source diagnosis: `SettingsActivity` used only `ClipboardAccessibilityService.instance != null`; this is a connection/lifecycle signal, not the OS enabled-service setting.
+- Fix committed on `fix/privacy-disclosure-sync-v1`: query Android's enabled Accessibility service list by exact `ComponentName`, distinguish connected/enabled-waiting/off, and make singleton cleanup identity-safe on unbind/destroy.
+- CI/device checks remain pending. Keep PR #1 Draft/unmerged; never uninstall or clear data.
+
 ## 2026-12-15 — CI launcher-icon assertion repair
 
 - Run 685 (`49642034871`) built Debug, compiled instrumentation tests, built signed Release, and verified the pinned release certificate. It failed only in the following metadata assertion.
