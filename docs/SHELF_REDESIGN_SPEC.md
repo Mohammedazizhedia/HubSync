@@ -1,3 +1,10 @@
+## 2026-12-15 — Group header and phone card refinements
+
+- Group header order reserves the flexible text slot for the group name; count metadata is compact and file indication is reduced to a small glyph.
+- The group selector has a wider allocation in the shelf top bar.
+- Phone actions use equal-width, single-line pills to prevent labels such as Copy from wrapping. Egyptian phone numbers are normalized before dialing and WhatsApp launch.
+- The shelf's quick-note card opens the latest note as a read-only card on tap; long-press opens that note in the editor. The approved shelf visual treatment is retained.
+
 ## 2026-12-15 — Synchronized per-card names
 
 - Initial text/image sync carries an opaque stable identity derived from origin device, original timestamp, content kind, and SHA-256 payload digest.

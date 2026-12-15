@@ -1,3 +1,11 @@
+## 2026-12-15 — Editor and persistence refinements
+
+- Drafts autosave after a 550ms typing pause and are persisted again when the editor is exited. Draft identity is stable so a new note is not duplicated by successive autosaves.
+- Editor layout uses adjustResize, IME padding and vertical scrolling so the body field can move above the keyboard.
+- Text direction follows the first strong character, supporting Arabic RTL and English LTR in the same note.
+- Formatting controls include bold, italic, underline, H1/H2, bullet and numbered lists, checklist, quote and inline colors. The read-only note card renders headings and quote styling.
+- Existing note JSON storage and IDs are preserved.
+
 # Standalone Notes — Product and Engineering Specification
 
 Status: **Implementation in progress; exact-head validation pending**  

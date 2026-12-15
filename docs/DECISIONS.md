@@ -1,3 +1,11 @@
+## 2026-12-15 — UX decisions
+
+- Group naming and renaming initiated from the shelf now open the editor inside Settings; Settings also lists existing groups for direct rename.
+- Group display prioritizes the group name over counters and auxiliary badges.
+- Phone lookup is a digit-fragment search with Arabic-digit conversion and Egyptian local/international normalization. The WhatsApp target is always normalized to the international form for Egyptian local numbers.
+- Clipboard duplicate suppression is time-bounded to the duplicate-callback window, not permanent for an unchanged timestamp/payload. A 400ms polling fallback is used for ROMs that omit change callbacks.
+- Per-device acceptance and exact-head CI remain release gates.
+
 # HubSync — Decisions
 
 ## 2026-12-14 — Floating Shelf redesign approved
