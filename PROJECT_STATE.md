@@ -1,3 +1,11 @@
+## 2026-12-16 — Accessibility service state detection repair
+
+- User confirmed HubSync's Accessibility service is enabled in Android settings, while the app still displayed Service Off.
+- Root cause: SettingsActivity inferred the entire service state only from the process-local `ClipboardAccessibilityService.instance` singleton. That reports connection, not Android's enabled-services configuration, so enabled-but-not-yet-connected (or process recreation) was misreported as disabled.
+- Settings now queries `AccessibilityManager.getEnabledAccessibilityServiceList()` for the exact HubSync `ComponentName` and displays three distinct states: connected, enabled/waiting to connect, and not enabled. The Accessibility shortcut emphasis follows the actual enabled state.
+- `onUnbind` and `onDestroy` clear the singleton only when it still points to that service instance, preventing stale connection state and avoiding an older instance clearing a newer one.
+- No clipboard/history/group/preferences data, package identity, signing configuration, or version was changed. CI and device verification are pending; do not distribute a new APK until exact-head CI passes.
+
 ## Latest CI result — 2026-12-15
 
 - Run 685 (`49642034871`) on `345574f917957329c6601ddd60f265f97a2b0685`: Debug APK build, instrumentation-test compilation, signed Release APK build, and pinned certificate verification all succeeded.
