@@ -123,6 +123,26 @@ jobs:
         if: ${{ env.SIGNING_CONFIGURED == 'true' }}
         run: ./gradlew :androidApp:assembleRelease
 
+      - name: Verify Release APK signature and certificate continuity
+        if: ${{ env.SIGNING_CONFIGURED == 'true' }}
+        shell: bash
+        run: |
+          RELEASE_SOURCE=$(find androidApp/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name 'HubSync-*.apk' | head -1)
+          test -n "$RELEASE_SOURCE"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          test -x "$APKSIGNER"
+          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$RELEASE_SOURCE")
+          printf '%s\\n' "$VERIFY_OUTPUT"
+          EXPECTED_CERT=$(tr -d '[:space:]:' < RELEASE_CERT_SHA256 | tr '[:upper:]' '[:lower:]')
+          ACTUAL_CERT=$(printf '%s\\n' "$VERIFY_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test -n "$ACTUAL_CERT"
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Release APK signer does not match RELEASE_CERT_SHA256"
+            exit 1
+          fi
+          echo "Release APK signer matches the pinned certificate."
+          sha256sum "$RELEASE_SOURCE"
+
       - name: Run Unit Tests
         run: ./gradlew :androidApp:testDebugUnitTest
 
