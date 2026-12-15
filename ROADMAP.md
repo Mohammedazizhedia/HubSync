@@ -524,3 +524,14 @@ CI run: `49368100804`; Release artifact: `16798804237`; Debug artifact: `1679640
 - [ ] Verify phone/tablet visual balance, touch targets, theme contrast, text formatting round-trip, and settings persistence.
 - **Exit gate:** exact-head CI green plus physical-device acceptance; PR remains Draft/unmerged until then.
 - **Important:** CI run 557 at `f48e323` predates this feature and is not validation for the current source.
+
+
+### P1.x — Standalone Notes visual polish and lightweight formatting (IN PROGRESS)
+- [x] Separate title, formatting controls, and note body into rounded elevated editor cards using the app theme.
+- [x] Retain rounded elevated cards in the saved-notes list and render supported formatting in note previews.
+- [x] Add selection tools for bold, italic, underline, bullet lines, and four text colors; preserve existing plain-text note compatibility.
+- [ ] Review formatting edge cases (empty selection, multiline selection, color markers, search/share output) and add focused regression coverage.
+- [ ] Run Debug, signed Release, and Unit Tests on the exact post-change source head before considering the increment build-verified.
+- [ ] Verify note editor/list appearance, RTL/LTR, keyboard resizing, save/reopen, and old-note compatibility on a physical phone/tablet.
+
+**Exit gate:** exact-head CI passes, old plain-text notes survive, formatting survives save/reopen and previews, and device acceptance is recorded. Do not merge PR #1 before the existing physical acceptance gate.
