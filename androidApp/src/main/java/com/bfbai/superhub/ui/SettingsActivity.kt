@@ -1054,6 +1054,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
                 Sl(t("شفافية اللوحة", "Panel opacity"), "panelAlpha", 0.3f, 1f) { "${(it * 100).toInt()}%" }
                 Sl(t("شفافية الكروت", "Card opacity"), "cardFillAlpha", 16f, 255f) { "${(it / 255f * 100).toInt()}%" }
                 Sl(t("وضوح حدود الكروت", "Card border"), "cardStrokeAlpha", 0f, 255f) { "${(it / 255f * 100).toInt()}%" }
+                Sl(t("شفافية نهاية تدرج الكارت", "Card gradient end opacity"), "cardGradientEndAlpha", 0f, 255f) { "${(it / 255f * 100).toInt()}%" }
                 Sl(t("استدارة اللوحة", "Panel radius"), "cornerDp", 0f, 32f)
                 Sl(t("استدارة الكروت", "Card radius"), "cardCornerDp", 0f, 28f)
                 Sl(t("حجم الخط", "Text size"), "textScale", 0.8f, 1.4f) { "%.2fx".format(it) }
