@@ -252,3 +252,14 @@ PR #1 remains Draft/unmerged. Latest compare: 826 commits ahead, 17 behind main,
 - No workflow run/check status or APK is associated with this exact head. The connected GitHub integration provides workflow read operations but no dispatch operation. Use the active workflow page to run the branch manually: https://github.com/Mohammedazizhedia/HubSync/actions/workflows/hubsync-ci.yml
 - PR #1 remains Draft/open, diverged 833 ahead / 17 behind main, `mergeable=false`. Do not merge or rebase yet.
 - Next: exact-head CI, fix any compile/test failures, execute instrumentation tests, verify fresh Debug APK identity, then update-install and test on the device without clearing data.
+
+
+## Handover update — CI failure 686 corrected
+
+- Branch: `fix/privacy-disclosure-sync-v1`
+- Fix commit: `73bbcdfd10f91ee3e59f465b894c86e7addb7cd4`
+- Run 686: Debug APK, Android-test APK compilation, signed Release APK, and release certificate continuity all passed. The final identity-check step failed because it scanned the instrumentation-test APK along with app APKs.
+- Workflow now validates only APKs under `androidApp/build/outputs/apk/debug` and `androidApp/build/outputs/apk/release`; it still checks package, version, HubSync label, and non-empty launcher icon metadata.
+- A fresh exact-head workflow run is required. Failed run 686 produced no approved artifacts; do not install or distribute from it.
+- Workflow page: https://github.com/Mohammedazizhedia/HubSync/actions/workflows/hubsync-ci.yml
+- PR #1 remains Draft/unmerged; do not merge/rebase.
