@@ -2837,15 +2837,6 @@ class ShelfController(
         chip.background = chipBg
         top.addView(chip)
 
-        if (!selectMode && ShelfSettings.flag("cardNamingEnabled")) {
-            val renameBtn = TextView(ctx)
-            renameBtn.text = "✎"
-            renameBtn.textSize = 17f
-            renameBtn.setTextColor(ShelfStyle.subTextColor)
-            configureActionTarget(renameBtn, tr("تسمية الكارت", "Name this card"))
-            renameBtn.setOnClickListener { showCardNameDialog(item) }
-            top.addView(renameBtn)
-        }
 
         if (item.pastedAt > 0L && !selectMode) {
             val pc = TextView(ctx)
@@ -2915,6 +2906,7 @@ class ShelfController(
         return title
     }
 
+    @Suppress("DEPRECATION")
     private fun showCardNameDialog(item: ShelfItem) {
         val input = EditText(ctx).apply {
             setSingleLine(true)
@@ -2940,7 +2932,7 @@ class ShelfController(
         dialog.window?.setType(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+            else WindowManager.LayoutParams.TYPE_PHONE
         )
         dialog.show()
     }
@@ -3097,6 +3089,9 @@ class ShelfController(
 
         if (!selectMode) {
             val actions = newActionsRow()
+            if (ShelfSettings.flag("cardNamingEnabled")) {
+                actions.addView(pill(tr("تسمية الكارت", "Name card"), color, false) { showCardNameDialog(item) })
+            }
             when (det.kind) {
                 ItemKind.OTP -> {
                     actions.addView(pill(tr("نسخ الكود", "Copy code"), color, true) { copyText(det.value) })
@@ -3186,6 +3181,9 @@ class ShelfController(
 
         if (!selectMode) {
             val actions = newActionsRow()
+            if (ShelfSettings.flag("cardNamingEnabled")) {
+                actions.addView(pill(tr("تسمية الكارت", "Name card"), color, false) { showCardNameDialog(item) })
+            }
             actions.addView(pill(tr("مشاركة", "Share"), color, true) {
                 startExternal(ImageStore.shareIntent(ctx, path))
             })
