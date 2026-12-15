@@ -715,3 +715,11 @@
 - Restyled saved notes as rounded elevated cards with a subtle outline.
 - Added Settings controls for floating-shelf 3D treatment, elevation depth, and corner rounding; applied the appearance to shelf tiles, quick note, item/image cards, and groups.
 - Build, automated tests, artifact upload, and physical-device validation are pending for this increment. Earlier CI run 557 does not include these commits.
+
+
+## 2026-12-15 — Standalone Notes visual polish
+
+- Split the note editor into rounded elevated cards for title, quick formatting, and body content, following the active app theme.
+- Added lightweight selection formatting for bold, italic, underline, bullet lines, and four text colors; saved-note previews render these styles.
+- Formatting is stored inline in the existing note body field; no migration is required for existing plain-text notes.
+- Not yet build-verified: CI run 557 is for the preceding source commit, not this Notes change. Exact-head Debug/Release/Unit Tests and physical-device review remain pending.
