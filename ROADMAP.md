@@ -1,3 +1,10 @@
+## 2026-12-15 — Synchronized per-card names
+
+- Initial text/image sync carries an opaque stable identity derived from origin device, original timestamp, content kind, and SHA-256 payload digest.
+- Both peers persist the same origin identity with the card. Rename and clear use a separate encrypted name-only event; clipboard content is never retransmitted.
+- Receiver persists name revisions before acknowledging. Older revisions cannot overwrite newer ones. Legacy cards without a shared identity remain local until a new content sync establishes one.
+- Added protocol validation and snapshot round-trip regression tests. Exact-head CI and bidirectional device acceptance remain pending.
+
 # HubSync — Product Completion Roadmap
 
 **Source of truth:** this roadmap tracks functional completion, safety, reliability, privacy, and release readiness. A code commit is not a completed milestone. Each phase closes only when its acceptance gate is evidenced.

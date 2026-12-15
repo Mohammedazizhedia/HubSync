@@ -1,3 +1,10 @@
+## 2026-12-15 — Synchronized per-card names
+
+- Initial text/image sync carries an opaque stable identity derived from origin device, original timestamp, content kind, and SHA-256 payload digest.
+- Both peers persist the same origin identity with the card. Rename and clear use a separate encrypted name-only event; clipboard content is never retransmitted.
+- Receiver persists name revisions before acknowledging. Older revisions cannot overwrite newer ones. Legacy cards without a shared identity remain local until a new content sync establishes one.
+- Added protocol validation and snapshot round-trip regression tests. Exact-head CI and bidirectional device acceptance remain pending.
+
 ## Clipboard poll retry suppression and safe reason codes — 2026-12-14
 
 - Fixed the confirmed poll-loop defect: a rejected snapshot has no text/URI, so the old duplicate guard retried the same timestamp every 1.5 seconds whenever a prior captured text existed.
