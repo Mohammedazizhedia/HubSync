@@ -815,3 +815,13 @@
 - The launcher manifest already referenced the HubSync adaptive icon. This batch also sets the same resource as `roundIcon` and restores the cyan vertical accent in the launcher glyph. Since `minSdk=26`, adaptive icon resources cover the supported Android baseline; no pre-26 raster fallback is required.
 - The CI workflow now derives a unique `versionCode` from each new GitHub Actions run and appends it to the base version name (for example, `1.0.4+663`). Debug and signed Release builds receive the same assigned version. The workflow also checks package ID, label, version, and embedded application-icon metadata inside each APK.
 - Source changes are not yet validated by a new CI run. The previously retrieved APK has not been installed on the user's device; file-manager icon rendering remains device/file-manager dependent.
+
+
+## 2026-12-15 — Settings and Floating Shelf review repairs
+
+- Added Settings color pickers for panel border, source metadata, neutral text cards, and image cards.
+- Fixed live refresh of the closed shelf tile's 3D elevation, outline, fill, border, and corner radius after settings changes.
+- Kept global, shelf-tile, and group 3D toggles distinct; item/image cards follow the global 3D master.
+- Changed quick-note card tap to open the editor directly; the header pencil still opens the full notes list.
+- Source commits: `9ce870f801e6416aa5401cabacab884b6776baa1`, `47e4bad9ed13affd4a638b85af6c225bb94bb5fb`.
+- Exact-head CI/APK and physical-device validation remain pending.
