@@ -2221,15 +2221,19 @@ class ShelfController(
             toast(tr("حدد عناصر أولاً", "Select items first"))
             return
         }
+        // Reuse the same display-only disambiguation as the shelf cards/navigation.
+        // Group IDs, stored names, and membership remain untouched.
+        val displayNames = groupScopedItemsForNavigation().associate { it.first to it.second }
         val groups = HistoryRepository.items.value
             .filter { !it.groupId.isNullOrBlank() }
             .groupBy { it.groupId!! }
             .mapNotNull { (id, members) ->
-                val name = members.mapNotNull { it.groupName?.takeIf { value -> value.isNotBlank() } }.firstOrNull()
+                val name = displayNames[id]
+                    ?: members.mapNotNull { it.groupName?.takeIf { value -> value.isNotBlank() } }.firstOrNull()
                     ?: tr("مجموعة", "Group")
                 Triple(id, name, members.size)
             }
-            .sortedBy { it.second.lowercase() }
+            .sortedBy { it.second.lowercase(Locale.ROOT) }
         if (groups.isEmpty()) {
             toast(tr("لا توجد مجموعات حالية. أنشئ مجموعة أولاً.", "No existing groups. Create a group first."))
             return
