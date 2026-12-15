@@ -10,6 +10,7 @@
 7. QR generation exists; camera QR scanning remains outstanding.
 8. Optional biometric/PIN lock and custom font import remain outstanding.
 9. Do not claim build, test, or physical-device success without recorded evidence from that run/device.
+10. **Primary launcher icon approved (2026-12-15):** use the user's supplied HubSync mark (navy rounded-square field, three horizontal light bars, and cyan vertical accent) as the default app icon. The current `ic_hubsync` adaptive-icon foreground/background and the enabled `AliasShelf` launcher alias already match this approved mark. Keep the other launcher icon choices available; do not remove or overwrite the alternate icons. The approved mark is the default, not the only option.
 
 ## Configuration discrepancy to resolve
 - `.github/workflows/hubsync-ci.yml` reads `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
