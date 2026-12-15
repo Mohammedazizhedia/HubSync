@@ -3,6 +3,7 @@ package com.bfbai.superhub.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -12,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,6 +44,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +74,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +88,7 @@ import com.bfbai.superhub.utils.PersonalNote
 import com.bfbai.superhub.utils.PersonalNotesRepository
 import com.bfbai.superhub.utils.PersonalNotesPolicy
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -87,12 +96,25 @@ import java.util.Locale
 
 @Composable
 private fun NoteFormattingToolbar(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, borderColor: Color) {
+    var expanded by remember { mutableStateOf(false) }
     val colors = listOf("26A69A", "4285F4", "E5A000", "D65A78")
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        TextButton(onClick = { onValueChange(wrapNoteSelection(value, "**", "**")) }) { Text("B", fontWeight = FontWeight.Bold) }
-        TextButton(onClick = { onValueChange(wrapNoteSelection(value, "_", "_")) }) { Text("I", fontStyle = FontStyle.Italic) }
-        TextButton(onClick = { onValueChange(wrapNoteSelection(value, "__", "__")) }) { Text("U", textDecoration = TextDecoration.Underline) }
-        TextButton(onClick = { onValueChange(addNoteBullets(value)) }) { Text("•  ${tr("قائمة", "List")}") }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box {
+            TextButton(onClick = { expanded = true }) { Text(tr("تنسيق ▾", "Format ▾"), fontWeight = FontWeight.SemiBold) }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                fun apply(transform: (TextFieldValue) -> TextFieldValue) {
+                    onValueChange(transform(value))
+                    expanded = false
+                }
+                DropdownMenuItem(text = { Text(tr("عريض", "Bold")) }, onClick = { apply { wrapNoteSelection(it, "**", "**") } })
+                DropdownMenuItem(text = { Text(tr("مائل", "Italic")) }, onClick = { apply { wrapNoteSelection(it, "_", "_") } })
+                DropdownMenuItem(text = { Text(tr("تسطير", "Underline")) }, onClick = { apply { wrapNoteSelection(it, "__", "__") } })
+                DropdownMenuItem(text = { Text(tr("عنوان", "Heading")) }, onClick = { apply { wrapNoteSelection(it, "**", "**") } })
+                DropdownMenuItem(text = { Text(tr("قائمة نقطية", "Bulleted list")) }, onClick = { apply(::addNoteBullets) })
+                DropdownMenuItem(text = { Text(tr("قائمة مرقمة", "Numbered list")) }, onClick = { apply { addNotePrefix(it, "1. ") } })
+                DropdownMenuItem(text = { Text(tr("اقتباس", "Quote")) }, onClick = { apply { addNotePrefix(it, "› ") } })
+            }
+        }
         colors.forEach { hex ->
             Box(Modifier.padding(top = 10.dp).size(24.dp)
                 .background(Color(android.graphics.Color.parseColor("#$hex")), CircleShape)
@@ -100,6 +122,17 @@ private fun NoteFormattingToolbar(value: TextFieldValue, onValueChange: (TextFie
                 .clickable { onValueChange(wrapNoteSelection(value, "[[#$hex]]", "[[/]]")) })
         }
     }
+}
+
+private fun addNotePrefix(value: TextFieldValue, prefix: String): TextFieldValue {
+    val start = value.selection.min
+    val end = value.selection.max
+    val lineStart = value.text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { it + 1 }
+    val lineEnd = value.text.indexOf('\n', end).let { if (it < 0) value.text.length else it }
+    val selected = value.text.substring(lineStart, lineEnd)
+    val updated = selected.lines().joinToString("\n") { line -> if (line.startsWith(prefix)) line else prefix + line }
+    val next = value.text.replaceRange(lineStart, lineEnd, updated)
+    return TextFieldValue(next, TextRange(lineStart, (lineStart + updated.length).coerceAtMost(next.length)))
 }
 
 private fun wrapNoteSelection(value: TextFieldValue, prefix: String, suffix: String): TextFieldValue {
@@ -142,15 +175,20 @@ private fun notePreview(markup: String): AnnotatedString = buildAnnotatedString 
 class NotesActivity : ComponentActivity() {
     companion object {
         const val EXTRA_CREATE_NOTE = "com.bfbai.superhub.extra.CREATE_NOTE"
+        const val EXTRA_VIEW_NOTE_ID = "com.bfbai.superhub.extra.VIEW_NOTE_ID"
+        const val EXTRA_EDIT_NOTE_ID = "com.bfbai.superhub.extra.EDIT_NOTE_ID"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeEngine.init(this)
         PersonalNotesRepository.init(this)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val viewNoteId = intent.getStringExtra(EXTRA_VIEW_NOTE_ID)
+        val editNoteId = intent.getStringExtra(EXTRA_EDIT_NOTE_ID)
         setContent {
             AppRoot {
-                PersonalNotesScreen({ finish() }, intent.getBooleanExtra(EXTRA_CREATE_NOTE, false))
+                PersonalNotesScreen({ finish() }, intent.getBooleanExtra(EXTRA_CREATE_NOTE, false), viewNoteId, editNoteId)
             }
         }
     }
@@ -158,7 +196,12 @@ class NotesActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = false) {
+private fun PersonalNotesScreen(
+    onBack: () -> Unit,
+    startNewNote: Boolean = false,
+    viewNoteId: String? = null,
+    editNoteId: String? = null
+) {
     val context = LocalContext.current
     val notes by PersonalNotesRepository.notes.collectAsState()
     val scope = rememberCoroutineScope()
@@ -168,6 +211,8 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
     var creating by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
     var bodyField by remember { mutableStateOf(TextFieldValue("")) }
+    var draftNote by remember { mutableStateOf<PersonalNote?>(null) }
+    var viewing by remember { mutableStateOf<PersonalNote?>(null) }
     var pendingDelete by remember { mutableStateOf<PersonalNote?>(null) }
     var pendingDeviceShare by remember { mutableStateOf<PersonalNote?>(null) }
     var undoNote by remember { mutableStateOf<PersonalNote?>(null) }
@@ -175,17 +220,96 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
     LaunchedEffect(Unit) { PersonalNotesRepository.load() }
     LaunchedEffect(startNewNote) {
         if (startNewNote) {
+            draftNote = PersonalNote()
             creating = true
             title = ""
             bodyField = TextFieldValue("")
         }
     }
-    BackHandler(enabled = editing != null || creating) {
-        editing = null
-        creating = false
+    LaunchedEffect(viewNoteId, editNoteId) {
+        if (viewNoteId != null || editNoteId != null) {
+            val loaded = PersonalNotesRepository.load()
+            if (viewNoteId != null) viewing = loaded.firstOrNull { it.id == viewNoteId }
+            if (editNoteId != null) loaded.firstOrNull { it.id == editNoteId }?.let { note ->
+                editing = note
+                title = note.title
+                bodyField = TextFieldValue(note.body)
+                creating = false
+            }
+        }
+    }
+    LaunchedEffect(editing?.id, creating, title, bodyField.text) {
+        if (editing != null || creating) {
+            val base = editing ?: draftNote ?: return@LaunchedEffect
+            if (title.isNotBlank() || bodyField.text.isNotBlank()) {
+                delay(450)
+                PersonalNotesRepository.upsert(base.copy(title = title, body = bodyField.text))
+            }
+        }
+    }
+
+    fun saveEditor(closeAfterSave: Boolean) {
+        val base = editing ?: draftNote ?: PersonalNote()
+        if (title.isBlank() && bodyField.text.isBlank()) {
+            if (closeAfterSave) {
+                editing = null
+                creating = false
+                draftNote = null
+            } else Toast.makeText(context, tr("اكتب عنوانًا أو محتوى أولًا", "Enter a title or note first"), Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            if (PersonalNotesRepository.upsert(base.copy(title = title, body = bodyField.text))) {
+                if (closeAfterSave) {
+                    editing = null
+                    creating = false
+                    draftNote = null
+                }
+            } else Toast.makeText(context, tr("تعذر حفظ الملاحظة", "Could not save note"), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun closeEditor() = saveEditor(closeAfterSave = true)
+
+    BackHandler(enabled = editing != null || creating || viewing != null) {
+        if (editing != null || creating) closeEditor() else viewing = null
     }
 
     val filtered = remember(notes, query) { PersonalNotesPolicy.filterAndSort(notes, query) }
+
+    if (viewing != null) {
+        val note = viewing!!
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(note.title.ifBlank { tr("ملاحظة", "Note") }) },
+                    navigationIcon = { IconButton(onClick = { viewing = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+                    actions = {
+                        TextButton(onClick = {
+                            editing = note
+                            title = note.title
+                            bodyField = TextFieldValue(note.body)
+                            viewing = null
+                        }) { Text(tr("تعديل", "Edit")) }
+                    }
+                )
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(note.title.ifBlank { tr("بدون عنوان", "Untitled") }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(notePreview(note.body), style = TextStyle(textDirection = TextDirection.ContentOrLtr, color = MaterialTheme.colorScheme.onSurface))
+                    }
+                }
+            }
+        }
+        return
+    }
 
     if (pendingDeviceShare != null) {
         val noteToShare = pendingDeviceShare
@@ -243,33 +367,28 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
             topBar = {
                 TopAppBar(
                     title = { Text(if (creating) tr("ملاحظة جديدة", "New note") else tr("تعديل الملاحظة", "Edit note")) },
-                    navigationIcon = { IconButton(onClick = { editing = null; creating = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
-                    actions = {
-                        IconButton(onClick = {
-                            val saved = (current ?: PersonalNote()).copy(title = title, body = bodyField.text)
-                            if (title.isBlank() && bodyField.text.isBlank()) {
-                                Toast.makeText(context, tr("اكتب عنوانًا أو محتوى أولًا", "Enter a title or note first"), Toast.LENGTH_SHORT).show()
-                            } else scope.launch {
-                                if (PersonalNotesRepository.upsert(saved)) {
-                                    editing = null
-                                    creating = false
-                                } else Toast.makeText(context, tr("تعذر حفظ الملاحظة", "Could not save note"), Toast.LENGTH_LONG).show()
-                            }
-                        }) { Text(tr("حفظ", "Save")) }
-                    }
+                    navigationIcon = { IconButton(onClick = { closeEditor() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+                    actions = { TextButton(onClick = { saveEditor(closeAfterSave = true) }) { Text(tr("حفظ", "Save")) } }
                 )
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.fillMaxSize().padding(padding).imePadding()
+                    .verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Card(
                     modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
                     shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         Text(tr("عنوان الملاحظة", "NOTE TITLE"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
+                        OutlinedTextField(
+                            value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(tr("اكتب عنوانًا واضحًا", "Give your note a clear title")) },
-                            singleLine = true, shape = RoundedCornerShape(13.dp))
+                            singleLine = true, shape = RoundedCornerShape(13.dp),
+                            textStyle = TextStyle(textDirection = TextDirection.ContentOrLtr)
+                        )
                     }
                 }
                 Card(
@@ -277,7 +396,6 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                     shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
                 ) {
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                        Text(tr("تنسيق سريع", "QUICK FORMATTING"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         NoteFormattingToolbar(value = bodyField, onValueChange = { bodyField = it }, borderColor = MaterialTheme.colorScheme.outline)
                     }
                 }
@@ -287,9 +405,13 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                 ) {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
                         Text(tr("محتوى الملاحظة", "NOTE BODY"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(value = bodyField, onValueChange = { bodyField = it }, modifier = Modifier.fillMaxSize(),
+                        OutlinedTextField(
+                            value = bodyField, onValueChange = { bodyField = it },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp),
                             placeholder = { Text(tr("اكتب أفكارك هنا…", "Write your thoughts here…")) },
-                            minLines = 8, shape = RoundedCornerShape(14.dp))
+                            minLines = 10, maxLines = 30, shape = RoundedCornerShape(14.dp),
+                            textStyle = TextStyle(textDirection = TextDirection.ContentOrLtr)
+                        )
                     }
                 }
             }
@@ -322,7 +444,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                title = ""; bodyField = TextFieldValue(""); editing = null; creating = true
+                title = ""; bodyField = TextFieldValue(""); editing = null; draftNote = PersonalNote(); creating = true
             }) { Icon(Icons.Default.NoteAdd, tr("ملاحظة جديدة", "New note")) }
         }
     ) { padding ->
