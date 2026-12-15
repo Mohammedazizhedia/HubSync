@@ -99,7 +99,12 @@ private fun NoteFormattingToolbar(value: TextFieldValue, onValueChange: (TextFie
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "**", "**")) }) { Text("B", fontWeight = FontWeight.Bold) }
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "_", "_")) }) { Text("I", fontStyle = FontStyle.Italic) }
         TextButton(onClick = { onValueChange(wrapNoteSelection(value, "__", "__")) }) { Text("U", textDecoration = TextDecoration.Underline) }
+        TextButton(onClick = { onValueChange(prefixNoteLines(value, "# ")) }) { Text("H1") }
+        TextButton(onClick = { onValueChange(prefixNoteLines(value, "## ")) }) { Text("H2") }
         TextButton(onClick = { onValueChange(addNoteBullets(value)) }) { Text("•  ${tr("قائمة", "List")}") }
+        TextButton(onClick = { onValueChange(prefixNoteLines(value, "1. ")) }) { Text("1.") }
+        TextButton(onClick = { onValueChange(prefixNoteLines(value, "☐ ")) }) { Text("☐") }
+        TextButton(onClick = { onValueChange(prefixNoteLines(value, "> ")) }) { Text("❝") }
         colors.forEach { hex ->
             Box(Modifier.padding(top = 10.dp).size(24.dp)
                 .background(Color(android.graphics.Color.parseColor("#$hex")), CircleShape)
@@ -117,6 +122,17 @@ private fun wrapNoteSelection(value: TextFieldValue, prefix: String, suffix: Str
     val next = value.text.replaceRange(start, end, replacement)
     val selection = if (start == end) TextRange(start + prefix.length) else TextRange(start, start + replacement.length)
     return TextFieldValue(next, selection)
+}
+
+private fun prefixNoteLines(value: TextFieldValue, prefix: String): TextFieldValue {
+    val start = value.selection.min
+    val end = value.selection.max
+    val lineStart = value.text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)).let { it + 1 }
+    val lineEnd = value.text.indexOf('\n', end).let { if (it < 0) value.text.length else it }
+    val selected = value.text.substring(lineStart, lineEnd)
+    val updated = selected.lines().joinToString("\n") { line -> if (line.startsWith(prefix)) line else prefix + line }
+    val next = value.text.replaceRange(lineStart, lineEnd, updated)
+    return TextFieldValue(next, TextRange(lineStart, (lineStart + updated.length).coerceAtMost(next.length)))
 }
 
 private fun addNoteBullets(value: TextFieldValue): TextFieldValue {
@@ -202,11 +218,11 @@ private fun PersonalNotesScreen(
             title = ""; bodyField = TextFieldValue("")
         }
     }
-    LaunchedEffect(startViewNoteId, notes) {
-        if (startViewNoteId != null) viewing = notes.firstOrNull { it.id == startViewNoteId }
+    LaunchedEffect(startViewNoteId, notes.isNotEmpty()) {
+        if (startViewNoteId != null && notes.isNotEmpty()) viewing = notes.firstOrNull { it.id == startViewNoteId }
     }
-    LaunchedEffect(startEditNoteId, notes) {
-        if (startEditNoteId != null) notes.firstOrNull { it.id == startEditNoteId }?.let { note ->
+    LaunchedEffect(startEditNoteId, notes.isNotEmpty()) {
+        if (startEditNoteId != null && notes.isNotEmpty()) notes.firstOrNull { it.id == startEditNoteId }?.let { note ->
             editing = note; viewing = null; creating = false; draftId = note.id
             title = note.title; bodyField = TextFieldValue(note.body)
         }

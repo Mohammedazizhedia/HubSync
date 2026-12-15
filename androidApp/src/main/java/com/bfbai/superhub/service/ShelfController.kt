@@ -2702,9 +2702,11 @@ class ShelfController(
     private fun pillW(label: String, color: Int, primary: Boolean, onClick: () -> Unit): TextView {
         val tv = pill(label, color, primary, true, onClick)
         tv.maxLines = 1
+        tv.ellipsize = TextUtils.TruncateAt.END
+        tv.includeFontPadding = false
         tv.gravity = Gravity.CENTER
-        tv.textSize = 11f
-        tv.setPadding(px(4), px(7), px(4), px(7))
+        tv.textSize = 10.5f
+        tv.setPadding(px(3), px(7), px(3), px(7))
         val p = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         p.marginEnd = px(6)
         tv.layoutParams = p

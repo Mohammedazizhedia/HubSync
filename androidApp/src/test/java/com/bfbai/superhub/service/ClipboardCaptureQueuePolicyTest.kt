@@ -15,6 +15,14 @@ class ClipboardCaptureQueuePolicyTest {
     }
 
     @Test
+    fun repeatedCallbackForSameSnapshotIsSuppressedOnlyInsideShortWindow() {
+        assertTrue(ClipboardRepeatPolicy.shouldSuppress(true, true, 150L))
+        assertFalse(ClipboardRepeatPolicy.shouldSuppress(true, true, 450L))
+        assertFalse(ClipboardRepeatPolicy.shouldSuppress(true, false, 150L))
+        assertFalse(ClipboardRepeatPolicy.shouldSuppress(false, true, 150L))
+    }
+
+    @Test
     fun productionQueueCapacityRemainsBoundedAt256() {
         assertEquals(256, MAX_PENDING_CAPTURE_REQUESTS)
     }

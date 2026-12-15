@@ -99,6 +99,10 @@ class ClipboardAccessibilityService : AccessibilityService() {
     private var selectionPkg: String? = null
     private var selectionAt: Long = 0L
 
+    // Polling is a fallback for apps/ROMs that omit clipboard-change callbacks.
+    // A 400ms cadence reduces missed intermediate copies without busy-looping.
+    private companion object { const val CLIPBOARD_POLL_INTERVAL_MS = 400L }
+
     // قفل الشاشة والفحص الدوري للحافظة
     private var lockReceiver: BroadcastReceiver? = null
     private var pollNullCount = 0
@@ -109,7 +113,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
                 pollClipboard()
             } catch (e: Exception) {
             }
-            handler.postDelayed(this, 1500)
+            handler.postDelayed(this, CLIPBOARD_POLL_INTERVAL_MS)
         }
     }
 
@@ -396,7 +400,7 @@ class ClipboardAccessibilityService : AccessibilityService() {
         registerLockReceiver()
         readClipSnap()?.let { if (it.ts > 0L) lastClipTs = it.ts }
         handler.removeCallbacks(pollRunnable)
-        handler.postDelayed(pollRunnable, 1500)
+        handler.postDelayed(pollRunnable, CLIPBOARD_POLL_INTERVAL_MS)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
