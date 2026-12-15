@@ -182,6 +182,7 @@ object ShelfSettings {
         f("cardTintByKind", { ShelfStyle.cardTintByKind }, { ShelfStyle.cardTintByKind = it })
         f("rotateTextColors", { ShelfStyle.rotateTextColors }, { ShelfStyle.rotateTextColors = it })
         f("boldText", { ShelfStyle.boldText }, { ShelfStyle.boldText = it })
+        f("cardNamingEnabled", { ShelfStyle.cardNamingEnabled }, { ShelfStyle.cardNamingEnabled = it })
         f("blurEnabled", { ShelfStyle.blurEnabled }, { ShelfStyle.blurEnabled = it })
         f("freeClosedSquareEnabled", { ShelfStyle.freeClosedSquareEnabled }, { ShelfStyle.freeClosedSquareEnabled = it })
         f("floating3dEnabled", { ShelfStyle.floating3dEnabled }, { ShelfStyle.floating3dEnabled = it })
