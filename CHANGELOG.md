@@ -731,3 +731,9 @@
 - Made the PairingActivity root explicitly paint the app's Material theme background, preventing the Android window's dark default background from showing through in day mode.
 - Fixed Floating Shelf depth rendering by allowing row/list shadows to draw beyond child bounds and applying elevation + Z translation + explicit shadow colors to floating cards.
 - Validation pending: XML/resource validation, Debug and signed Release builds, JVM tests, QR decode verification, and physical device acceptance. No device pass is claimed.
+
+## 2026-12-15 — Visual repair build correction
+
+- CI run 587 exposed a missing `fillMaxSize` Compose import in the QR layout; added the import in `SyncUi.kt`.
+- Follow-up shelf depth hardening disables root-outline clipping that could suppress child shadows and routes the quick-note card through the shared depth helper.
+- New validation run is being monitored. Previous failure was a compile error, not a QR or theme runtime test result.
