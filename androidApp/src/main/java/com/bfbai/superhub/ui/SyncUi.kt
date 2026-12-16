@@ -12,10 +12,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -360,6 +364,11 @@ fun SyncContent() {
             val saved = SyncPrefs.newSecret()
             tick++
             if (saved && SyncPrefs.paired()) {
+                // The first device must activate its transport too; otherwise the
+                // second device can pair successfully while this side never polls.
+                SyncPrefs.enabled = true
+                SyncManager.restart()
+                tick++
                 dlg = "show"
             } else {
                 toast(
@@ -557,71 +566,76 @@ fun SyncContent() {
                 dlg = ""
             }
         ) {
-            Text(
-                t(
-                    "على الجهاز التاني: إعدادات ← المزامنة ← عندي كود ربط. وعلى الكمبيوتر الصق الكود في صفحة HubSync Web.",
-                    "On the other device: Settings → Sync → I have a pairing code. On a PC, paste the code in the HubSync Web page."
-                ),
-                color = p.sub,
-                fontSize = 12.sp
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            if (qrBitmap != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(androidx.compose.ui.graphics.Color.White)
-                        .padding(10.dp)
-                ) {
-                    Image(
-                        bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    t("كود الربط النصي — منفصل عن رمز QR", "Text pairing code — separate from QR"),
-                    color = p.sub,
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(6.dp))
-            } else {
-                Text(
-                    t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
-                    color = p.sub,
-                    fontSize = 11.sp
-                )
-            }
-
-            // Pairing codes are long, unbroken tokens. Break them into fixed-width
-            // chunks so they never paint across or behind the QR image on narrow screens.
-            val readableCode = code.chunked(28).joinToString("\n")
-            Text(
-                readableCode,
-                color = p.text,
-                fontSize = 9.sp,
-                lineHeight = 13.sp,
-                fontFamily = FontFamily.Monospace,
-                textAlign = TextAlign.Center,
-                softWrap = true,
-                overflow = TextOverflow.Clip,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(p.card2)
-                    .border(1.dp, p.stroke, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 9.dp)
-            )
+                    .heightIn(max = 340.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                // Keep the QR fully above the text token. The bounded scroll area
+                // prevents the AlertDialog from clipping either element on compact screens.
+                if (qrBitmap != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(androidx.compose.ui.graphics.Color.White)
+                            .padding(8.dp)
+                    ) {
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(176.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        t("كود الربط النصي — أسفل رمز QR", "Text pairing code — below QR"),
+                        color = p.sub,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(
+                        t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
+                        color = p.sub,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+                val readableCode = code.chunked(24).joinToString("\n")
+                Text(
+                    readableCode,
+                    color = p.text,
+                    fontSize = 9.sp,
+                    lineHeight = 13.sp,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                    softWrap = true,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(p.card2)
+                        .border(1.dp, p.stroke, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    t(
+                        "على الجهاز التاني: إعدادات ← المزامنة ← عندي كود ربط. امسح QR أو الصق الكود ثم اضغط ربط.",
+                        "On the second device: Settings → Sync → I have a pairing code. Scan the QR or paste the code, then tap Pair."
+                    ),
+                    color = p.sub,
+                    fontSize = 12.sp
+                )
+            }
         }
     }
 
