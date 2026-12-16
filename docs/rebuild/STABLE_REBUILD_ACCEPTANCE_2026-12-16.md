@@ -90,3 +90,11 @@ Device validation source: user-tested Build 331 release artifact.
 - The shared contrast resolver and full-surface audit remain separate open work. This startup fix does not close the 4.5:1 text / 3:1 control contrast requirement or the remaining direct-color call sites.
 
 - CI follow-up: GitHub Actions run **717** (run ID `49748015955`) was subsequently created for source commit `60304dd9b23274ee43ed6f39f8ed534323686cdf`. At the latest check, setup and Android resource validation had passed; Debug APK build was in progress; signed Release build and unit tests had not yet run. This is not a completed CI result and no APK is available yet.
+
+## QR pairing correction — camera scan path added
+- Review found the earlier QR work only improved the displayed bitmap (white quiet-zone card, ZXing margin/error-correction hints, separate text token). It did **not** add a camera scanner to the receiving-device flow; the receiver still only accepted manual text entry. Therefore the QR pairing workflow was incomplete.
+- Added a camera-scan action to the existing “I have a pairing code” dialog using the already-declared `com.journeyapps:zxing-android-embedded:4.3.0` dependency and Activity Result `ScanContract`. The scanned payload is accepted only when it begins with `HUBSYNC1:`, then populated into the existing field for user confirmation; existing manual entry remains available.
+- Increased generated QR bitmap size from 512 to 768 pixels and explicitly declared `android.permission.CAMERA`. No pairing format, secret encoding, sync transport, or storage behavior changed.
+- Source commits: `ee06773fb8321c6ceafa4facea98ddcd6235c967` (scanner + QR bitmap) and `b880f012d304fefc6ed97919568ae27516c200e5` (camera permission).
+- GitHub Actions run 720 (run ID `49753160248`) started for the scanner change. At the last check it was still in setup; compile, unit tests, signed APK, and device camera scan remain unverified.
+- Device acceptance: show QR on device A; on device B open Sync → I have a pairing code → Scan QR; grant camera permission; scan; verify exact `HUBSYNC1:` payload appears; tap Pair; confirm both devices connect and exchange a harmless test item. Also verify manual paste still works and camera denial leaves manual entry available.
