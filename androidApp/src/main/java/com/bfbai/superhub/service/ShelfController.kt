@@ -3419,6 +3419,28 @@ class ShelfController(
         del.textSize = 12f
         del.setPadding(px(3), 0, px(3), 0)
         topLine.addView(del)
+
+        // Keep the group title (for example, "Best of") on the right and
+        // the item count on the far left of the same compact header row.
+        val meta = TextView(ctx)
+        meta.text = tr("${members.size} عناصر", "${members.size} items")
+        meta.textSize = 10f
+        meta.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
+        meta.gravity = Gravity.CENTER
+        meta.setPadding(px(7), px(3), px(7), px(3))
+        val metaBg = GradientDrawable()
+        metaBg.cornerRadius = px(10).toFloat()
+        metaBg.setColor(withAlpha(color, 0x20))
+        metaBg.setStroke(px(1), withAlpha(color, 0x55))
+        meta.background = metaBg
+        val metaParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        metaParams.marginStart = px(5)
+        meta.layoutParams = metaParams
+        topLine.addView(meta)
+
         topLine.setOnClickListener { toggleGroup(id) }
         head.addView(topLine)
 
@@ -3466,14 +3488,6 @@ class ShelfController(
                 box.addView(buildItem(mem, i, true))
             }
         }
-
-        val meta = TextView(ctx)
-        meta.text = tr("${members.size} عناصر", "${members.size} items")
-        meta.textSize = 10.5f
-        meta.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
-        meta.gravity = Gravity.CENTER
-        meta.setPadding(px(4), px(2), px(4), px(3))
-        box.addView(meta)
 
         attachInternalDrop(box, members.first())
         return box
