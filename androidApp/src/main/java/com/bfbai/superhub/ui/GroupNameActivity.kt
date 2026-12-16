@@ -91,7 +91,11 @@ class GroupNameActivity : Activity() {
         root.addView(hint)
 
         val input = EditText(this)
-        input.hint = if (mode == MODE_NOTE) tr("اكتب ملاحظة للمجموعة…", "Write a group note…") else tr("اسم المجموعة (اختياري)", "Group name (optional)")
+        input.hint = when (mode) {
+            MODE_NOTE -> tr("اكتب ملاحظة للمجموعة…", "Write a group note…")
+            MODE_CARD_NAME -> tr("اسم الكارت (اختياري)", "Card name (optional)")
+            else -> tr("اسم المجموعة (اختياري)", "Group name (optional)")
+        }
         input.setHintTextColor(pal.sub)
         input.setTextColor(pal.text)
         input.textSize = 15f
