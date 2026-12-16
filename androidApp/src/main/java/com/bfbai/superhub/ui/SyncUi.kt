@@ -223,7 +223,7 @@ fun SyncContent() {
         Toast.makeText(ctx, m, Toast.LENGTH_LONG).show()
     }
 
-    // Scan the pairing payload directly; keep manual paste as a fallback.
+    // Scan the pairing payload directly (CAMERA permission is declared in the app manifest); keep manual paste as a fallback.
     val pairingQrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val scanned = result.contents?.trim()
         if (!scanned.isNullOrEmpty()) {
