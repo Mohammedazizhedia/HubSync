@@ -88,3 +88,5 @@ Device validation source: user-tested Build 331 release artifact.
 - GitHub reports no Actions run and no status checks for this commit yet. No build, APK, CI pass, or device validation is claimed.
 - Next acceptance checks: clean first launch in Day mode; clean first launch in Dark mode; existing install with saved custom colors and an empty `applied` marker; switching Day/Dark/System; confirm expanded cards update immediately and saved custom colors remain intact when the mode itself has not changed.
 - The shared contrast resolver and full-surface audit remain separate open work. This startup fix does not close the 4.5:1 text / 3:1 control contrast requirement or the remaining direct-color call sites.
+
+- CI follow-up: GitHub Actions run **717** (run ID `49748015955`) was subsequently created for source commit `60304dd9b23274ee43ed6f39f8ed534323686cdf`. At the latest check, setup and Android resource validation had passed; Debug APK build was in progress; signed Release build and unit tests had not yet run. This is not a completed CI result and no APK is available yet.
