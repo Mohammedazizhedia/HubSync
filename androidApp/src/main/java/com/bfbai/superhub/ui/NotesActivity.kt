@@ -1,6 +1,8 @@
 // Built with BFB.AI
 package com.bfbai.superhub.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -188,16 +191,40 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                 )
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            Column(Modifier.fillMaxSize().imePadding().padding(padding).padding(16.dp)) {
                 OutlinedTextField(
                     value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(tr("العنوان", "Title")) }, singleLine = true
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val pasted = try {
+                            clipboard.primaryClip
+                                ?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)
+                                ?.coerceToText(context)
+                                ?.toString()
+                                ?.takeIf { it.isNotBlank() }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (pasted == null) {
+                            Toast.makeText(context, tr("الحافظة لا تحتوي على نص", "Clipboard has no text"), Toast.LENGTH_SHORT).show()
+                        } else {
+                            body = if (body.isBlank()) pasted else body.trimEnd() + "\\n" + pasted
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr("لصق من الحافظة", "Paste from clipboard"))
+                }
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = body, onValueChange = { body = it }, modifier = Modifier.fillMaxSize(),
+                    value = body, onValueChange = { body = it }, modifier = Modifier.fillMaxWidth().weight(1f),
                     label = { Text(tr("اكتب ملاحظتك هنا", "Write your note")) },
-                    minLines = 8
+                    minLines = 4
                 )
             }
         }
