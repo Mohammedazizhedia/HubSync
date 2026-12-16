@@ -2557,11 +2557,14 @@ class ShelfController(
         b.cornerRadius = 20 * dp
         if (primary) {
             b.setColor(withAlpha(color, 0xE6))
-            tv.setTextColor(if (Palette.luminance(color) > 0.55f) Color.parseColor("#0A1730") else Color.WHITE)
+            val buttonSurfaces = cardSurfaces(color).map {
+                Palette.composite(withAlpha(color, 0xE6), it)
+            }
+            tv.setTextColor(Palette.readableForeground(buttonSurfaces, Color.WHITE, 4.5))
         } else {
             b.setColor(Color.TRANSPARENT)
             b.setStroke(px(1), withAlpha(color, 0x99))
-            tv.setTextColor(color)
+            tv.setTextColor(cardForeground(color, color))
         }
         tv.background = b
         val params = LinearLayout.LayoutParams(
@@ -2589,6 +2592,11 @@ class ShelfController(
         tv.layoutParams = p
         return tv
     }
+
+    private fun groupPillW(label: String, color: Int, primary: Boolean, onClick: () -> Unit): TextView =
+        pillW(label, color, primary, onClick).apply {
+            if (!primary) setTextColor(groupForeground(color, color))
+        }
 
     // ---------- السحب داخل الرف (ضم كارت لمجموعة) ----------
 
@@ -3200,7 +3208,7 @@ class ShelfController(
         val chev = TextView(ctx)
         chev.text = if (collapsed) "▸" else "▾"
         chev.textSize = 16f
-        chev.setTextColor(color)
+        chev.setTextColor(groupForeground(color, color, 3.0))
         chev.setPadding(0, 0, px(6), 0)
         head.addView(chev)
 
@@ -3208,7 +3216,11 @@ class ShelfController(
             val kc = TextView(ctx)
             kc.text = tr("ملف كود", "Code file")
             kc.textSize = 10.5f
-            kc.setTextColor(color)
+            kc.setTextColor(Palette.readableForeground(
+                listOf(Palette.composite(withAlpha(color, 0x2E), groupSurfaces(color).first())),
+                color,
+                4.5
+            ))
             kc.typeface = ShelfStyle.tf(Typeface.BOLD)
             kc.setPadding(px(8), px(2), px(8), px(2))
             val kcBg = GradientDrawable()
@@ -3290,14 +3302,14 @@ class ShelfController(
         ap.topMargin = px(3)
         ap.bottomMargin = px(4)
         act.layoutParams = ap
-        act.addView(pillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
-        act.addView(pillW(tr("تسمية", "Rename"), color, false) {
+        act.addView(groupPillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
+        act.addView(groupPillW(tr("تسمية", "Rename"), color, false) {
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit)
         })
-        act.addView(pillW(tr("ملاحظة", "Note"), color, false) {
+        act.addView(groupPillW(tr("ملاحظة", "Note"), color, false) {
             openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
         })
-        act.addView(pillW(tr("فك", "Ungroup"), color, false) { HistoryRepository.ungroup(id) })
+        act.addView(groupPillW(tr("فك", "Ungroup"), color, false) { HistoryRepository.ungroup(id) })
         box.addView(act)
 
         if (!collapsed) {
