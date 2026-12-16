@@ -64,3 +64,18 @@ Device validation source: user-tested Build 331 release artifact.
 - The current launcher foreground retains the white shelf bars and cyan vertical accent; the historical intermediate at `40af5b01a0b17051f6bc69994a151efc01d4c2fa` has the same geometry but a white vertical bar. This confirms the intended accent-only variation, not a replacement icon.
 - This comparison does **not** close the requested full icon audit: the earliest uploaded ZIP and the immediately pre-full-rectangle snapshot have not yet been compared, and the inventory comparison does not establish the rendered appearance on device. Keep the icon acceptance item partial until those references are compared and device validation is done.
 - Branch safety rechecked after the documentation update: working branch head is `2a11613c9f20c0198d2d038dd4b132a536a2986f`; `main` remains at `339d9518c63ea351dbeaf1a0917934c0fd1b8d78`.
+
+
+## Permanent visual acceptance rule — readable contrast (user-confirmed 2026-12-16)
+- Every theme, preset, custom color combination, card state, and group state must keep foreground content clearly distinguishable from the surface behind it. A visually attractive palette is not accepted if the text becomes hard to read.
+- Evaluate the **rendered/composited card surface**, not just the raw selected color: card fill alpha, panel color/gradient, and the expanded-shelf opacity can all affect the perceived result.
+- Primary text must remain strongly readable; secondary/meta text, labels, chips, counters, and actionable icons must also remain legible and distinguishable. Do not allow dark text on a dark card or light text on a light card.
+- Preserve user-selected colors whenever they already meet the contrast requirement. If a chosen foreground fails contrast, automatically select a readable foreground (or a safe contrasting variant) rather than silently changing the user's card color. Manual custom colors must be checked by the same rule as built-in presets.
+- This is a release acceptance requirement for both light and dark modes, including gradients, translucent fills, per-kind tinting, OTP/link/email/phone cards, image cards, group headers/notes, and pasted/dimmed states. Verify representative combinations at actual device brightness and scale.
+- Implementation should use a single shared contrast calculation/policy rather than ad-hoc color choices in individual views. Aim for WCAG-style contrast: at least 4.5:1 for normal-size text; larger text may use 3:1. Icons and essential controls should reach at least 3:1 against their adjacent surface.
+- Do not claim completion until the actual composited UI is checked; automated color math is necessary but not a substitute for visual/device acceptance.
+
+## Contrast audit — source inspection started
+- Standard text cards currently use global `textColor`, `subTextColor`, and `metaColor`, independently of the effective card fill. This confirms the failure mode described by the user is possible when a dark preset/custom card is paired with a dark foreground.
+- Kind chips use each item's kind color over a translucent version of that same color; their legibility also needs explicit checking. Group headers use fixed group colors for several labels/actions while the header surface is separately derived.
+- Next implementation step: centralize composited-surface and contrast resolution in the shared style layer, then apply it consistently to standard cards, image cards, group headers, chips, metadata, and controls. Keep raw user choices stored unchanged; derive safe display colors at render time. No source code was changed in this audit step.
