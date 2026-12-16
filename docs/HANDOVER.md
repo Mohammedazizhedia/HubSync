@@ -1,0 +1,51 @@
+# HubSync — Handover
+
+**Date:** 2026-12-14  
+**Branch:** `fix/privacy-disclosure-sync-v1`  
+**PR:** https://github.com/Mohammedazizhedia/HubSync/pull/1 (Draft, unmerged)
+
+## Start here
+- Canonical project state: `PROJECT_STATE.md`.
+- Approved shelf requirements: `docs/SHELF_REDESIGN_SPEC.md`.
+- Current plan: `ROADMAP.md`.
+- Implementation status: `IMPLEMENTATION_STATUS.md`.
+- Decisions: `docs/DECISIONS.md`.
+- Release evidence: `docs/RELEASE_HISTORY.md`.
+
+## Last completed source batch
+Latest shelf source/test commit: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
+
+Implemented in source:
+- Compact 38 × 82 dp edge grip; near-square free-position closed tile; user position remains authoritative.
+- Safe migration only for untouched old grip defaults; custom sizing is preserved and saved center adjusted.
+- Shelf-specific `ic_tile_shelf` icon, count, and free-position cue; distinct from launcher icon.
+- Groups, My Notes, Settings, Close X header controls.
+- Five-action menu order, compact configurable width, search, master visibility, per-action visibility, persistent order, header toggles, reset.
+- Long-press drag reorder editor.
+- Quick-note card backed by standalone My Notes storage.
+- Configurable square Drag here target with linear icon.
+- Tests authored for menu order normalization and four closed geometry cases.
+
+## Documentation and continuity
+- Added/updated `PROJECT_STATE.md`, `VERSION`, `BUILD_NUMBER`, `ROADMAP.md`, `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `docs/SHELF_REDESIGN_SPEC.md`, `docs/USER_FEEDBACK_2026-12-14.md`, `docs/DECISIONS.md`, `docs/RELEASE_HISTORY.md`, and this handover.
+- Current app version remains 1.0.4 / build 331. No version bump or new APK is claimed.
+
+## CI / verification
+- Last fully verified baseline remains commit `1608fa527f3c7de55bf31de505a8a84d2dcbb888`, run `49321131383` passed.
+- Run `49366202539` on intermediate commit `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` was cancelled before runner assignment.
+- Run `49367163902` (run 525) was pending on commit `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`; no jobs were assigned at last check.
+- No Gradle build, unit-test execution, exact-current-head CI completion, APK, or physical-device acceptance is confirmed for the shelf changes.
+- A local clone/build could not be performed in this execution environment because GitHub network access from the container was unavailable.
+
+## Next actions — do not repeat completed source work
+1. Check whether run `49367163902` acquired a runner; if it did, inspect job steps/logs and results.
+2. Trigger/obtain Debug, signed Release, and Unit Tests for the exact current PR head.
+3. Fix compile/test issues only; do not rewrite completed source paths without evidence.
+4. Device-check edge grip, center square, open state, icon, header controls, menu search keyboard, drag reorder persistence/reset, quick note, and Drag here on phone and tablet.
+5. Update status and release history with verified outcomes only.
+
+## Safety
+- Never uninstall or clear app data.
+- Preserve `com.bfbai.superhub`, signing identity, preference keys, user notes, History, groups, clipboard privacy, and sync identity.
+- Never expose clipboard payloads in logs, commits, or tests.
+- Keep PR Draft until exact-head CI and device acceptance pass.
