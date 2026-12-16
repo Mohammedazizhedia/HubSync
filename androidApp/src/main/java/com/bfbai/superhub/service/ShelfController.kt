@@ -3461,7 +3461,7 @@ class ShelfController(
             }
         }
 
-action row        if (!collapsed) {
+        if (!collapsed) {
             for ((i, mem) in members.withIndex()) {
                 box.addView(buildItem(mem, i, true))
             }
