@@ -63,8 +63,25 @@ object ThemeEngine {
         AppPrefs.init(ctx)
         ShelfSettings.init(ctx)
         val n = presetName(ctx)
-        // أول مرة: نسجّل الثيم الحالي من غير ما نمسح ألوانك المخصصة
-        if (AppPrefs.applied.isEmpty()) AppPrefs.applied = n else ensure(ctx)
+        // First launch: apply the resolved preset when no visual settings exist yet.
+        // If an older install already has saved visual values, preserve those custom colors.
+        if (AppPrefs.applied.isEmpty()) {
+            val stylePrefs = ctx.applicationContext.getSharedPreferences("hubsync_style", Context.MODE_PRIVATE)
+            val visualKeys = setOf(
+                "visualPreset", "panelColor", "panelStroke", "handleColor",
+                "cardFillColor", "cardStrokeColor", "accent", "textColor",
+                "subTextColor", "metaColor", "menuColor", "deleteColorStart",
+                "deleteColorEnd", "neutralColor", "imageColor", "cardFillAlpha",
+                "cardStrokeAlpha", "cardGradientEndAlpha", "panelGradient",
+                "cardGradient", "cardTintByKind", "rotateTextColors", "boldText",
+                "blurEnabled", "fontFamily", "textScale", "panelAlpha"
+            )
+            val hasSavedVisualSettings = visualKeys.any(stylePrefs::contains)
+            if (!hasSavedVisualSettings) ShelfSettings.applyPreset(n)
+            AppPrefs.applied = n
+        } else {
+            ensure(ctx)
+        }
     }
 
     fun systemDark(ctx: Context): Boolean =
