@@ -1,42 +1,47 @@
 # HubSync — Project State
 
-**Last updated:** 2026-12-14  
+**Last updated:** 2026-12-16 19:20 EET  
 **Repository:** https://github.com/Mohammedazizhedia/HubSync  
-**Active branch:** `fix/privacy-disclosure-sync-v1`  
-**Pull request:** https://github.com/Mohammedazizhedia/HubSync/pull/1 (Draft, not merged)
+**Active branch:** `rebuild/stable-c31058-feedback`  
+**Main branch:** untouched; no merge authorized.
 
-## Identity and version
-- Android application ID: `com.bfbai.superhub` — preserve.
-- Version: `1.0.4` (from `gradle.properties`).
-- Build number / versionCode: `331` (from `gradle.properties`).
-- Signing identity, local data, preference keys, clipboard history, note storage, and sync identity must remain stable.
+## Identity and release checkpoints
+- Application ID: `com.bfbai.superhub` — preserve.
+- Current app version/build: `1.0.4 / 332`.
+- Signing certificate SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34` — matches the established persistent signing identity.
+- V1 Stable rollback: run `49368100804`, commit `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
+- V2 last delivered: run `49847162889`, commit `10866f4941484cf4a8cdc1b7134e870f1c2f2fde`.
+- Latest cumulative candidate: run **756** `49849830213`, exact HEAD `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`.
+- Release artifact: `HubSync-v1.0.4-build332-release`, artifact ID `17024501201`, ZIP SHA-256 `f590e09a5b2fdf1ef4833dc1a49171558898e2b6655764c8ede1add4a8e8c4ac`.
+- Debug artifact: `HubSync-v1.0.4-build332-debug`, artifact ID `17023053623`.
+- Run 756 exact-head Debug, signed Release, Unit Tests, XML validation, APK naming and artifact uploads all passed.
+- CI evidence: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49849830213
 
-## Latest verified baseline
-- Commit: `1608fa527f3c7de55bf31de505a8a84d2dcbb888`.
-- Workflow run: `49321131383` — Debug, signed Release, Unit Tests, XML validation, artifact naming/upload passed at that exact commit.
-- Release artifact: `16773576484`, SHA-256 `f0169aa109d2f3f8d7826180593e759f57944e31b027f45dcdc3187d65bacd02`.
-- Debug artifact: `16772386665`, SHA-256 `5d85b9a75045c0512f0b58f955c115e45b0ba5030fd508179a3257e0e31a0aa7`.
-- This is a verified baseline only; it predates the current Floating Shelf source changes.
+## Latest implemented feedback
+- Cards use the organized group-like treatment and a card-type-specific overflow menu.
+- Text card label is replaced by `Add name` / `إضافة اسم`; long-press opens the naming dialog.
+- Naming dialog compacted and given a stronger layered 3D surface.
+- Group header: title at far right, item count at far left; progress row remains below; old footer count removed.
+- Group background/header/progress/note surfaces toggle expansion; child card interactions remain separate.
+- Card and group surfaces have stronger layered gradients, strokes, elevation and translationZ.
+- Latest commit `3b78d03` explicitly restores RTL header order.
 
-## Current work — Floating Shelf redesign
-- User approved the visual direction on 2026-12-14.
-- Canonical specification: `docs/SHELF_REDESIGN_SPEC.md`.
-- Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
-- Latest docs checkpoint at state-file creation: `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`.
-- Source includes compact edge grip, near-square free-position closed tile, open header controls, configurable/searchable/reorderable overflow menu, quick-note entry, and square Drag here target.
-- Added unit tests for menu-order normalization and closed-state geometry.
-- **Not verified:** no Gradle build, executed tests, exact-current-head CI, APK, or physical-device validation for this work.
+## Verification boundary
+- Hosted CI/build/tests passed at exact HEAD.
+- Release signing fingerprint matches the established persistent key.
+- **Not yet device-verified:** actual 3D appearance, tablet layout/order, naming-dialog fit, group tap target, and every card-menu action. User must install and visually/behaviorally validate.
+- Build success does not mean user acceptance or physical-device verification.
 
 ## Non-negotiable constraints
-- Do not change application ID, signing identity, or existing user data.
-- Never uninstall or clear app data.
-- Do not log, upload, or commit private clipboard content.
-- Do not change existing clipboard, History, groups, group notes, standalone My Notes, privacy, or sync behavior except where explicitly specified.
-- Distinguish shelf-handle icon from launcher/app icon.
-- Do not claim build, test, or device success without exact evidence.
+- Preserve app ID, signing identity, user data, preference keys, History, groups, notes, clipboard privacy and sync identity.
+- Never log or commit private clipboard contents.
+- Never uninstall or clear app data as a routine validation step.
+- Keep V1 Stable immutable as rollback.
+- Do not merge to `main` without explicit approval.
+- Do not claim device verification without user evidence.
 
-## Next bounded action
-1. Obtain a runner for the latest-head GitHub Actions run.
-2. Run Debug, signed Release, and Unit Tests at the exact current head; fix any failures.
-3. Validate shelf geometry, header/menu behavior, reorder persistence, search keyboard, quick note, and Drag here on phone/tablet.
-4. Update this state, handover, roadmap, changelog, and release history only with verified results.
+## Next bounded phase
+1. User installs the Release artifact from run 756 and checks the corrected header, card menus, Add name dialog, group tap behavior and visible 3D styling.
+2. Collect only concrete failures; fix them on this branch with focused tests.
+3. Run exact-head CI after fixes.
+4. Update release history and propose merge only after user acceptance.
