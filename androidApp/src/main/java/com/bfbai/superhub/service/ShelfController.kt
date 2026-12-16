@@ -2648,6 +2648,47 @@ class ShelfController(
 
     // ---------- شكل الكروت ----------
 
+    /**
+     * Resolve foregrounds against the composited card, not the raw palette swatch.
+     * This accounts for translucent fills and both ends of a card gradient.
+     */
+    private fun cardSurfaces(kindColor: Int): List<Int> {
+        val under = Palette.get(ctx).bg
+        val fillColor = if (ShelfStyle.cardTintByKind) kindColor else ShelfStyle.cardFillColor
+        val fill = withAlpha(fillColor, ShelfStyle.cardFillAlpha)
+        return if (ShelfStyle.cardGradient) {
+            listOf(
+                Palette.composite(fill, under),
+                Palette.composite(withAlpha(fill, ShelfStyle.cardGradientEndAlpha), under)
+            )
+        } else {
+            listOf(Palette.composite(fill, under))
+        }
+    }
+
+    private fun cardForeground(
+        kindColor: Int,
+        preferred: Int = ShelfStyle.textColor,
+        minimumRatio: Double = 4.5
+    ): Int = Palette.readableForeground(cardSurfaces(kindColor), preferred, minimumRatio)
+
+    private fun groupSurfaces(groupColor: Int): List<Int> =
+        listOf(Palette.composite(withAlpha(groupColor, 0x1A), Palette.get(ctx).bg))
+
+    private fun groupForeground(
+        groupColor: Int,
+        preferred: Int = ShelfStyle.textColor,
+        minimumRatio: Double = 4.5
+    ): Int = Palette.readableForeground(groupSurfaces(groupColor), preferred, minimumRatio)
+
+    private fun chipForeground(kindColor: Int, preferred: Int): Int {
+        val cardSurface = cardSurfaces(kindColor)
+        val chipSurfaces = cardSurface.map {
+            Palette.composite(withAlpha(kindColor, 0x2E), it)
+        }
+        return Palette.readableForeground(chipSurfaces, preferred, 4.5)
+    }
+
     private fun cardBackground(color: Int, isSelected: Boolean): GradientDrawable {
         val fill = if (ShelfStyle.cardTintByKind) {
             withAlpha(color, ShelfStyle.cardFillAlpha)
@@ -2717,7 +2758,7 @@ class ShelfController(
         val chip = TextView(ctx)
         chip.text = label
         chip.textSize = 11f
-        chip.setTextColor(color)
+        chip.setTextColor(chipForeground(color, color))
         chip.typeface = ShelfStyle.tf(Typeface.BOLD)
         chip.setPadding(px(9), px(2), px(9), px(2))
         val chipBg = GradientDrawable()
@@ -2730,7 +2771,7 @@ class ShelfController(
             val pc = TextView(ctx)
             pc.text = if (item.imagePath != null) tr("✓ اتنسخت", "✓ copied") else tr("✓ اتلصق", "✓ pasted")
             pc.textSize = 10.5f
-            pc.setTextColor(ShelfStyle.accent)
+            pc.setTextColor(chipForeground(ShelfStyle.accent, ShelfStyle.accent))
             pc.setPadding(px(8), px(2), px(8), px(2))
             val pcBg = GradientDrawable()
             pcBg.cornerRadius = 20 * dp
@@ -2753,7 +2794,7 @@ class ShelfController(
         if (otp && !item.isPinned && ShelfBehavior.otpAutoDelete) {
             val cd = TextView(ctx)
             cd.textSize = 11f
-            cd.setTextColor(ShelfStyle.subTextColor)
+            cd.setTextColor(cardForeground(color, ShelfStyle.subTextColor))
             val left = ((ShelfStyle.otpTtlMs - (System.currentTimeMillis() - item.timestamp)) / 1000)
                 .coerceAtLeast(0)
             cd.text = otpText(left)
@@ -2765,7 +2806,7 @@ class ShelfController(
             val pinBtn = TextView(ctx)
             pinBtn.text = if (item.isPinned) "★" else "☆"
             pinBtn.textSize = 18f
-            pinBtn.setTextColor(if (item.isPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
+            pinBtn.setTextColor(if (item.isPinned) Palette.readableForeground(cardSurfaces(color), Color.parseColor("#FFD54F"), 3.0) else cardForeground(color, ShelfStyle.subTextColor, 3.0))
             configureActionTarget(pinBtn, if (item.isPinned) tr("إلغاء التثبيت", "Unpin item") else tr("تثبيت العنصر", "Pin item"))
             pinBtn.setOnClickListener { HistoryRepository.togglePin(item) }
             top.addView(pinBtn)
@@ -2773,7 +2814,7 @@ class ShelfController(
             val delBtn = TextView(ctx)
             delBtn.text = "✕"
             delBtn.textSize = 14f
-            delBtn.setTextColor(ShelfStyle.subTextColor)
+            delBtn.setTextColor(cardForeground(color, ShelfStyle.subTextColor, 3.0))
             configureActionTarget(delBtn, tr("حذف العنصر", "Delete item"))
             delBtn.setOnClickListener { deleteItem(item, card) }
             top.addView(delBtn)
@@ -2782,7 +2823,7 @@ class ShelfController(
     }
 
     // السطر الأخير في الكارت: أيقونة التطبيق المصدر + الاسم + الوقت
-    private fun buildMeta(item: ShelfItem): View {
+    private fun buildMeta(item: ShelfItem, kindColor: Int): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -2807,7 +2848,7 @@ class ShelfController(
 
         val meta = TextView(ctx)
         meta.text = "${item.source} • ${fmtTime(item.timestamp)}"
-        meta.setTextColor(ShelfStyle.metaColor)
+        meta.setTextColor(cardForeground(kindColor, ShelfStyle.metaColor))
         meta.typeface = ShelfStyle.tf(Typeface.NORMAL)
         meta.textSize = sz(11f)
         row.addView(meta)
@@ -2905,7 +2946,7 @@ class ShelfController(
         val content = TextView(ctx)
         if (det.kind == ItemKind.OTP) {
             content.text = det.value
-            content.setTextColor(ShelfStyle.textColor)
+            content.setTextColor(cardForeground(color))
             content.textSize = 26f
             content.typeface = Typeface.MONOSPACE
             content.letterSpacing = 0.15f
@@ -2917,7 +2958,7 @@ class ShelfController(
                 item.text
             }
             content.text = shown
-            content.setTextColor(ShelfStyle.textColor)
+            content.setTextColor(cardForeground(color))
             content.typeface = ShelfStyle.tf(if (ShelfStyle.boldText) Typeface.BOLD else Typeface.NORMAL)
             content.textSize = sz(14f)
             content.maxLines = 3
@@ -2925,7 +2966,7 @@ class ShelfController(
         }
         content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
-        card.addView(buildMeta(item))
+        card.addView(buildMeta(item, color))
 
         if (!selectMode) {
             val actions = newActionsRow()
@@ -3010,7 +3051,7 @@ class ShelfController(
         }
         card.addView(iv)
 
-        card.addView(buildMeta(item))
+        card.addView(buildMeta(item, color))
 
         if (!selectMode) {
             val actions = newActionsRow()
@@ -3119,7 +3160,7 @@ class ShelfController(
         tv.textSize = sz(13f)
         tv.maxLines = 1
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
-        tv.setTextColor(if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor)
+        tv.setTextColor(cardForeground(color, if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor))
         tv.ellipsize = TextUtils.TruncateAt.END
         row.addView(tv)
         return row
@@ -3186,7 +3227,7 @@ class ShelfController(
         val titleView = TextView(ctx)
         titleView.text = title
         titleView.textSize = sz(14f)
-        titleView.setTextColor(ShelfStyle.textColor)
+        titleView.setTextColor(groupForeground(color))
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
         titleView.maxLines = 1
         titleView.ellipsize = TextUtils.TruncateAt.END
@@ -3198,7 +3239,7 @@ class ShelfController(
         meta.text = if (done > 0) tr("اتلصق $done/${members.size}", "pasted $done/${members.size}")
         else tr("${members.size} عناصر", "${members.size} items")
         meta.textSize = 11f
-        meta.setTextColor(if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor)
+        meta.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
         meta.setPadding(px(6), 0, px(6), 0)
         head.addView(meta)
 
@@ -3206,7 +3247,7 @@ class ShelfController(
         val star = TextView(ctx)
         star.text = if (allPinned) "★" else "☆"
         star.textSize = 18f
-        star.setTextColor(if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor)
+        star.setTextColor(groupForeground(color, if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor, 3.0))
         configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
         star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
         head.addView(star)
@@ -3214,7 +3255,7 @@ class ShelfController(
         val del = TextView(ctx)
         del.text = "✕"
         del.textSize = 14f
-        del.setTextColor(ShelfStyle.subTextColor)
+        del.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
         configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
         del.setOnClickListener { HistoryRepository.removeGroup(id) }
         head.addView(del)
@@ -3224,7 +3265,7 @@ class ShelfController(
             val noteView = TextView(ctx)
             noteView.text = "✎  $groupNote"
             noteView.textSize = 11f
-            noteView.setTextColor(ShelfStyle.subTextColor)
+            noteView.setTextColor(groupForeground(color, ShelfStyle.subTextColor))
             noteView.maxLines = 2
             noteView.ellipsize = TextUtils.TruncateAt.END
             noteView.setPadding(px(8), px(2), px(8), px(5))
@@ -3238,7 +3279,7 @@ class ShelfController(
                 val more = TextView(ctx)
                 more.text = tr("+${members.size - 2} أخرى", "+${members.size - 2} more")
                 more.textSize = 11f
-                more.setTextColor(color)
+                more.setTextColor(groupForeground(color, color))
                 more.setPadding(px(6), px(2), px(6), px(4))
                 box.addView(more)
             }
