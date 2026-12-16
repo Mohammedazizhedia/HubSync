@@ -464,3 +464,19 @@ Workflow run `49366202539` (run 510) on pre-final checkpoint `21fa49c0b4bfb8efc1
 
 Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`. Build and test execution remain OPEN.
 
+
+
+## 2026-12-16 — Card/group feedback candidate (Build 332)
+
+**Hosted CI gate: PASSED** at exact branch HEAD `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`, run 756.
+- [x] Card-type overflow menu and Add name long-press entry.
+- [x] Compact, enhanced naming dialog.
+- [x] Group title far right / item count far left in RTL header.
+- [x] Progress row below header; duplicate footer count removed.
+- [x] Group surface tap toggles expansion without replacing child-card actions.
+- [x] Stronger layered 3D styling for cards and groups.
+- [x] Exact-head Debug, signed Release, Unit Tests, XML validation and artifact uploads passed.
+- [ ] Physical-device acceptance: visual depth, RTL placement, dialog fit, group tap behavior and card menu actions.
+- [ ] Only after user acceptance: close this phase and request merge approval. `main` remains untouched.
+
+Release artifact: `HubSync-v1.0.4-build332-release`, run 756, artifact ID `17024501201`.
