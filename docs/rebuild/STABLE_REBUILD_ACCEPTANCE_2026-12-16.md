@@ -13,7 +13,7 @@ Device validation source: user-tested Build 331 release artifact.
 
 ## Required fixes
 1. Closed-shelf count display (approved 2026-12-16): keep digits upright and on one line. Show the full count while it fits the measured available width; only when it does not fit, show `99+`. Preserve the exact count in the accessibility description and show the real count in the expanded shelf. Two-line wrapping and rotated digits are rejected.
-2. [ ] Fix expanded-card colors: selected light theme and selected color must be honored; remove unintended dark tint. Code inspection still needed.
+2. [partially implemented — startup theme initialization fixed in source; CI/device validation pending] Ensure the resolved light/dark preset is actually applied on first launch without overwriting saved custom colors. The broader composited-card contrast audit remains open.
 3. [implemented — device validation pending] The shelf route opens `GroupNameActivity`, which was declared with the platform legacy `Theme.DeviceDefault.Dialog`. Changed it to `Theme.DeviceDefault.NoActionBar` so the screen uses its own app palette rather than the platform dialog surface. Verify light/dark appearance and sizing on device.
 4. [implemented — device validation pending] Quick Note editor now has a persistent Paste from clipboard action that reads the clipboard on every tap, appends the text without replacing existing note content, and shows a clear empty-clipboard message. The editor applies IME padding and gives the body field the remaining height so it stays usable with the keyboard open.
 5. Correct the requested top/bottom positioning of the name/label (verify the precise component and settings path during code inspection before changing layout).
@@ -79,3 +79,12 @@ Device validation source: user-tested Build 331 release artifact.
 - Standard text cards currently use global `textColor`, `subTextColor`, and `metaColor`, independently of the effective card fill. This confirms the failure mode described by the user is possible when a dark preset/custom card is paired with a dark foreground.
 - Kind chips use each item's kind color over a translucent version of that same color; their legibility also needs explicit checking. Group headers use fixed group colors for several labels/actions while the header surface is separately derived.
 - Next implementation step: centralize composited-surface and contrast resolution in the shared style layer, then apply it consistently to standard cards, image cards, group headers, chips, metadata, and controls. Keep raw user choices stored unchanged; derive safe display colors at render time. No source code was changed in this audit step.
+
+
+## Continuation update — first-launch theme initialization fix
+- Root cause confirmed in `ThemeEngine.init()`: when `AppPrefs.applied` was empty, startup only stored the resolved preset name and did not apply that preset to `ShelfStyle`. On a fresh install this left the default classic/dark shelf colors active even when the resolved mode was Day. Switching to Dark and back to Day then called `ensure()` with a changed preset name and applied the correct palettes, matching the user's observed behavior.
+- Fixed on the isolated working branch in commit `60304dd9b23274ee43ed6f39f8ed534323686cdf`. First initialization now applies the resolved preset when no visual settings are stored; if visual settings already exist, it preserves them and only records the resolved preset. This avoids resetting saved custom colors during migration.
+- `ShelfSettings.applyPreset()` persists the preset and emits its existing change signal, so the service's existing observer can update the shelf; no extra forced redraw or preference reset was introduced.
+- GitHub reports no Actions run and no status checks for this commit yet. No build, APK, CI pass, or device validation is claimed.
+- Next acceptance checks: clean first launch in Day mode; clean first launch in Dark mode; existing install with saved custom colors and an empty `applied` marker; switching Day/Dark/System; confirm expanded cards update immediately and saved custom colors remain intact when the mode itself has not changed.
+- The shared contrast resolver and full-surface audit remain separate open work. This startup fix does not close the 4.5:1 text / 3:1 control contrast requirement or the remaining direct-color call sites.
