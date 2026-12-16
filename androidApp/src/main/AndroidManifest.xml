@@ -108,7 +108,7 @@
             android:name=".ui.GroupNameActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity
             android:name=".ui.MediaPermissionActivity"
