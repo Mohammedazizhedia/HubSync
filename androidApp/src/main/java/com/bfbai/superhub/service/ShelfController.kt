@@ -2747,12 +2747,19 @@ class ShelfController(
         val bg = GradientDrawable()
         bg.shape = GradientDrawable.RECTANGLE
         bg.cornerRadius = ShelfStyle.cardCornerDp * dp
+        val topHighlight = withAlpha(Color.WHITE, (0x18 * dimFactor).toInt().coerceIn(0, 255))
+        val lowerShade = withAlpha(Color.BLACK, (0x22 * dimFactor).toInt().coerceIn(0, 255))
         if (ShelfStyle.cardGradient) {
-            bg.setOrientation(GradientDrawable.Orientation.RIGHT_LEFT)
             val endAlpha = (ShelfStyle.cardGradientEndAlpha * dimFactor).toInt().coerceIn(0, 255)
-            bg.setColors(intArrayOf(fill, withAlpha(fill, endAlpha)))
+            bg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM)
+            bg.setColors(intArrayOf(topHighlight, fill, withAlpha(fill, endAlpha), lowerShade))
         } else {
-            bg.setColor(fill)
+            bg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM)
+            bg.setColors(intArrayOf(
+                Palette.composite(topHighlight, fill),
+                fill,
+                Palette.composite(lowerShade, fill)
+            ))
         }
         if (isSelected) {
             bg.setStroke(px(2), ShelfStyle.accent)
@@ -2779,6 +2786,34 @@ class ShelfController(
         view.gravity = Gravity.CENTER
         view.contentDescription = description
         view.isFocusable = true
+    }
+
+    private fun showCardMenu(item: ShelfItem, anchor: View) {
+        val popup = PopupMenu(ctx, anchor)
+        val paste = popup.menu.add(tr("لصق التالي", "Paste next"))
+        val copy = popup.menu.add(tr("نسخ", "Copy"))
+        val detected = if (item.imagePath == null) detectOf(item.text) else null
+        val open = if (detected?.kind == ItemKind.LINK) popup.menu.add(tr("فتح الرابط", "Open link")) else null
+        val call = if (detected?.kind == ItemKind.PHONE) popup.menu.add(tr("اتصال", "Call")) else null
+        val whatsapp = if (detected?.kind == ItemKind.PHONE) popup.menu.add("WhatsApp") else null
+        val email = if (detected?.kind == ItemKind.EMAIL) popup.menu.add(tr("مراسلة", "Email")) else null
+        val share = if (item.imagePath != null) popup.menu.add(tr("مشاركة الصورة", "Share image")) else null
+        popup.setOnMenuItemClickListener { selected ->
+            when (selected) {
+                paste -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else insertItem(item)
+                copy -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else {
+                    val value = detected?.value ?: item.text
+                    copyText(value)
+                }
+                open -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                call -> detected?.value?.let { startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it)))) }
+                whatsapp -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(it))) }
+                email -> detected?.value?.let { startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it))) }
+                share -> item.imagePath?.let { startExternal(ImageStore.shareIntent(ctx, it)) }
+            }
+            true
+        }
+        popup.show()
     }
 
     private fun buildTopRow(
@@ -2869,6 +2904,14 @@ class ShelfController(
             configureActionTarget(delBtn, tr("حذف العنصر", "Delete item"))
             delBtn.setOnClickListener { deleteItem(item, card) }
             top.addView(delBtn)
+
+            val menuBtn = TextView(ctx)
+            menuBtn.text = "⋮"
+            menuBtn.textSize = 19f
+            menuBtn.setTextColor(cardForeground(color, ShelfStyle.subTextColor, 3.0, dimmed))
+            configureActionTarget(menuBtn, tr("خيارات الكارت", "Card options"))
+            menuBtn.setOnClickListener { showCardMenu(item, menuBtn) }
+            top.addView(menuBtn)
         }
         return top
     }
@@ -2986,7 +3029,7 @@ class ShelfController(
     private fun buildCardTitle(item: ShelfItem, color: Int, dimmed: Boolean): View {
         val label = TextView(ctx)
         label.text = cardLabel(item)?.takeIf { it.isNotBlank() }
-            ?: tr("＋ تسمية الكارت", "＋ Name this card")
+            ?: tr("＋ إضافة اسم", "＋ Add name")
         label.textSize = if (cardLabel(item).isNullOrBlank()) 11f else 14f
         label.typeface = ShelfStyle.tf(Typeface.BOLD)
         label.setTextColor(cardForeground(color, if (cardLabel(item).isNullOrBlank()) ShelfStyle.subTextColor else ShelfStyle.textColor, dimmed = dimmed))
@@ -3029,8 +3072,8 @@ class ShelfController(
         card.setPadding(pad, pad, pad, pad)
         val dimmed = item.pastedAt > 0L && ShelfBehavior.pasteDim
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)), dimmed)
-        card.elevation = px(7).toFloat()
-        card.translationZ = px(1).toFloat()
+        card.elevation = px(14).toFloat()
+        card.translationZ = px(3).toFloat()
         card.outlineProvider = ViewOutlineProvider.BACKGROUND
         card.clipToOutline = true
 
@@ -3063,36 +3106,6 @@ class ShelfController(
         card.addView(buildMeta(item, color, dimmed))
 
         if (!selectMode) {
-            val actions = newActionsRow()
-            when (det.kind) {
-                ItemKind.OTP -> {
-                    actions.addView(pill(tr("نسخ الكود", "Copy code"), color, true) { copyText(det.value) })
-                }
-                ItemKind.LINK -> {
-                    actions.addView(pill(tr("فتح", "Open"), color, true) {
-                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(det.value)))
-                    })
-                    actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
-                }
-                ItemKind.PHONE -> {
-                    actions.addView(pill(tr("اتصال", "Call"), color, true) {
-                        startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
-                    })
-                    actions.addView(pill("WhatsApp", color, false) {
-                        startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
-                    })
-                    actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
-                }
-                ItemKind.EMAIL -> {
-                    actions.addView(pill(tr("مراسلة", "Email"), color, true) {
-                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + det.value)))
-                    })
-                    actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyText(det.value) })
-                }
-                ItemKind.TEXT -> {
-                }
-            }
-            if (actions.childCount > 0) card.addView(actions)
         }
 
         card.isClickable = true
@@ -3125,8 +3138,8 @@ class ShelfController(
         card.setPadding(pad, pad, pad, pad)
         val dimmed = item.pastedAt > 0L && ShelfBehavior.pasteDim
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)), dimmed)
-        card.elevation = px(7).toFloat()
-        card.translationZ = px(1).toFloat()
+        card.elevation = px(14).toFloat()
+        card.translationZ = px(3).toFloat()
         card.outlineProvider = ViewOutlineProvider.BACKGROUND
         card.clipToOutline = true
 
@@ -3151,15 +3164,6 @@ class ShelfController(
         card.addView(iv)
 
         card.addView(buildMeta(item, color, dimmed))
-
-        if (!selectMode) {
-            val actions = newActionsRow()
-            actions.addView(pill(tr("مشاركة", "Share"), color, true) {
-                startExternal(ImageStore.shareIntent(ctx, path))
-            })
-            actions.addView(pill(tr("نسخ", "Copy"), color, false) { copyImage(item, path) })
-            card.addView(actions)
-        }
 
         card.isClickable = true
         card.isFocusable = true
@@ -3291,17 +3295,22 @@ class ShelfController(
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
-        box.elevation = px(10).toFloat()
-        box.translationZ = px(2).toFloat()
+        box.elevation = px(16).toFloat()
+        box.translationZ = px(4).toFloat()
         box.outlineProvider = ViewOutlineProvider.BACKGROUND
         box.clipToOutline = true
         box.layoutParams = cardLayoutParams(false)
+        box.isClickable = true
+        box.isFocusable = true
+        box.contentDescription = tr("اضغط لفتح أو طي المجموعة", "Tap anywhere on the group to expand or collapse")
+        box.setOnClickListener { toggleGroup(id) }
 
         val head = LinearLayout(ctx)
         head.orientation = LinearLayout.VERTICAL
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
+        topLine.layoutDirection = View.LAYOUT_DIRECTION_LTR
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
@@ -3309,7 +3318,6 @@ class ShelfController(
         chev.textSize = 16f
         chev.setTextColor(groupForeground(color, color, 3.0))
         chev.setPadding(0, 0, px(6), 0)
-        topLine.addView(chev)
 
         if (hasFile) {
             val kc = TextView(ctx)
@@ -3353,7 +3361,10 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
+        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         topLine.addView(titleView)
+        topLine.addView(chev)
 
         val allPinned = members.all { it.isPinned }
         val star = TextView(ctx)
@@ -3451,7 +3462,10 @@ class ShelfController(
         progress.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
         progress.gravity = Gravity.END
         progress.setPadding(0, px(1), px(2), 0)
+        progress.isClickable = true
+        progress.setOnClickListener { toggleGroup(id) }
         head.addView(progress)
+        head.setOnClickListener { toggleGroup(id) }
         if (groupNote != null) {
             val noteView = TextView(ctx)
             noteView.text = "✎  $groupNote"
@@ -3460,15 +3474,16 @@ class ShelfController(
             noteView.maxLines = 2
             noteView.ellipsize = TextUtils.TruncateAt.END
             noteView.setPadding(px(8), px(2), px(8), px(5))
+            noteView.setOnClickListener { toggleGroup(id) }
             box.addView(noteView)
         }
         box.addView(head)
         box.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(withAlpha(color, 0x2C), withAlpha(color, 0x12))
+            intArrayOf(withAlpha(Color.WHITE, 0x20), withAlpha(color, 0x32), withAlpha(color, 0x18), withAlpha(Color.BLACK, 0x18))
         ).apply {
             cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
-            setStroke(px(1), withAlpha(color, 0x99))
+            setStroke(px(2), withAlpha(color, 0xB0))
         }
 
         if (collapsed) {
