@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.bfbai.superhub.R
 
 class ForegroundSyncService : Service() {
     private val CHANNEL_ID = "SuperHubSyncChannel"
@@ -19,7 +20,7 @@ class ForegroundSyncService : Service() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("HubSync نشط")
             .setContentText("جاري المزامنة في الخلفية...")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_tile_shelf)
             .build()
         
         startForeground(1, notification)
