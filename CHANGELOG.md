@@ -1,3 +1,14 @@
+## 2026-12-16 — Card/group interaction and 3D polish (Build 332 candidate)
+
+- Unified card overflow actions by card type; replaced the Text label with Add name and connected long-press to the naming dialog.
+- Reduced naming-dialog dimensions/spacing and strengthened its layered surface.
+- Moved group item count into the header, removed the duplicate footer count, retained the Paste progress row, and corrected RTL order (title right, count left).
+- Made the group surface respond to taps for expand/collapse while preserving child card interactions.
+- Increased visible layered depth for cards and groups.
+- Exact-head CI run 756 passed Debug, persistent-signed Release, Unit Tests, XML validation and artifact upload at commit `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`.
+- Release artifact: `HubSync-v1.0.4-build332-release` (ID `17024501201`). Signing fingerprint matches the persistent key.
+- Physical-device visual and interaction acceptance remains pending.
+
 ## 2026-12-14 — Clipboard poll retry suppression
 
 - Suppress repeated rejected clipboard snapshots using a dedicated timestamp marker, fixing the 1.5-second poll retry loop without dropping distinct text payloads that reuse a timestamp.
