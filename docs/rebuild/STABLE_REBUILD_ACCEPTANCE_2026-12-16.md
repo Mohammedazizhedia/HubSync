@@ -34,3 +34,10 @@ Device validation source: user-tested Build 331 release artifact.
 - Do not merge or delete historical branches/assets.
 - Port later features only after reviewing them against this stable baseline.
 - Build a new APK only after the fixes pass the relevant checks, unless a focused build is required for validation.
+
+
+## Continuation update — 2026-12-16 (08:5x local)
+- The previously pending Actions run 704 is now **cancelled** (run ID `49737223447`); GitHub returned no jobs for that attempt. It is not a passing build and no APK was produced by that run.
+- Expanded-card color inspection confirmed the Day preset defines a light panel (`#F2F5F9`) and light card fill (`#DCE6F0`) with a translucent fill alpha (`0x42`). The card renderer applies that alpha over the shelf surface. The expanded root also applies `openOpacity` to the entire root view, including text and cards. This is a credible source of overall dimming if a low value was saved, but it is not yet proven to be the user's observed cause; do not reset custom settings or change opacity semantics blindly.
+- Next code-inspection gate: trace preset application versus persisted `cardFillColor`/`cardFillAlpha` values and inspect the settings UI's opacity control. Then implement the narrowest fix that preserves user-selected colors and independent opacity controls.
+- Metadata row inspection confirms the current card footer is a single horizontal line: source-app icon + source name + copy time. The user's earlier “above and below the name” note is still not specific enough to safely reorder; keep unchanged until the intended elements are clear from the full UI/context.
