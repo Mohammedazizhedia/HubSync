@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -618,7 +619,7 @@ fun SyncContent() {
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 7.dp)
                 )
                 Text(
-                    code.chunked(28).joinToString("\\n"),
+                    code.chunked(28).joinToString("\n"),
                     color = p.text,
                     fontSize = 10.sp,
                     lineHeight = 15.sp,
