@@ -3246,16 +3246,18 @@ class ShelfController(
         box.layoutParams = cardLayoutParams(false)
 
         val head = LinearLayout(ctx)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(px(4), px(1), px(4), px(4))
+        head.orientation = LinearLayout.VERTICAL
+        head.setPadding(px(4), px(1), px(4), px(3))
+        val topLine = LinearLayout(ctx)
+        topLine.orientation = LinearLayout.HORIZONTAL
+        topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
         chev.text = if (collapsed) "▸" else "▾"
         chev.textSize = 16f
         chev.setTextColor(groupForeground(color, color, 3.0))
         chev.setPadding(0, 0, px(6), 0)
-        head.addView(chev)
+        topLine.addView(chev)
 
         if (hasFile) {
             val kc = TextView(ctx)
@@ -3278,16 +3280,16 @@ class ShelfController(
             )
             kcp.marginEnd = px(6)
             kc.layoutParams = kcp
-            head.addView(kc)
+            topLine.addView(kc)
         }
 
         val titleView = TextView(ctx)
         titleView.text = title
-        titleView.textSize = sz(14f)
+        titleView.textSize = sz(16f)
         titleView.setTextColor(groupForeground(color))
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
         titleView.maxLines = 2
-        titleView.minHeight = px(38)
+        titleView.minHeight = px(44)
         titleView.gravity = Gravity.CENTER_VERTICAL
         titleView.setPadding(px(4), px(2), px(4), px(2))
         titleView.ellipsize = TextUtils.TruncateAt.END
@@ -3299,16 +3301,17 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
-        head.addView(titleView)
+        topLine.addView(titleView)
 
         val allPinned = members.all { it.isPinned }
         val star = TextView(ctx)
         star.text = if (allPinned) "★" else "☆"
-        star.textSize = 18f
+        star.textSize = 15f
         star.setTextColor(groupForeground(color, if (allPinned) Color.parseColor("#FFD54F") else ShelfStyle.subTextColor, 3.0))
         configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
         star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
-        head.addView(star)
+        star.setPadding(px(3), 0, px(3), 0)
+        topLine.addView(star)
 
         val ungroup = TextView(ctx)
         ungroup.text = "⋮"
@@ -3317,14 +3320,43 @@ class ShelfController(
         configureActionTarget(ungroup, tr("خيارات المجموعة", "Group options"))
         ungroup.setOnClickListener {
             val popup = PopupMenu(ctx, ungroup)
-            popup.menu.add(tr("فك المجموعة", "Ungroup"))
-            popup.setOnMenuItemClickListener {
-                HistoryRepository.ungroup(id)
+            val pasteAction = popup.menu.add(tr("لصق التالي", "Paste next"))
+            val noteAction = popup.menu.add(tr("ملاحظة المجموعة", "Group note"))
+            val actionItems = members.map { detectOf(it.text) }.filter {
+                it.kind == ItemKind.PHONE || it.kind == ItemKind.LINK || it.kind == ItemKind.EMAIL
+            }.distinctBy { it.value }
+            actionItems.forEach { detected ->
+                when (detected.kind) {
+                    ItemKind.PHONE -> {
+                        popup.menu.add(tr("اتصال: ", "Call: ") + detected.value).setOnMenuItemClickListener {
+                            startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(detected.value)))); true
+                        }
+                        popup.menu.add("WhatsApp: " + detected.value).setOnMenuItemClickListener {
+                            startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(detected.value))); true
+                        }
+                    }
+                    ItemKind.LINK -> popup.menu.add(tr("فتح الرابط: ", "Open link: ") + detected.value.take(32)).setOnMenuItemClickListener {
+                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(detected.value))); true
+                    }
+                    ItemKind.EMAIL -> popup.menu.add(tr("مراسلة: ", "Email: ") + detected.value).setOnMenuItemClickListener {
+                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + detected.value))); true
+                    }
+                    else -> Unit
+                }
+            }
+            val ungroupAction = popup.menu.add(tr("فك المجموعة", "Ungroup"))
+            popup.setOnMenuItemClickListener { item ->
+                when (item) {
+                    pasteAction -> pasteNext(members)
+                    noteAction -> openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
+                    ungroupAction -> HistoryRepository.ungroup(id)
+                }
                 true
             }
             popup.show()
         }
-        head.addView(ungroup)
+        ungroup.setPadding(px(3), 0, px(3), 0)
+        topLine.addView(ungroup)
 
         val del = TextView(ctx)
         del.text = "✕"
@@ -3332,9 +3364,20 @@ class ShelfController(
         del.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
         configureActionTarget(del, tr("حذف المجموعة", "Delete group"))
         del.setOnClickListener { HistoryRepository.removeGroup(id) }
-        head.addView(del)
+        del.textSize = 12f
+        del.setPadding(px(3), 0, px(3), 0)
+        topLine.addView(del)
+        topLine.setOnClickListener { toggleGroup(id) }
+        head.addView(topLine)
 
-        head.setOnClickListener { toggleGroup(id) }
+        val done = members.count { it.pastedAt > 0L }
+        val progress = TextView(ctx)
+        progress.text = tr("لصق " + done + "/" + members.size, "Paste " + done + "/" + members.size)
+        progress.textSize = 10.5f
+        progress.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
+        progress.gravity = Gravity.END
+        progress.setPadding(0, px(1), px(2), 0)
+        head.addView(progress)
         if (groupNote != null) {
             val noteView = TextView(ctx)
             noteView.text = "✎  $groupNote"
@@ -3359,27 +3402,14 @@ class ShelfController(
             }
         }
 
-        val act = newActionsRow()
-        val ap = act.layoutParams as LinearLayout.LayoutParams
-        ap.topMargin = px(2)
-        ap.bottomMargin = px(2)
-        act.layoutParams = ap
-        act.addView(groupPillW(tr("لصق التالي", "Paste next"), color, true) { pasteNext(members) })
-        act.addView(groupPillW(tr("ملاحظة", "Note"), color, false) {
-            openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
-        })
-        box.addView(act)
-
-        if (!collapsed) {
+action row        if (!collapsed) {
             for ((i, mem) in members.withIndex()) {
                 box.addView(buildItem(mem, i, true))
             }
         }
 
-        val done = members.count { it.pastedAt > 0L }
         val meta = TextView(ctx)
-        meta.text = if (done > 0) tr("تم اللصق $done من ${members.size}", "Pasted $done of ${members.size}")
-        else tr("${members.size} عناصر", "${members.size} items")
+        meta.text = tr("${members.size} عناصر", "${members.size} items")
         meta.textSize = 10.5f
         meta.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
         meta.gravity = Gravity.CENTER
