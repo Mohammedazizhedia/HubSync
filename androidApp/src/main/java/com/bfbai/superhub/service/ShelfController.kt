@@ -3318,7 +3318,8 @@ class ShelfController(
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
-        topLine.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        // RTL places the group title at the far right and the count at the far left.
+        topLine.layoutDirection = View.LAYOUT_DIRECTION_RTL
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
