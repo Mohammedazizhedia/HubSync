@@ -25,7 +25,7 @@ object AppPrefs {
         set(v) = put("lang", v)
 
     var themeMode: String
-        get() = s("theme_mode", "system")
+        get() = s("theme_mode", "day")
         set(v) = put("theme_mode", v)
 
     var darkStyle: String
