@@ -732,6 +732,13 @@ class ShelfController(
         closedCountTv.textSize = 10.5f
         closedCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         closedCountTv.gravity = Gravity.CENTER
+        closedCountTv.maxLines = 1
+        closedCountTv.ellipsize = TextUtils.TruncateAt.END
+        closedCountTv.includeFontPadding = false
+        closedCountTv.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
         closedTile.addView(closedCountTv)
         closedHintTv.text = tr("اسحب أو افتح", "Drag or view")
         closedHintTv.textSize = 8f
@@ -1365,11 +1372,28 @@ class ShelfController(
 
     // ---------- الوضع الخاص ----------
 
+    private fun updateClosedCount() {
+        val fullCount = items.size.toString()
+        val measuredWidth = closedCountTv.width.takeIf { it > 0 }
+            ?: (px(ShelfStyle.closedWidthDp) - closedTile.paddingLeft - closedTile.paddingRight)
+        val availableWidth = (measuredWidth - closedCountTv.paddingLeft - closedCountTv.paddingRight)
+            .coerceAtLeast(0)
+        closedCountTv.text = if (closedCountTv.paint.measureText(fullCount) <= availableWidth) {
+            fullCount
+        } else {
+            "99+"
+        }
+        closedCountTv.contentDescription = tr(
+            "العدد الحقيقي: $fullCount",
+            "Actual count: $fullCount"
+        )
+    }
+
     private fun updateTitle() {
         val priv = PrivacyPolicy.isPrivateMode()
         titleTv.text = if (priv) tr("HubSync • وضع خاص", "HubSync • Private") else "HubSync"
         titleTv.setTextColor(if (priv) PRIVATE_COLOR else ShelfStyle.textColor)
-        closedCountTv.text = items.size.toString()
+        updateClosedCount()
         closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         (grip.background as? GradientDrawable)?.setColor(
             withAlpha(if (priv) PRIVATE_COLOR else ShelfStyle.accent, 0xCC)
@@ -1945,7 +1969,7 @@ class ShelfController(
         countTv.text = if (items.isEmpty()) tr("فارغ", "Empty") else
             if (categoryFilter == "all") tr("${items.size} عنصر", "${items.size} items")
             else tr("$visibleCount من ${items.size}", "$visibleCount of ${items.size}")
-        closedCountTv.text = items.size.toString()
+        updateClosedCount()
         closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         selectCountTv.text = tr("المحدد: ${selected.size}", "Selected: ${selected.size}")
 
