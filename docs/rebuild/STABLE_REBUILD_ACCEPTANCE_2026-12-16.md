@@ -12,7 +12,7 @@ Device validation source: user-tested Build 331 release artifact.
 - Rectangular shelf geometry and current drag/open behavior are approved.
 
 ## Required fixes
-1. Rotate the closed-shelf note/card count 90 degrees clockwise so multi-digit counts remain on one line and follow shelf orientation.
+1. Closed-shelf count display (approved 2026-12-16): keep digits upright and on one line. Show the full count while it fits the measured available width; only when it does not fit, show `99+`. Preserve the exact count in the accessibility description and show the real count in the expanded shelf. Two-line wrapping and rotated digits are rejected.
 2. Fix expanded-card colors: selected light theme and selected color must be honored; remove unintended dark tint.
 3. Fix Create Group navigation and screen implementation: it currently opens a dark/legacy settings surface despite light mode being selected. Verify the actual destination and theme source; do not patch only the appearance.
 4. Fix repeated paste in Quick Note: after a successful paste, a subsequent paste should remain available and work reliably; provide a clear paste affordance/state. Also verify that the note/paste UI remains usable when the keyboard is shown.
