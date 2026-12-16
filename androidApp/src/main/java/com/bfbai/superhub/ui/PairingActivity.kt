@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.sync.SyncPrefs
+import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.utils.HistoryRepository
 
 /** Direct entry point for QR/device pairing from the shelf overflow menu. */
@@ -22,6 +23,9 @@ class PairingActivity : ComponentActivity() {
         ThemeEngine.init(this)
         SyncPrefs.init(this)
         HistoryRepository.init(this)
+        // Pairing UI can be opened without the clipboard service task being foregrounded.
+        // Start the transport manager idempotently so pairing is not UI-only.
+        SyncManager.start(this)
         setContent {
             AppRoot {
                 Column(Modifier.fillMaxSize()) {
