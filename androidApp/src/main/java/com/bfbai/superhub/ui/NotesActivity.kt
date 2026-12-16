@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -213,7 +214,7 @@ private fun PersonalNotesScreen(onBack: () -> Unit, startNewNote: Boolean = fals
                         if (pasted == null) {
                             Toast.makeText(context, tr("الحافظة لا تحتوي على نص", "Clipboard has no text"), Toast.LENGTH_SHORT).show()
                         } else {
-                            body = if (body.isBlank()) pasted else body.trimEnd() + "\\n" + pasted
+                            body = if (body.isBlank()) pasted else body.trimEnd() + "\n" + pasted
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
