@@ -1024,24 +1024,25 @@ class ShelfController(
         val dragIconId = ctx.resources.getIdentifier("ic_drag_here", "drawable", ctx.packageName)
         val dragIcon = if (dragIconId != 0) ctx.getDrawable(dragIconId)?.mutate()?.apply { setTint(ShelfStyle.accent) } else null
         dropTv.setCompoundDrawablesWithIntrinsicBounds(null, dragIcon, null, null)
+        dragIcon?.setTint(panelForeground(ShelfStyle.accent, 3.0))
     }
 
     private fun updateColors() {
-        countTv.setTextColor(ShelfStyle.subTextColor)
+        countTv.setTextColor(panelForeground(ShelfStyle.subTextColor))
         countTv.typeface = ShelfStyle.tf(Typeface.NORMAL)
-        menuBtn.setTextColor(ShelfStyle.accent)
-        groupsBtn.setTextColor(ShelfStyle.accent)
-        notesBtn.setTextColor(ShelfStyle.accent)
-        settingsBtn.setTextColor(ShelfStyle.accent)
-        closeBtn.setTextColor(ShelfStyle.accent)
-        closedIcon.setColorFilter(ShelfStyle.accent)
-        closedCountTv.setTextColor(ShelfStyle.textColor)
-        closedHintTv.setTextColor(ShelfStyle.subTextColor)
-        selectCountTv.setTextColor(ShelfStyle.accent)
+        menuBtn.setTextColor(panelForeground(ShelfStyle.accent))
+        groupsBtn.setTextColor(panelForeground(ShelfStyle.accent))
+        notesBtn.setTextColor(panelForeground(ShelfStyle.accent))
+        settingsBtn.setTextColor(panelForeground(ShelfStyle.accent))
+        closeBtn.setTextColor(panelForeground(ShelfStyle.accent))
+        closedIcon.setColorFilter(panelForeground(ShelfStyle.accent, 3.0))
+        closedCountTv.setTextColor(panelForeground(ShelfStyle.textColor))
+        closedHintTv.setTextColor(panelForeground(ShelfStyle.subTextColor))
+        selectCountTv.setTextColor(panelForeground(ShelfStyle.accent))
         selectCountTv.typeface = ShelfStyle.tf(Typeface.BOLD)
-        undoTv.setTextColor(ShelfStyle.textColor)
+        undoTv.setTextColor(menuForeground(ShelfStyle.textColor))
         undoTv.typeface = ShelfStyle.tf(Typeface.NORMAL)
-        dropTv.setTextColor(ShelfStyle.accent)
+        dropTv.setTextColor(panelForeground(ShelfStyle.accent))
         dropTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         titleTv.typeface = ShelfStyle.tf(Typeface.BOLD)
         val ubg = GradientDrawable()
@@ -1392,7 +1393,7 @@ class ShelfController(
     private fun updateTitle() {
         val priv = PrivacyPolicy.isPrivateMode()
         titleTv.text = if (priv) tr("HubSync • وضع خاص", "HubSync • Private") else "HubSync"
-        titleTv.setTextColor(if (priv) PRIVATE_COLOR else ShelfStyle.textColor)
+        titleTv.setTextColor(panelForeground(if (priv) PRIVATE_COLOR else ShelfStyle.textColor))
         updateClosedCount()
         closedTile.contentDescription = tr("الرف، ${items.size} عنصر، اضغط للفتح", "Shelf, ${items.size} items, tap to open")
         (grip.background as? GradientDrawable)?.setColor(
@@ -1931,7 +1932,9 @@ class ShelfController(
             text = note?.title?.takeIf { it.isNotBlank() } ?: tr("ملاحظة سريعة", "Quick note")
             textSize = 12.5f
             typeface = ShelfStyle.tf(Typeface.BOLD)
-            setTextColor(ShelfStyle.textColor)
+            setTextColor(panelForeground(ShelfStyle.textColor, surfaces = panelSurfaces().map {
+                Palette.composite(withAlpha(ShelfStyle.accent, 0x16), it)
+            }))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -1940,7 +1943,9 @@ class ShelfController(
                 ?.let { if (it.length > 76) it.take(76) + "…" else it }
                 ?: tr("اضغط هنا لكتابة ملاحظة", "Tap here to write a note")
             textSize = 10.5f
-            setTextColor(ShelfStyle.subTextColor)
+            setTextColor(panelForeground(ShelfStyle.subTextColor, surfaces = panelSurfaces().map {
+                Palette.composite(withAlpha(ShelfStyle.accent, 0x16), it)
+            }))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -1950,7 +1955,9 @@ class ShelfController(
         val pencil = TextView(ctx).apply {
             text = "✎"
             textSize = 19f
-            setTextColor(ShelfStyle.accent)
+            setTextColor(panelForeground(ShelfStyle.accent, 3.0, panelSurfaces().map {
+                Palette.composite(withAlpha(ShelfStyle.accent, 0x16), it)
+            }))
             gravity = Gravity.CENTER
             minWidth = px(36)
             minHeight = px(36)
@@ -1980,7 +1987,7 @@ class ShelfController(
         if (rows.isEmpty()) {
             val empty = TextView(ctx)
             empty.text = tr("الرف فارغ\nانسخ أي نص أو اسحبه هنا", "The shelf is empty\nCopy any text or drag it here")
-            empty.setTextColor(ShelfStyle.subTextColor)
+            empty.setTextColor(panelForeground(ShelfStyle.subTextColor))
             empty.typeface = ShelfStyle.tf(Typeface.NORMAL)
             empty.textSize = sz(13f)
             empty.gravity = Gravity.CENTER
@@ -2017,7 +2024,7 @@ class ShelfController(
             text = "BFB.AI · Built For Benefits, by AI"
             textSize = 11f
             typeface = ShelfStyle.tf(Typeface.NORMAL)
-            setTextColor(withAlpha(ShelfStyle.subTextColor, 0x99))
+            setTextColor(panelForeground(ShelfStyle.subTextColor))
             gravity = Gravity.CENTER
             setPadding(0, px(10), 0, px(4))
         }
@@ -2248,7 +2255,7 @@ class ShelfController(
             text = title
             typeface = ShelfStyle.tf(Typeface.BOLD)
             textSize = 13f
-            setTextColor(ShelfStyle.accent)
+            setTextColor(menuForeground(ShelfStyle.accent))
             setPadding(px(12), px(8), px(12), px(10))
         }
         menu.addView(heading)
@@ -2262,8 +2269,8 @@ class ShelfController(
             hint = tr("بحث في القائمة", "Search menu")
             textSize = 13f
             setSingleLine(true)
-            setTextColor(ShelfStyle.textColor)
-            setHintTextColor(ShelfStyle.subTextColor)
+            setTextColor(menuForeground(ShelfStyle.textColor))
+            setHintTextColor(menuForeground(ShelfStyle.subTextColor))
             setPadding(px(10), px(7), px(10), px(7))
             val searchBg = GradientDrawable().apply {
                 cornerRadius = 10 * dp
@@ -2283,7 +2290,7 @@ class ShelfController(
         val noMatches = TextView(ctx).apply {
             text = tr("لا توجد نتائج", "No matching actions")
             textSize = 12f
-            setTextColor(ShelfStyle.subTextColor)
+            setTextColor(menuForeground(ShelfStyle.subTextColor))
             gravity = Gravity.CENTER
             visibility = View.GONE
             setPadding(px(8), px(14), px(8), px(14))
@@ -2295,7 +2302,7 @@ class ShelfController(
                     text = entry.label
                     typeface = ShelfStyle.tf(Typeface.BOLD)
                     textSize = 10.5f
-                    setTextColor(ShelfStyle.subTextColor)
+                    setTextColor(menuForeground(ShelfStyle.subTextColor))
                     setPadding(px(12), px(12), px(12), px(4))
                 }
                 menu.addView(section)
@@ -2304,7 +2311,7 @@ class ShelfController(
                     text = entry.label
                     typeface = ShelfStyle.tf(Typeface.NORMAL)
                     textSize = 14.5f
-                    setTextColor(entry.color ?: ShelfStyle.textColor)
+                    setTextColor(menuForeground(entry.color ?: ShelfStyle.textColor))
                     setPadding(px(14), px(13), px(14), px(13))
                     isClickable = true
                     isFocusable = true
@@ -2404,7 +2411,7 @@ class ShelfController(
         head.gravity = Gravity.CENTER_VERTICAL
         val title = TextView(ctx)
         title.text = tr("سجل التشخيص", "Diagnostics")
-        title.setTextColor(ShelfStyle.textColor)
+        title.setTextColor(menuForeground(ShelfStyle.textColor))
         title.typeface = ShelfStyle.tf(Typeface.BOLD)
         title.textSize = 14f
         title.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -2412,7 +2419,7 @@ class ShelfController(
 
         val body = TextView(ctx)
         body.text = DiagLog.dump(60).ifBlank { tr("(فاضي)", "(empty)") }
-        body.setTextColor(ShelfStyle.subTextColor)
+        body.setTextColor(menuForeground(ShelfStyle.subTextColor))
         body.typeface = Typeface.MONOSPACE
         body.textSize = 9.5f
         body.setTextIsSelectable(false)
@@ -2660,6 +2667,29 @@ class ShelfController(
      * Resolve foregrounds against the composited card, not the raw palette swatch.
      * This accounts for translucent fills and both ends of a card gradient.
      */
+    /** Rendered solid/gradient surfaces behind the shelf's own foreground elements. */
+    private fun panelSurfaces(): List<Int> = when (mode) {
+        Mode.BAR -> listOf(Palette.composite(ShelfStyle.handleColor, Color.TRANSPARENT))
+        Mode.DROP -> {
+            val dropFill = withAlpha(ShelfStyle.accent, if (dropActive) 0x70 else 0x14)
+            val under = if (ShelfStyle.panelGradient) listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
+                else listOf(ShelfStyle.panelColor)
+            under.map { Palette.composite(dropFill, it) }
+        }
+        else -> if (mode == Mode.OPEN && ShelfStyle.panelGradient) {
+            listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
+        } else listOf(ShelfStyle.panelColor)
+    }
+
+    private fun panelForeground(
+        preferred: Int,
+        minimumRatio: Double = 4.5,
+        surfaces: List<Int> = panelSurfaces()
+    ): Int = Palette.readableForeground(surfaces, preferred, minimumRatio)
+
+    private fun menuForeground(preferred: Int, minimumRatio: Double = 4.5): Int =
+        Palette.readableForeground(listOf(ShelfStyle.menuColor), preferred, minimumRatio)
+
     private fun cardSurfaces(kindColor: Int, dimmed: Boolean = false): List<Int> {
         val under = Palette.get(ctx).bg
         val fillColor = if (ShelfStyle.cardTintByKind) kindColor else ShelfStyle.cardFillColor
@@ -2762,7 +2792,7 @@ class ShelfController(
             val cb = TextView(ctx)
             cb.text = if (selected.contains(keyOf(item))) "☑" else "☐"
             cb.textSize = 20f
-            cb.setTextColor(ShelfStyle.accent)
+            cb.setTextColor(panelForeground(ShelfStyle.accent, 3.0))
             cb.setPadding(px(4), px(2), px(12), px(2))
             cb.contentDescription = tr("تحديد العنصر", "Select item")
             cb.isClickable = true
@@ -3146,7 +3176,9 @@ class ShelfController(
         tv.text = tr("مجموعة قيد الإنشاء", "Group in progress") + (if (nm != null) ": $nm" else "") + " • $count"
         tv.textSize = 12f
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
-        tv.setTextColor(MANUAL_COLOR)
+        tv.setTextColor(panelForeground(MANUAL_COLOR, surfaces = panelSurfaces().map {
+            Palette.composite(withAlpha(MANUAL_COLOR, 0x26), it)
+        }))
         tv.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         row.addView(tv)
         row.addView(pill(tr("إنهاء", "End"), MANUAL_COLOR, true) { HistoryRepository.endManualGroup() })
