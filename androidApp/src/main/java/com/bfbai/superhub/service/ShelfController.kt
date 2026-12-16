@@ -2822,7 +2822,8 @@ class ShelfController(
         color: Int,
         card: View,
         otp: Boolean,
-        dimmed: Boolean = false
+        dimmed: Boolean = false,
+        nameableText: Boolean = false
     ): LinearLayout {
         val top = LinearLayout(ctx)
         top.orientation = LinearLayout.HORIZONTAL
@@ -2842,9 +2843,17 @@ class ShelfController(
         }
 
         val chip = TextView(ctx)
-        chip.text = label
-        chip.textSize = 11f
+        val savedCardName = if (nameableText) cardLabel(item)?.takeIf { it.isNotBlank() } else null
+        chip.text = savedCardName ?: if (nameableText) tr("＋ إضافة اسم", "＋ Add name") else label
+        chip.textSize = if (nameableText && savedCardName != null) 13f else 11f
         chip.setTextColor(chipForeground(color, color, dimmed))
+        if (nameableText) {
+            chip.contentDescription = tr("اضغط مطولاً لإضافة اسم للكارت", "Long-press to add a card name")
+            chip.setOnLongClickListener {
+                openCardNameDialog(item, savedCardName)
+                true
+            }
+        }
         chip.typeface = ShelfStyle.tf(Typeface.BOLD)
         chip.setPadding(px(9), px(2), px(9), px(2))
         val chipBg = GradientDrawable()
@@ -3077,8 +3086,10 @@ class ShelfController(
         card.outlineProvider = ViewOutlineProvider.BACKGROUND
         card.clipToOutline = true
 
-        card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP, dimmed))
-        buildCardTitle(item, color, dimmed)?.let { card.addView(it) }
+        card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP, dimmed, det.kind == ItemKind.TEXT))
+        if (det.kind != ItemKind.TEXT) {
+            buildCardTitle(item, color, dimmed)?.let { card.addView(it) }
+        }
 
         val content = TextView(ctx)
         if (det.kind == ItemKind.OTP) {
