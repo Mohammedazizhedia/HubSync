@@ -2974,6 +2974,44 @@ class ShelfController(
         return frame
     }
 
+    private fun cardLabelKey(item: ShelfItem): String {
+        val identity = item.imageHash ?: (item.text + "|" + item.timestamp).hashCode().toString()
+        return item.timestamp.toString() + "_" + identity
+    }
+
+    private fun cardLabel(item: ShelfItem): String? =
+        ctx.getSharedPreferences("hubsync_card_labels", Context.MODE_PRIVATE)
+            .getString(cardLabelKey(item), null)
+
+    private fun buildCardTitle(item: ShelfItem, color: Int, dimmed: Boolean): View {
+        val label = TextView(ctx)
+        label.text = cardLabel(item)?.takeIf { it.isNotBlank() }
+            ?: tr("＋ تسمية الكارت", "＋ Name this card")
+        label.textSize = if (cardLabel(item).isNullOrBlank()) 11f else 14f
+        label.typeface = ShelfStyle.tf(Typeface.BOLD)
+        label.setTextColor(cardForeground(color, if (cardLabel(item).isNullOrBlank()) ShelfStyle.subTextColor else ShelfStyle.textColor, dimmed = dimmed))
+        label.maxLines = 2
+        label.ellipsize = TextUtils.TruncateAt.END
+        label.setPadding(0, px(4), 0, px(3))
+        label.contentDescription = tr("اضغط مطولاً لتسمية الكارت", "Long-press to name this card")
+        label.setOnLongClickListener {
+            openCardNameDialog(item, cardLabel(item))
+            true
+        }
+        return label
+    }
+
+    private fun openCardNameDialog(item: ShelfItem, current: String?) {
+        setMode(Mode.BAR)
+        val intent = Intent(ctx, GroupNameActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(GroupNameActivity.EXTRA_MODE, GroupNameActivity.MODE_CARD_NAME)
+            putExtra(GroupNameActivity.EXTRA_NAME, current)
+            putExtra(GroupNameActivity.EXTRA_ITEM_KEY, cardLabelKey(item))
+        }
+        ctx.startActivity(intent)
+    }
+
     private fun buildItem(item: ShelfItem, index: Int, compact: Boolean): View {
         if (item.imagePath != null) return buildImageCard(item, compact)
 
@@ -2991,8 +3029,13 @@ class ShelfController(
         card.setPadding(pad, pad, pad, pad)
         val dimmed = item.pastedAt > 0L && ShelfBehavior.pasteDim
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)), dimmed)
+        card.elevation = px(7).toFloat()
+        card.translationZ = px(1).toFloat()
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
+        card.clipToOutline = true
 
         card.addView(buildTopRow(item, kindLabel(det.kind), color, card, det.kind == ItemKind.OTP, dimmed))
+        buildCardTitle(item, color, dimmed)?.let { card.addView(it) }
 
         val content = TextView(ctx)
         if (det.kind == ItemKind.OTP) {
@@ -3082,8 +3125,13 @@ class ShelfController(
         card.setPadding(pad, pad, pad, pad)
         val dimmed = item.pastedAt > 0L && ShelfBehavior.pasteDim
         card.background = cardBackground(color, selectMode && selected.contains(keyOf(item)), dimmed)
+        card.elevation = px(7).toFloat()
+        card.translationZ = px(1).toFloat()
+        card.outlineProvider = ViewOutlineProvider.BACKGROUND
+        card.clipToOutline = true
 
         card.addView(buildTopRow(item, tr("صورة", "Image"), color, card, false, dimmed))
+        buildCardTitle(item, color, dimmed)?.let { card.addView(it) }
 
         val iv = ImageView(ctx)
         iv.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -3243,6 +3291,10 @@ class ShelfController(
         boxBg.setColor(withAlpha(color, 0x1A))
         boxBg.setStroke(px(1), withAlpha(color, 0x99))
         box.background = boxBg
+        box.elevation = px(10).toFloat()
+        box.translationZ = px(2).toFloat()
+        box.outlineProvider = ViewOutlineProvider.BACKGROUND
+        box.clipToOutline = true
         box.layoutParams = cardLayoutParams(false)
 
         val head = LinearLayout(ctx)
@@ -3389,6 +3441,13 @@ class ShelfController(
             box.addView(noteView)
         }
         box.addView(head)
+        box.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(withAlpha(color, 0x2C), withAlpha(color, 0x12))
+        ).apply {
+            cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
+            setStroke(px(1), withAlpha(color, 0x99))
+        }
 
         if (collapsed) {
             for (mem in members.take(2)) box.addView(previewLine(mem, color))

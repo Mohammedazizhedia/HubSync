@@ -30,6 +30,8 @@ class GroupNameActivity : Activity() {
         const val EXTRA_MODE = "mode"
         const val EXTRA_GROUP = "group"
         const val EXTRA_NAME = "name"
+        const val EXTRA_ITEM_KEY = "item_key"
+        const val MODE_CARD_NAME = "card_name"
         const val MODE_RENAME = "rename"
         const val MODE_START = "start"
         const val MODE_NAME_NEW = "name_new"
@@ -63,6 +65,7 @@ class GroupNameActivity : Activity() {
         title.text = when (mode) {
             MODE_START -> tr("مجموعة جديدة", "New group")
             MODE_NOTE -> tr("ملاحظة المجموعة", "Group note")
+            MODE_CARD_NAME -> tr("تسمية الكارت", "Name card")
             else -> tr("اسم المجموعة", "Group name")
         }
         title.textSize = 18f
@@ -74,6 +77,7 @@ class GroupNameActivity : Activity() {
         hint.text = when (mode) {
             MODE_START -> tr("أي نسخ جديد هيتحط فيها لحد ما تنهيها. الاسم اختياري.", "Every new copy goes into it until you end it. The name is optional.")
             MODE_NOTE -> tr("ملاحظة محلية خاصة بالمجموعة، ولا تتم مزامنتها مع الأجهزة الأخرى.", "A local-only group note; it is not synced to other devices.")
+            MODE_CARD_NAME -> tr("اسم محلي للكارت، منفصل عن محتواه وعن المجموعات.", "A local card label, separate from its content and groups.")
             else -> tr("الاسم اختياري. ممكن تسيبه فاضي.", "The name is optional. You can leave it empty.")
         }
         hint.textSize = 12f
@@ -115,7 +119,11 @@ class GroupNameActivity : Activity() {
         row.layoutParams = rp
 
         fun apply(name: String?) {
-            if (mode == MODE_START) {
+            if (mode == MODE_CARD_NAME) {
+                val key = intent.getStringExtra(EXTRA_ITEM_KEY)
+                if (key != null) getSharedPreferences("hubsync_card_labels", MODE_PRIVATE).edit()
+                    .putString(key, name?.trim()?.takeIf { it.isNotEmpty() }).apply()
+            } else if (mode == MODE_START) {
                 HistoryRepository.startManualGroup(name)
                 Toast.makeText(
                     this,
@@ -167,9 +175,16 @@ class GroupNameActivity : Activity() {
 
         setContentView(root)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(0.42f)
         window.setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
+        window.setLayout(
+            minOf(dp(340), resources.displayMetrics.widthPixels - dp(32)),
+            if (mode == MODE_NOTE) dp(390) else dp(330)
+        )
+        window.setGravity(Gravity.CENTER)
     }
 }
