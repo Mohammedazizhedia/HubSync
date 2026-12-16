@@ -2687,8 +2687,12 @@ class ShelfController(
         surfaces: List<Int> = panelSurfaces()
     ): Int = Palette.readableForeground(surfaces, preferred, minimumRatio)
 
+    /** Menu color is translucent; resolve text against the menu composited over the shelf. */
+    private fun menuSurfaces(): List<Int> =
+        panelSurfaces().map { Palette.composite(ShelfStyle.menuColor, it) }
+
     private fun menuForeground(preferred: Int, minimumRatio: Double = 4.5): Int =
-        Palette.readableForeground(listOf(ShelfStyle.menuColor), preferred, minimumRatio)
+        Palette.readableForeground(menuSurfaces(), preferred, minimumRatio)
 
     private fun cardSurfaces(kindColor: Int, dimmed: Boolean = false): List<Int> {
         val under = Palette.get(ctx).bg
