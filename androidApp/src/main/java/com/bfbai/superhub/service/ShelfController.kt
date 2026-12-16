@@ -41,6 +41,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -3285,19 +3286,20 @@ class ShelfController(
         titleView.textSize = sz(14f)
         titleView.setTextColor(groupForeground(color))
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
-        titleView.maxLines = 1
+        titleView.maxLines = 2
+        titleView.minHeight = px(38)
+        titleView.gravity = Gravity.CENTER_VERTICAL
+        titleView.setPadding(px(4), px(2), px(4), px(2))
         titleView.ellipsize = TextUtils.TruncateAt.END
         titleView.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        titleView.isClickable = true
+        titleView.isFocusable = true
+        titleView.contentDescription = tr("اضغط مطولاً لتغيير اسم المجموعة", "Long-press to rename group")
+        titleView.setOnLongClickListener {
+            openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
+            true
+        }
         head.addView(titleView)
-
-        val done = members.count { it.pastedAt > 0L }
-        val meta = TextView(ctx)
-        meta.text = if (done > 0) tr("اتلصق $done/${members.size}", "pasted $done/${members.size}")
-        else tr("${members.size} عناصر", "${members.size} items")
-        meta.textSize = 11f
-        meta.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
-        meta.setPadding(px(6), 0, px(6), 0)
-        head.addView(meta)
 
         val allPinned = members.all { it.isPinned }
         val star = TextView(ctx)
@@ -3307,6 +3309,22 @@ class ShelfController(
         configureActionTarget(star, if (allPinned) tr("إلغاء تثبيت المجموعة", "Unpin group") else tr("تثبيت المجموعة", "Pin group"))
         star.setOnClickListener { HistoryRepository.setPinned(members, !allPinned) }
         head.addView(star)
+
+        val ungroup = TextView(ctx)
+        ungroup.text = "⋮"
+        ungroup.textSize = 19f
+        ungroup.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
+        configureActionTarget(ungroup, tr("خيارات المجموعة", "Group options"))
+        ungroup.setOnClickListener {
+            val popup = PopupMenu(ctx, ungroup)
+            popup.menu.add(tr("فك المجموعة", "Ungroup"))
+            popup.setOnMenuItemClickListener {
+                HistoryRepository.ungroup(id)
+                true
+            }
+            popup.show()
+        }
+        head.addView(ungroup)
 
         val del = TextView(ctx)
         del.text = "✕"
@@ -3343,17 +3361,13 @@ class ShelfController(
 
         val act = newActionsRow()
         val ap = act.layoutParams as LinearLayout.LayoutParams
-        ap.topMargin = px(3)
-        ap.bottomMargin = px(4)
+        ap.topMargin = px(2)
+        ap.bottomMargin = px(2)
         act.layoutParams = ap
-        act.addView(groupPillW(tr("لصق التالي", "Paste"), color, true) { pasteNext(members) })
-        act.addView(groupPillW(tr("تسمية", "Rename"), color, false) {
-            openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit)
-        })
+        act.addView(groupPillW(tr("لصق التالي", "Paste next"), color, true) { pasteNext(members) })
         act.addView(groupPillW(tr("ملاحظة", "Note"), color, false) {
             openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
         })
-        act.addView(groupPillW(tr("فك", "Ungroup"), color, false) { HistoryRepository.ungroup(id) })
         box.addView(act)
 
         if (!collapsed) {
@@ -3361,6 +3375,16 @@ class ShelfController(
                 box.addView(buildItem(mem, i, true))
             }
         }
+
+        val done = members.count { it.pastedAt > 0L }
+        val meta = TextView(ctx)
+        meta.text = if (done > 0) tr("تم اللصق $done من ${members.size}", "Pasted $done of ${members.size}")
+        else tr("${members.size} عناصر", "${members.size} items")
+        meta.textSize = 10.5f
+        meta.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
+        meta.gravity = Gravity.CENTER
+        meta.setPadding(px(4), px(2), px(4), px(3))
+        box.addView(meta)
 
         attachInternalDrop(box, members.first())
         return box
