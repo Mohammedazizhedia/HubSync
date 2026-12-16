@@ -54,12 +54,16 @@ class GroupNameActivity : Activity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-        root.setPadding(dp(20), dp(20), dp(20), dp(16))
-        val bg = GradientDrawable()
-        bg.cornerRadius = dp(20).toFloat()
-        bg.setColor(pal.bg)
-        bg.setStroke(dp(1), pal.stroke)
+        root.setPadding(dp(16), dp(16), dp(16), dp(12))
+        val bg = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(pal.card2, pal.bg, pal.card2)
+        )
+        bg.cornerRadius = dp(22).toFloat()
+        bg.setStroke(dp(2), pal.stroke)
         root.background = bg
+        root.elevation = dp(18).toFloat()
+        root.translationZ = dp(4).toFloat()
 
         val title = TextView(this)
         title.text = when (mode) {
@@ -71,6 +75,7 @@ class GroupNameActivity : Activity() {
         title.textSize = 18f
         title.setTextColor(pal.text)
         title.setTypeface(null, Typeface.BOLD)
+        title.setPadding(0, 0, 0, dp(2))
         root.addView(title)
 
         val hint = TextView(this)
@@ -82,7 +87,7 @@ class GroupNameActivity : Activity() {
         }
         hint.textSize = 12f
         hint.setTextColor(pal.sub)
-        hint.setPadding(0, dp(4), 0, dp(12))
+        hint.setPadding(0, dp(3), 0, dp(8))
         root.addView(hint)
 
         val input = EditText(this)
@@ -102,6 +107,7 @@ class GroupNameActivity : Activity() {
         ibg.setColor(pal.card2)
         ibg.setStroke(dp(1), pal.stroke)
         input.background = ibg
+        input.elevation = dp(5).toFloat()
         if (!current.isNullOrBlank()) {
             input.setText(current)
             input.setSelection(current.length)
@@ -115,7 +121,7 @@ class GroupNameActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        rp.topMargin = dp(16)
+        rp.topMargin = dp(10)
         row.layoutParams = rp
 
         fun apply(name: String?) {
@@ -142,7 +148,7 @@ class GroupNameActivity : Activity() {
             val b = TextView(this)
             b.text = label
             b.textSize = 14f
-            b.setPadding(dp(16), dp(10), dp(16), dp(10))
+            b.setPadding(dp(12), dp(8), dp(12), dp(8))
             val bb = GradientDrawable()
             bb.cornerRadius = dp(20).toFloat()
             if (primary) {
@@ -159,7 +165,7 @@ class GroupNameActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            lp.marginStart = dp(8)
+            lp.marginStart = dp(6)
             b.layoutParams = lp
             b.setOnClickListener { onClick() }
             return b
@@ -182,8 +188,8 @@ class GroupNameActivity : Activity() {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
         window.setLayout(
-            minOf(dp(340), resources.displayMetrics.widthPixels - dp(32)),
-            if (mode == MODE_NOTE) dp(390) else dp(330)
+            minOf(dp(320), resources.displayMetrics.widthPixels - dp(32)),
+            if (mode == MODE_NOTE) dp(350) else dp(282)
         )
         window.setGravity(Gravity.CENTER)
     }
