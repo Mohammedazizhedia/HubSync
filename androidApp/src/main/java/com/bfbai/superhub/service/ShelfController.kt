@@ -3319,6 +3319,30 @@ class ShelfController(
         chev.setTextColor(groupForeground(color, color, 3.0))
         chev.setPadding(0, 0, px(6), 0)
 
+        val titleView = TextView(ctx)
+        titleView.text = title
+        titleView.textSize = sz(16f)
+        titleView.setTextColor(groupForeground(color))
+        titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
+        titleView.maxLines = 2
+        titleView.minHeight = px(44)
+        titleView.gravity = Gravity.CENTER_VERTICAL
+        titleView.setPadding(px(4), px(2), px(4), px(2))
+        titleView.ellipsize = TextUtils.TruncateAt.END
+        titleView.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        titleView.isClickable = true
+        titleView.isFocusable = true
+        titleView.contentDescription = tr("اضغط مطولاً لتغيير اسم المجموعة", "Long-press to rename group")
+        titleView.setOnClickListener { toggleGroup(id) }
+        titleView.setOnLongClickListener {
+            openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
+            true
+        }
+        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        topLine.addView(titleView)
+        topLine.addView(chev)
+
         if (hasFile) {
             val kc = TextView(ctx)
             kc.text = tr("ملف كود", "Code file")
@@ -3342,29 +3366,6 @@ class ShelfController(
             kc.layoutParams = kcp
             topLine.addView(kc)
         }
-
-        val titleView = TextView(ctx)
-        titleView.text = title
-        titleView.textSize = sz(16f)
-        titleView.setTextColor(groupForeground(color))
-        titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
-        titleView.maxLines = 2
-        titleView.minHeight = px(44)
-        titleView.gravity = Gravity.CENTER_VERTICAL
-        titleView.setPadding(px(4), px(2), px(4), px(2))
-        titleView.ellipsize = TextUtils.TruncateAt.END
-        titleView.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        titleView.isClickable = true
-        titleView.isFocusable = true
-        titleView.contentDescription = tr("اضغط مطولاً لتغيير اسم المجموعة", "Long-press to rename group")
-        titleView.setOnLongClickListener {
-            openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
-            true
-        }
-        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        topLine.addView(titleView)
-        topLine.addView(chev)
 
         val allPinned = members.all { it.isPinned }
         val star = TextView(ctx)
