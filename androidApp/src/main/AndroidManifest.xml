@@ -71,7 +71,7 @@
             android:name=".AliasHub"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_hub_blue"
+            android:icon="@mipmap/ic_hubsync_green"
             android:label="HubSync"
             android:targetActivity=".ui.SettingsActivity">
             <intent-filter>
@@ -84,7 +84,7 @@
             android:name=".AliasAurora"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_hub_aurora"
+            android:icon="@mipmap/ic_hubsync_orange"
             android:label="HubSync"
             android:targetActivity=".ui.SettingsActivity">
             <intent-filter>
@@ -97,7 +97,7 @@
             android:name=".AliasClip"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_hub_clip"
+            android:icon="@mipmap/ic_hubsync_red"
             android:label="HubSync"
             android:targetActivity=".ui.SettingsActivity">
             <intent-filter>

@@ -45,6 +45,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.bfbai.superhub.service.tr
 import com.bfbai.superhub.sync.DEFAULT_RELAY
 import com.bfbai.superhub.sync.DeviceAttributionPolicy
@@ -58,7 +60,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import java.util.EnumMap
 
-private fun createPairingQr(content: String, size: Int = 768): Bitmap? {
+private fun createPairingQr(content: String, size: Int = 1024): Bitmap? {
     return try {
         val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
             put(EncodeHintType.MARGIN, 4)
@@ -546,94 +548,104 @@ fun SyncContent() {
         val code = SyncPrefs.pairingCode()
         val qrBitmap = remember(code) { createPairingQr(code) }
 
-        Dlg(
-            t("كود الربط", "Pairing code"),
-            t("نسخ", "Copy"),
-            false,
-            {
-                copySensitive(ctx, "hubsync-pair", code)
-
-                toast(
-                    tr(
-                        "اتنسخ. الصقه على الجهاز التاني أو صفحة الويب",
-                        "Copied. Paste it on the other device or web page"
-                    )
-                )
-
-                dlg = ""
-            },
-            {
-                dlg = ""
-            }
+        Dialog(
+            onDismissRequest = { dlg = "" },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 340.dp)
+                    .fillMaxSize()
+                    .background(p.bg)
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                // Keep the QR fully above the text token. The bounded scroll area
-                // prevents the AlertDialog from clipping either element on compact screens.
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text(
+                        t("ربط جهاز جديد", "Pair a new device"),
+                        color = p.text,
+                        fontSize = 20.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { dlg = "" }) {
+                        Text(t("إغلاق", "Close"), color = p.sub)
+                    }
+                }
+                Text(
+                    t("امسح الرمز من الجهاز الآخر لإتمام الاقتران الآمن", "Scan this code from your other device to pair securely"),
+                    color = p.sub,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp)
+                )
                 if (qrBitmap != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .padding(horizontal = 4.dp)
+                            .clip(RoundedCornerShape(24.dp))
                             .background(androidx.compose.ui.graphics.Color.White)
-                            .padding(8.dp)
+                            .border(1.dp, p.stroke, RoundedCornerShape(24.dp))
+                            .padding(14.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
                     ) {
                         Image(
                             bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                            contentDescription = t("رمز QR للاقتران الآمن", "Secure pairing QR code"),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(176.dp)
+                                .heightIn(min = 260.dp, max = 340.dp)
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        t("كود الربط النصي — أسفل رمز QR", "Text pairing code — below QR"),
-                        color = p.sub,
-                        fontSize = 11.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 } else {
                     Text(
-                        t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
-                        color = p.sub,
-                        fontSize = 11.sp
+                        t("تعذر إنشاء رمز QR. استخدم الكود النصي أدناه.", "QR generation failed. Use the text code below."),
+                        color = p.danger,
+                        fontSize = 13.sp
                     )
                 }
-
-                Spacer(Modifier.height(6.dp))
-                val readableCode = code.chunked(24).joinToString("\n")
                 Text(
-                    readableCode,
+                    t("الكود النصي الاحتياطي", "Backup text code"),
                     color = p.text,
-                    fontSize = 9.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 7.dp)
+                )
+                Text(
+                    code.chunked(28).joinToString("\\n"),
+                    color = p.text,
+                    fontSize = 10.sp,
+                    lineHeight = 15.sp,
                     fontFamily = FontFamily.Monospace,
                     textAlign = TextAlign.Center,
                     softWrap = true,
-                    overflow = TextOverflow.Clip,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(p.card2)
-                        .border(1.dp, p.stroke, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                        .border(1.dp, p.stroke, RoundedCornerShape(14.dp))
+                        .padding(12.dp)
                 )
-                Spacer(Modifier.height(8.dp))
+                Btn(t("نسخ كود الربط", "Copy pairing code"), filled = true) {
+                    copySensitive(ctx, "hubsync-pair", code)
+                    toast(tr("اتنسخ الكود. الصقه على الجهاز الآخر.", "Pairing code copied. Paste it on the other device."))
+                }
                 Text(
                     t(
-                        "على الجهاز التاني: إعدادات ← المزامنة ← عندي كود ربط. امسح QR أو الصق الكود ثم اضغط ربط.",
-                        "On the second device: Settings → Sync → I have a pairing code. Scan the QR or paste the code, then tap Pair."
+                        "على الجهاز الآخر: افتح HubSync ← المزامنة ← عندي كود ربط، ثم امسح الرمز أو الصق الكود.",
+                        "On the other device: open HubSync → Sync → I have a pairing code, then scan the QR or paste the code."
                     ),
                     color = p.sub,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp)
                 )
             }
         }

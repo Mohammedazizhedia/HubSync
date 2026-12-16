@@ -17,11 +17,12 @@ object AppIconSwitcher {
 
     class Opt(val key: String, val ar: String, val en: String, val res: String)
 
+    // Four approved colorways use the same supplied HubSync mark; purple is default.
     val options: List<Opt> = listOf(
-        Opt("shelf", "الرف", "Shelf", "ic_hubsync"),
-        Opt("hub", "هب أزرق", "Blue hub", "ic_hub_blue"),
-        Opt("aurora", "هب بنفسجي", "Aurora hub", "ic_hub_aurora"),
-        Opt("clip", "حافظة", "Clipboard", "ic_hub_clip")
+        Opt("shelf", "بنفسجي", "Purple", "ic_hubsync"),
+        Opt("hub", "أخضر", "Green", "ic_hubsync_green"),
+        Opt("aurora", "برتقالي", "Orange", "ic_hubsync_orange"),
+        Opt("clip", "أحمر", "Red", "ic_hubsync_red")
     )
 
     private fun alias(ctx: Context, key: String): ComponentName =
