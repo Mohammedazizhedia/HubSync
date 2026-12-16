@@ -21,7 +21,7 @@ Device validation source: user-tested Build 331 release artifact.
 7. [implemented — scan validation pending] QR generation now requests the standard four-module quiet zone, places the QR on a separate white padded surface, and labels/displays the text pairing code below it with spacing. The text remains independently copyable. Verify a real scanner can read it from the rendered dialog; rendering alone is not acceptance.
 
 ## Validation gates
-- [ ] Build and static checks pass. No CI run is yet confirmed for this branch.
+- [ ] Build and static checks pass. GitHub Actions run 704 was created for head `b8052762756287f841ac50df20a75804c8a15519` and is still pending; no pass/fail result is available yet.
 - [ ] Device-check repeated paste, keyboard visibility, and real QR scanning.
 - No package ID, signing configuration, persisted preference keys, or user data migration changes without a separately reviewed need.
 - Test light and dark themes, multi-digit counts, center and edge shelf positions, expanded cards, group creation, at least two consecutive pastes using both system paste and the new persistent action, and keyboard visibility.
