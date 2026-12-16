@@ -2800,7 +2800,7 @@ class ShelfController(
         val share = if (item.imagePath != null) popup.menu.add(tr("مشاركة الصورة", "Share image")) else null
         popup.setOnMenuItemClickListener { selected ->
             when (selected) {
-                paste -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else insertItem(item)
+                paste -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else pasteNext(listOf(item))
                 copy -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else {
                     val value = detected?.value ?: item.text
                     copyText(value)
@@ -3104,9 +3104,6 @@ class ShelfController(
         content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
         card.addView(buildMeta(item, color, dimmed))
-
-        if (!selectMode) {
-        }
 
         card.isClickable = true
         card.isFocusable = true
