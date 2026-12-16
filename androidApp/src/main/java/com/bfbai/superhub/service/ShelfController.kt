@@ -2974,7 +2974,7 @@ class ShelfController(
                 item.text
             }
             content.text = shown
-            content.setTextColor(cardForeground(color))
+            content.setTextColor(cardForeground(color, dimmed = dimmed))
             content.typeface = ShelfStyle.tf(if (ShelfStyle.boldText) Typeface.BOLD else Typeface.NORMAL)
             content.textSize = sz(14f)
             content.maxLines = 3
@@ -3067,7 +3067,7 @@ class ShelfController(
         }
         card.addView(iv)
 
-        card.addView(buildMeta(item, color))
+        card.addView(buildMeta(item, color, dimmed))
 
         if (!selectMode) {
             val actions = newActionsRow()
