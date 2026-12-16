@@ -1,51 +1,42 @@
 # HubSync — Handover
 
-**Date:** 2026-12-14  
-**Branch:** `fix/privacy-disclosure-sync-v1`  
-**PR:** https://github.com/Mohammedazizhedia/HubSync/pull/1 (Draft, unmerged)
+**Date:** 2026-12-16  
+**Active branch:** `rebuild/stable-c31058-feedback`  
+**Latest commit:** `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`  
+**Main:** untouched; do not merge without explicit approval.
 
 ## Start here
-- Canonical project state: `PROJECT_STATE.md`.
-- Approved shelf requirements: `docs/SHELF_REDESIGN_SPEC.md`.
-- Current plan: `ROADMAP.md`.
-- Implementation status: `IMPLEMENTATION_STATUS.md`.
-- Decisions: `docs/DECISIONS.md`.
-- Release evidence: `docs/RELEASE_HISTORY.md`.
+- Current state: `PROJECT_STATE.md`.
+- Closed phases and next work: `ROADMAP.md`.
+- Change record: `CHANGELOG.md`.
+- Release history: `docs/RELEASE_HISTORY.md`.
 
-## Last completed source batch
-Latest shelf source/test commit: `366cbc42a2d18a8065d2fd71af7aff740025bd84`.
+## Latest verified build
+- GitHub Actions run 756: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49849830213
+- Exact head: `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`.
+- Debug APK, persistent-signed Release APK, Unit Tests, XML validation and artifact uploads all succeeded.
+- Release artifact: `HubSync-v1.0.4-build332-release`, ID `17024501201`.
+- Debug artifact: `HubSync-v1.0.4-build332-debug`, ID `17023053623`.
+- Signing certificate fingerprint matches the previously established persistent key.
+- Download via the run's Artifacts section; use Release for normal installation/update, Debug only for test purposes.
 
-Implemented in source:
-- Compact 38 × 82 dp edge grip; near-square free-position closed tile; user position remains authoritative.
-- Safe migration only for untouched old grip defaults; custom sizing is preserved and saved center adjusted.
-- Shelf-specific `ic_tile_shelf` icon, count, and free-position cue; distinct from launcher icon.
-- Groups, My Notes, Settings, Close X header controls.
-- Five-action menu order, compact configurable width, search, master visibility, per-action visibility, persistent order, header toggles, reset.
-- Long-press drag reorder editor.
-- Quick-note card backed by standalone My Notes storage.
-- Configurable square Drag here target with linear icon.
-- Tests authored for menu order normalization and four closed geometry cases.
+## Latest implementation checkpoint
+- Card-type overflow menu; text card now shows Add name and long-press opens naming dialog.
+- Compact, stronger 3D naming popup.
+- Group header order is RTL: title far right, count far left; progress below and no duplicate footer.
+- Group surface toggles expansion while child card actions remain usable.
+- Layered 3D styling strengthened for groups and cards.
 
-## Documentation and continuity
-- Added/updated `PROJECT_STATE.md`, `VERSION`, `BUILD_NUMBER`, `ROADMAP.md`, `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `docs/SHELF_REDESIGN_SPEC.md`, `docs/USER_FEEDBACK_2026-12-14.md`, `docs/DECISIONS.md`, `docs/RELEASE_HISTORY.md`, and this handover.
-- Current app version remains 1.0.4 / build 331. No version bump or new APK is claimed.
+## Acceptance still required on device
+1. Confirm group title/count placement on the target tablet.
+2. Confirm group toggles when tapping its empty/background/header area.
+3. Check every relevant card menu action (Paste next, Open, WhatsApp/Call, Email, image share, Copy as applicable).
+4. Confirm Add name long-press opens a compact dialog with no excessive blank space.
+5. Judge actual 3D depth/contrast and check clipping/RTL.
+6. Report only concrete mismatches; fix on this branch and rerun exact-head CI.
 
-## CI / verification
-- Last fully verified baseline remains commit `1608fa527f3c7de55bf31de505a8a84d2dcbb888`, run `49321131383` passed.
-- Run `49366202539` on intermediate commit `21fa49c0b4bfb8efc10bb831b4498c2a835e0a42` was cancelled before runner assignment.
-- Run `49367163902` (run 525) was pending on commit `b206d9d95e6586cd0007e24ee28bf1680e00d2f0`; no jobs were assigned at last check.
-- No Gradle build, unit-test execution, exact-current-head CI completion, APK, or physical-device acceptance is confirmed for the shelf changes.
-- A local clone/build could not be performed in this execution environment because GitHub network access from the container was unavailable.
-
-## Next actions — do not repeat completed source work
-1. Check whether run `49367163902` acquired a runner; if it did, inspect job steps/logs and results.
-2. Trigger/obtain Debug, signed Release, and Unit Tests for the exact current PR head.
-3. Fix compile/test issues only; do not rewrite completed source paths without evidence.
-4. Device-check edge grip, center square, open state, icon, header controls, menu search keyboard, drag reorder persistence/reset, quick note, and Drag here on phone and tablet.
-5. Update status and release history with verified outcomes only.
-
-## Safety
-- Never uninstall or clear app data.
-- Preserve `com.bfbai.superhub`, signing identity, preference keys, user notes, History, groups, clipboard privacy, and sync identity.
-- Never expose clipboard payloads in logs, commits, or tests.
-- Keep PR Draft until exact-head CI and device acceptance pass.
+## Release and safety boundaries
+- V1 Stable remains rollback; V2 remains last delivered baseline; run 756 is the latest cumulative candidate.
+- Preserve application ID `com.bfbai.superhub`, persistent signing key and user data.
+- Never claim device validation before it occurs.
+- Keep `main` untouched pending explicit approval.
