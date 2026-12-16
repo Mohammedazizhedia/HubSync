@@ -101,6 +101,57 @@ object Palette {
     fun luminance(c: Int): Float =
         (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
 
+    /** Composite a foreground color over its real surface before measuring readability. */
+    fun composite(top: Int, under: Int): Int {
+        val a = Color.alpha(top) / 255f
+        val r = (Color.red(top) * a + Color.red(under) * (1f - a)).toInt()
+        val g = (Color.green(top) * a + Color.green(under) * (1f - a)).toInt()
+        val b = (Color.blue(top) * a + Color.blue(under) * (1f - a)).toInt()
+        return Color.rgb(r, g, b)
+    }
+
+    private fun linearChannel(value: Int): Double {
+        val channel = value / 255.0
+        return if (channel <= 0.04045) channel / 12.92
+        else Math.pow((channel + 0.055) / 1.055, 2.4)
+    }
+
+    /** WCAG relative luminance and contrast ratio, using opaque rendered colors. */
+    fun contrastRatio(first: Int, second: Int): Double {
+        fun relative(c: Int): Double =
+            0.2126 * linearChannel(Color.red(c)) +
+                0.7152 * linearChannel(Color.green(c)) +
+                0.0722 * linearChannel(Color.blue(c))
+        val a = relative(first)
+        val b = relative(second)
+        val lighter = maxOf(a, b)
+        val darker = minOf(a, b)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun opaque(color: Int): Int =
+        Color.rgb(Color.red(color), Color.green(color), Color.blue(color))
+
+    /**
+     * Preserve the requested foreground only when it remains readable on every
+     * supplied surface. Otherwise choose the safer of dark ink and white.
+     */
+    fun readableForeground(
+        surfaces: List<Int>,
+        preferred: Int,
+        minimumRatio: Double = 4.5
+    ): Int {
+        if (surfaces.isEmpty()) return opaque(preferred)
+        val requested = opaque(preferred)
+        if (surfaces.all { contrastRatio(requested, it) >= minimumRatio }) return requested
+
+        val darkInk = Color.rgb(10, 23, 48)
+        val white = Color.WHITE
+        val darkWorst = surfaces.minOf { contrastRatio(darkInk, it) }
+        val whiteWorst = surfaces.minOf { contrastRatio(white, it) }
+        return if (darkWorst >= whiteWorst) darkInk else white
+    }
+
     // ألوان الإعدادات والسجل مأخوذة من نفس ألوان الرف، فالمظهر موحّد
     fun get(ctx: Context): Pal {
         val dark = ThemeEngine.resolveDark(ctx)
