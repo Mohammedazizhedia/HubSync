@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,9 +50,11 @@ import com.bfbai.superhub.utils.HistoryRepository
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import java.util.EnumMap
 
-private fun createPairingQr(content: String, size: Int = 512): Bitmap? {
+private fun createPairingQr(content: String, size: Int = 768): Bitmap? {
     return try {
         val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
             put(EncodeHintType.MARGIN, 4)
@@ -218,6 +221,20 @@ fun SyncContent() {
 
     fun toast(m: String) {
         Toast.makeText(ctx, m, Toast.LENGTH_LONG).show()
+    }
+
+    // Scan the pairing payload directly; keep manual paste as a fallback.
+    val pairingQrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val scanned = result.contents?.trim()
+        if (!scanned.isNullOrEmpty()) {
+            if (scanned.startsWith("HUBSYNC1:")) {
+                input = scanned
+                dlg = "enter"
+                toast(tr("تم قراءة كود الربط. راجعه واضغط ربط.", "Pairing code scanned. Review it and tap Pair."))
+            } else {
+                toast(tr("رمز QR لا يحتوي على كود HubSync صالح.", "This QR code does not contain a valid HubSync pairing code."))
+            }
+        }
     }
 
     SwitchLine(
@@ -640,6 +657,22 @@ fun SyncContent() {
                 dlg = ""
             }
         ) {
+            TextButton(
+                onClick = {
+                    val options = ScanOptions()
+                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                        .setPrompt(tr("وجّه الكاميرا إلى رمز HubSync", "Point the camera at the HubSync QR code"))
+                        .setBeepEnabled(false)
+                        .setOrientationLocked(false)
+                    pairingQrScanner.launch(options)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    t("مسح رمز QR بالكاميرا", "Scan QR with camera"),
+                    color = p.accent
+                )
+            }
             TField(input, "HUBSYNC1:...", mono = true) {
                 input = it
             }
