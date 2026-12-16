@@ -54,7 +54,7 @@ import java.util.EnumMap
 private fun createPairingQr(content: String, size: Int = 512): Bitmap? {
     return try {
         val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
-            put(EncodeHintType.MARGIN, 2)
+            put(EncodeHintType.MARGIN, 4)
             put(EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M)
         }
         val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, hints)
@@ -552,15 +552,32 @@ fun SyncContent() {
             Spacer(Modifier.height(8.dp))
 
             if (qrBitmap != null) {
-                Image(
-                    bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
-                    contentScale = ContentScale.Fit,
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(androidx.compose.ui.graphics.Color.White)
+                        .padding(10.dp)
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = t("رمز QR للاقتران", "Pairing QR code"),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    t("كود الربط النصي — منفصل عن رمز QR", "Text pairing code — separate from QR"),
+                    color = p.sub,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             } else {
                 Text(
                     t("تعذر إنشاء رمز QR؛ استخدم الكود النصي أدناه", "Could not create QR; use the text code below"),
