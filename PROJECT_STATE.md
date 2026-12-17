@@ -131,3 +131,14 @@ A deeper transport audit found that current `DELIVERED` is not proof that every 
 A further source audit found that the pairing trust roster uses 128-bit public-key-derived device IDs (32 lowercase hex chars), while current sync transport still uses random 32-bit IDs (8 lowercase hex chars). DNS-SD advertises the short ID; message IDs and Relay receipt v1 are also bound to it. The LAN peer roster therefore cannot yet be safely reconciled with `TrustedDeviceStore` recipient snapshots. Do not create the recipient ledger by mixing these namespaces. See `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`.
 
 **Next required implementation order:** authenticated legacy-to-canonical identity bridge and versioned message/receipt compatibility; then per-peer LAN ACK identity; then durable recipient ledger; then sequential image queue. Existing queued legacy outbox records must remain parseable/retryable. No identity/wire code changed; no APK/device validation/release/merge claimed.
+
+
+## 2026-12-17 — active pairing path audit
+
+The latest source audit confirms that the currently exposed pairing workflow is still HUBSYNC1 end to end: `SyncContent` creates a shared secret through `SyncPrefs.newSecret()`, displays the `HUBSYNC1:` pairing code/QR, and the receiving device applies it through `SyncPrefs.applyPairingCode()`. The scanner accepts only HUBSYNC1. `PairingActivity` simply hosts this existing SyncContent workflow.
+
+The HUBSYNC2 handshake, `PairingTrustEnrollmentCoordinator`, Keystore identity store, and authenticated `TrustedDeviceStore` are not called by the active UI. The coordinator explicitly documents that it is not wired to UI or transport activation. These are isolated protocol foundations, not an active trusted-pairing feature.
+
+**Blocking decision for implementation:** preserve existing HUBSYNC1 sync without silently upgrading it. Introduce a distinct HUBSYNC2 pairing journey with mutual signed confirmation, independent fingerprint comparison, explicit approval on both devices, and durable trust before using canonical 32-character identities for recipient-specific ACKs. Legacy 8-character IDs must never be truncated, guessed, or treated as authenticated v2 identities.
+
+No application source was changed in this checkpoint. No build, tests, APK, device verification, or merge is claimed. The detailed audit and migration gates are recorded in `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`.
