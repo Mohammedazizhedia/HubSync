@@ -57,3 +57,12 @@
 - Device validation is required on both paired devices for union sync, images, QR pairing, and first-launch light theme.
 - Do not mark a gate complete from source changes or hosted CI alone.
 - Keep the V1 Stable rollback and established signing identity unchanged. Do not merge to `main` without explicit user approval.
+
+
+## Source audit notes (2026-12-17)
+
+- Pairing UI and the HUBSYNC1 secret decoder are present, including camera/manual entry and scanner outcome feedback. This does not prove the camera/QR/peer handshake works on physical devices.
+- Watcher startup baselines the existing history, so only new privacy-eligible captures flow through automatic sync. The existing backfill ledger has no completed selection UI or selected-item dispatch path.
+- Existing remote insert methods do not retain the source item's timestamp, group, pin state or stable identity. A dedicated legacy import API is required before historical union can be considered safe.
+- Outbound images larger than 4 MiB are currently skipped after a diagnostic log; the user receives no failed/retryable status. Per-item transfer states and retry UX remain unimplemented.
+- Do not mark QR or Sync closed from these source inspections. Device round-trip and exact-head CI are still required.
