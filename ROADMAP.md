@@ -647,3 +647,19 @@ Design detail: section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_
 - [ ] Add migration, corruption, missing-key, capacity, crash, retry, and idempotency tests before changing coordinator transitions.
 
 Source inspection only; no implementation or test result is claimed.
+
+
+### HUBSYNC2 — immediate unsafe-enrollment containment — 2026-12-17
+
+- [x] Correct the JVM replay-journal fixture: no eviction at 256; reject the next ID and preserve prior IDs.
+- [x] Add JVM capacity regression coverage.
+- [x] Change initiator approval so it creates/returns the signed confirmation without adding the responder to the confirmed roster or consuming the pending session.
+- [x] Fail closed on responder enrollment until signed ACK creation and atomic durable peer+ACK persistence are implemented.
+- [x] Rewrite JVM and Android coordinator expectations: the three-message handshake alone must leave both confirmed rosters empty.
+- [ ] Run JVM unit tests and Android build/instrumentation; no CI run currently exists because push workflow excludes `fix/**`.
+- [ ] Implement the authenticated versioned state repository and crash-safe HSTRUST1 migration.
+- [ ] Wire responder signed ACK + exact durable outbox, retry, initiator ACK verification and atomic promotion.
+- [ ] Implement signed invitation expiry/epoch and crash-safe replay transition.
+- [ ] Only then connect canonical identity to transport, per-recipient durable ACK aggregation, and sequential image batches.
+
+**Current branch HEAD at this checkpoint:** `359d69e4a8ae07e6e06e20df3bf692d104b26280`. This closes only the premature-enrollment safety gap by disabling trust promotion; it does not complete pairing or enable HUBSYNC2 transport. No tests/build/APK/device validation/release/merge is claimed.
