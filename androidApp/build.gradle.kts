@@ -14,6 +14,7 @@ android {
         applicationId = "com.bfbai.superhub"
         minSdk = 26
         targetSdk = 34
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // قراءة الأرقام من ملف gradle.properties
         versionCode = (project.findProperty("superhub.versionCode") as String?)?.toInt() ?: 1
         versionName = project.findProperty("superhub.versionName") as String? ?: "1.0.0"
