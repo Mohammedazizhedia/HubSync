@@ -54,3 +54,28 @@ Use a 5 MiB default only after the chunked path passes automated and physical-de
 ## Current verified source finding
 
 The current implementation has a hard-coded 4 MiB image limit in `SyncManager`; the sender logs and skips an image over the limit. The receiver also rejects image payloads beyond its current bound. No end-to-end chunked/resumable implementation or user-facing per-image transfer status has been verified. This document does not claim those features are implemented.
+
+
+## Multi-image batch contract — clarified by user (2026-12-17)
+
+A user may select a batch of several images at once (for example, 3–4 or 20). The app must accept the selection as **one batch job**, preflight every selected file, then schedule transfers **sequentially**. It must not launch one network transfer per image in parallel.
+
+1. **Select once, queue once:** preserve the complete selected set and its order as one durable batch. Show the image count and total bytes before starting.
+2. **Preflight the whole batch:** read each file's size and validate availability/type against the configured per-image cap and the absolute supported cap before sending any image.
+3. **No silent partial batch:** if one or more selected images exceed the current per-image setting, pause before the first transfer and identify every over-limit image by filename/thumbnail and actual size. Offer a one-time larger allowance for this batch or a persistent settings change. Do not silently omit those images or send only the smaller ones.
+4. **All-or-explicit decision:** the user can approve the larger size for the batch, change the configured cap, or cancel the batch. If any file exceeds the absolute supported maximum or is unavailable/corrupt, explain the exact blocker and hold the batch rather than pretending the whole selection was sent.
+5. **Sequential worker:** process one image at a time (queue concurrency = 1 initially). Keep per-image progress and overall batch progress, e.g. “7 of 20”; preserve the queue across process death and network loss.
+6. **Retry without duplication:** retry/resume the current failed image before advancing, unless the user explicitly chooses to skip/cancel that item. Any skip must be confirmed and shown in the final batch report.
+7. **Keep the app responsive:** bounded disk-backed chunks, no whole-image RAM buffering, pausable image worker, and independent text/clipboard sync. Image transfer must not block capture, shelf gestures, or ordinary text sync.
+8. **Completion report:** distinguish completed, pending/retry, and user-confirmed skipped items. “Batch complete” is shown only when every selected image has been received and verified, or the user explicitly confirms a partial result.
+
+The size preference is **per image**, not a cumulative cap for the batch. A 20-image batch can therefore contain 20 files each within the selected limit; total batch bytes are displayed and transferred sequentially. A larger per-image exception must never silently change the persistent setting unless the user chooses “remember this limit”.
+
+### Additional acceptance tests
+- Queue 3–4 and 20 images; assert transfer concurrency never exceeds one and selection order is retained.
+- Mix in-limit and over-limit files; assert no transfer starts until the user resolves the batch preflight.
+- Approve a one-time batch exception; assert every valid selected image is delivered without changing the saved setting.
+- Test absolute-cap and missing/corrupt-file blockers; ensure no false full-success status.
+- Kill/restart the process mid-batch and interrupt the network; assert the current image resumes and remaining images stay queued.
+- Fail one image; assert retry does not duplicate earlier completed images and the queue does not silently skip the failure.
+- Confirm text sync and clipboard capture continue during a long image batch.
