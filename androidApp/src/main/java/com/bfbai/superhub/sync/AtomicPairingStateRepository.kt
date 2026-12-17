@@ -74,6 +74,22 @@ internal class AtomicPairingStateRepository(
         writeState(state.copy(pendingInitiators = state.pendingInitiators + candidate))
     }
 
+    /** Persists responder invitation/response before the response is handed to transport. */
+    fun saveResponderPending(sessionId: String, invitationCode: String, responseCode: String): Boolean =
+        saveInitiatorPending(sessionId, invitationCode, responseCode, RESPONDER_PENDING_MARKER)
+
+    /** Attaches the verified initiator confirmation to the previously saved responder transcript. */
+    fun updatePendingConfirmation(sessionId: String, confirmationCode: String): Boolean = synchronized(LOCK) {
+        if (!validSessionId(sessionId) || !validCode(confirmationCode)) return@synchronized false
+        val state = readStateForMutation() ?: return@synchronized false
+        val pending = state.pendingInitiators.firstOrNull { it.sessionId == sessionId } ?: return@synchronized false
+        if (pending.confirmationCode == confirmationCode) return@synchronized true
+        if (pending.confirmationCode != RESPONDER_PENDING_MARKER) return@synchronized false
+        writeState(state.copy(pendingInitiators = state.pendingInitiators.map {
+            if (it.sessionId == sessionId) it.copy(confirmationCode = confirmationCode) else it
+        }))
+    }
+
     /** Restores the exact initiator transcript after process death for ACK verification. */
     fun loadInitiatorPending(sessionId: String): PendingInitiator? = synchronized(LOCK) {
         if (!validSessionId(sessionId)) return@synchronized null
@@ -414,6 +430,7 @@ internal class AtomicPairingStateRepository(
         const val MAX_CODE_CHARS = 8192
         const val MAX_PAYLOAD_BYTES = 512 * 1024
         const val MAX_FILE_BYTES = 520 * 1024
+        const val RESPONDER_PENDING_MARKER = "HUBSYNC2:WAITING_CONFIRMATION"
         const val MAC_BYTES = 32
         val LEGACY_MAGIC = "HSTRUST1".toByteArray(Charsets.US_ASCII)
         val CURRENT_MAGIC = "HSTRUST2".toByteArray(Charsets.US_ASCII)
