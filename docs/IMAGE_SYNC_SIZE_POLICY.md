@@ -116,3 +116,14 @@ The entry point is now identified; the earlier uncertainty is resolved:
 - Existing `ImageStore.saveFromUri` copies a single source URI to app-private storage with a bounded 64 KiB buffer and a 50 MiB import bound. This is an import/storage bound, not the current 4 MiB sync transport limit, and must not be confused with it.
 
 **Next implementation slice:** refactor `ShareReceiverActivity` into a single batch intake: preserve URI order and grants, inspect every source's size/type/availability before starting network sends, save into app-private durable staging, present one all-or-explicit preflight decision, then hand the approved ordered paths to a durable sequential transfer worker. Do not start by changing the global history watcher or merely adding a mutex around `sendImage`.
+
+
+### Recipient-completion semantics audit — 2026-12-17
+
+The transport callbacks need one additional design gate before a batch scheduler can safely use them:
+
+- LAN `sendLan` iterates all currently discovered peer addresses and launches one retry loop per peer. Its `onAcknowledged` callback is invoked for each matching ACK, but the current outbox record is transitioned to `DELIVERED` by the callback without tracking the complete intended peer set. A single peer ACK can therefore remove the shared outbox record while another peer has not acknowledged yet.
+- Relay receipt handling validates the exact message ID and sender/recipient identity, then transitions the single outbox record to `DELIVERED` on the first matching recipient receipt. It does not aggregate receipts for all paired recipients.
+- `dispatch` starts LAN and Relay independently when both are enabled. There is no durable per-message delivery target set or per-peer receipt ledger.
+
+**Batch scheduler must not treat the current generic `DELIVERED` state as “all intended devices received this image.”** Before wiring sequential advancement, introduce an explicit delivery policy and durable recipient ledger: define the intended recipient set at batch start, record ACK/receipt per recipient, make duplicate receipts idempotent, and advance only when the selected policy is satisfied. If the intended policy is “at least one paired device”, label/report that honestly; if it is “all selected paired devices”, wait for every selected recipient and preserve pending recipients across restart. LAN and Relay acknowledgements must reconcile to the same recipient identity without double-counting. This is a prerequisite, not a cosmetic refinement.
