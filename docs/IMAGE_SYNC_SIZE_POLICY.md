@@ -79,3 +79,25 @@ The size preference is **per image**, not a cumulative cap for the batch. A 20-i
 - Kill/restart the process mid-batch and interrupt the network; assert the current image resumes and remaining images stay queued.
 - Fail one image; assert retry does not duplicate earlier completed images and the queue does not silently skip the failure.
 - Confirm text sync and clipboard capture continue during a long image batch.
+
+
+## Source-level implementation audit — 2026-12-17 (continued work)
+
+The active branch source was inspected before changing the transport:
+
+- `SyncManager.watch()` launches a new coroutine for each eligible image; there is no batch queue or concurrency gate at the image-job boundary.
+- `sendImage()` currently reads each complete file with `File.readBytes()`, rejects anything above the hard-coded 4 MiB ceiling, and only writes a diagnostic log. This is not bounded-memory streaming and is not user-visible.
+- `dispatch()` schedules durable outbox insertion in a separate coroutine and returns immediately. Relay publication is also asynchronous. Therefore, simply wrapping `sendImage()` in a mutex would serialize file reads/enqueue attempts but would **not** guarantee that image N is delivered before image N+1.
+- The current receive path accepts one complete `img` envelope, saves it, and inserts it into History. There is no chunk manifest/assembly protocol, durable partial-chunk store, or per-transfer completion receipt.
+- Source inspection did not establish an existing user-facing multi-image share/import workflow in the sync module. The batch UI entry point and the exact image-selection surface must be traced before wiring batch selection.
+
+### Required implementation sequence (do not bypass)
+
+1. Add a durable batch journal (batch ID, ordered item IDs, source URI/path ownership, per-image byte size/hash, selected cap, decision state, progress and retry state).
+2. Add a preflight result model that identifies every over-limit/missing/unsupported file before any item is sent. An over-limit item pauses the entire batch; no partial send is allowed without explicit user confirmation.
+3. Add a single-worker scheduler that advances only after recipient-confirmed durable receipt for the current image. Broker acceptance or outbox enqueue is not delivery.
+4. Implement bounded chunk streaming and receiver-side disk assembly with validation, resumability, idempotency and final SHA-256 verification. Only then can a configurable cap above 4 MiB be enabled.
+5. Add a visible batch review/progress/error/retry screen at the actual multi-image selection entry point.
+6. Add automated tests and two-device LAN/Relay validation before closing the feature.
+
+**No source implementation is claimed by this audit.** The current 4 MiB limit remains in force; larger files remain unsupported until the above protocol is implemented. The user's sequential multi-image batch requirement is accepted and remains open.
