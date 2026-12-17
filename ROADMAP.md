@@ -531,3 +531,8 @@ The image batch intake surface is confirmed: `ShareReceiverActivity` handles bot
 Existing foundations to reuse carefully: app-private bounded URI copying in `ImageStore`, suspend durable insertion in `HistoryRepository.addImageAndAwait`, file-backed encrypted `DurableOutboxStore`, LAN recipient ACK, and authenticated Relay recipient receipts. `dispatch()` remains asynchronous and LAN/Relay are started independently, so a single, tested batch completion policy is still required before advancing the queue.
 
 **Implementation order:** (1) refactor multi-share into ordered batch staging and whole-batch preflight; (2) explicit approve/one-time override/persistent cap/cancel decision; (3) durable sequential worker with recipient-confirmed completion; (4) bounded chunk protocol and receiver resume; (5) progress/retry/report UI; (6) automated + two-device tests. No feature is marked complete by this source audit.
+
+
+### Recipient acknowledgement aggregation gate — 2026-12-17
+
+Before sequential image batches can advance, transport completion must be upgraded from the current first-ACK terminal transition to a durable per-recipient policy. LAN and Relay each currently mark a shared outbox message delivered after a matching recipient response without tracking every intended paired recipient. The batch worker must snapshot intended recipients, persist each recipient's ACK/receipt idempotently, reconcile LAN and Relay identities, and advance only when the chosen delivery policy is met. This is a prerequisite for honest progress and completion reporting.
