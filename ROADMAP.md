@@ -556,3 +556,18 @@ The trusted pairing roster currently identifies devices with a 128-bit public-ke
 5. Only then implement sequential image-batch dispatch, whole-batch preflight, resumable chunking and progress UI.
 
 Design and acceptance criteria: `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`. Do not advance the image queue until the identity bridge and recipient ACK aggregation are verified.
+
+
+### P3 — additional blocking finding: active pairing is HUBSYNC1 only — 2026-12-17
+
+Source tracing of `PairingActivity`, `SyncContent`, `SyncPrefs`, and the scanner confirms the user-facing pairing path still creates and imports `HUBSYNC1:` shared-secret codes. The scanner accepts only HUBSYNC1. The new HUBSYNC2 handshake coordinator, Keystore identity store, and authenticated trust roster are not invoked by the active UI or transport.
+
+- [x] Trace create-code → QR/text display → scan/manual entry → secret persistence → transport restart.
+- [x] Confirm HUBSYNC2 trust enrollment is not wired into the active pairing path.
+- [ ] Define explicit HUBSYNC1 legacy-sync versus HUBSYNC2 authenticated-recipient compatibility behavior.
+- [ ] Implement a distinct HUBSYNC2 UI flow with signed invitation/response/confirmation and independent fingerprint comparison on both devices.
+- [ ] Persist mutual trust before mapping canonical identities into LAN/Relay delivery ledgers.
+- [ ] Add downgrade-separation tests: HUBSYNC1 cannot satisfy HUBSYNC2 trust; HUBSYNC2 parse/verification failure never falls back to HUBSYNC1.
+- [ ] Verify pairing and reconnect behavior on two physical devices.
+
+**Gate:** do not start recipient-specific ACK aggregation or sequential image batches until the active pairing route can provide authenticated canonical peer IDs. Preserve all existing v1 pairing state and history during migration. This is source-level diagnosis only; no implementation/build/device result is claimed.
