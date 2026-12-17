@@ -494,3 +494,18 @@ Status: **IN PROGRESS — NOT READY TO CLOSE**
 - [ ] Add visible image transfer progress, failure and retry states; define a safe policy for images above 4 MiB.
 - [ ] Run two-device text and image round-trip tests and exact-HEAD CI.
 - [ ] Prepare a clean review PR only after all gates pass; do not merge to main without explicit approval.
+
+
+## Image sync size controls — approved requirement (2026-12-17)
+
+- [ ] Add a persistent image-transfer size policy to Sync settings, separate from the master Sync images toggle.
+- [ ] Default to **5 MiB per image** only after chunked transfer is implemented and verified; until then retain the existing 4 MiB transport ceiling and never raise it merely by changing a UI preference.
+- [ ] Offer conservative presets: 4 MiB (Light / default-safe), 5 MiB, 10 MiB, and larger-transfer mode (25 MiB initially; higher limits only after device/performance testing). Clearly label larger mode as higher storage/network/battery use.
+- [ ] The selected limit must be enforced by both sender and receiver, with a visible rejected/too-large state and retry guidance; never silently drop an image.
+- [ ] Transfer must stream bounded chunks to disk, not load the whole image into RAM; use resumable durable progress, checksum verification, duplicate suppression, and cleanup of stale partial files.
+- [ ] Keep text/links and clipboard capture responsive while image transfers run in a separately bounded worker with a small concurrency limit and pause/retry controls.
+- [ ] Display estimated file size and transfer state; do not auto-compress or mutate the original image unless the user explicitly enables an optional compression policy.
+
+**Acceptance gate:** automated boundary/protocol tests plus physical-device tests at each preset, low-storage behavior, process death/resume, weak network, and concurrent text capture. Measure peak memory, CPU, battery/network activity, and confirm no regressions to clipboard/shelf responsiveness.
+
+**Current implementation boundary:** settings control and larger-size support are requirements only. The current source still enforces a 4 MiB image limit and has no verified chunked-transfer implementation. Do not expose selectable larger limits as functional until the sender, receiver, durable chunk store, and tests are complete.
