@@ -509,3 +509,16 @@ Status: **IN PROGRESS — NOT READY TO CLOSE**
 **Acceptance gate:** automated boundary/protocol tests plus physical-device tests at each preset, low-storage behavior, process death/resume, weak network, and concurrent text capture. Measure peak memory, CPU, battery/network activity, and confirm no regressions to clipboard/shelf responsiveness.
 
 **Current implementation boundary:** settings control and larger-size support are requirements only. The current source still enforces a 4 MiB image limit and has no verified chunked-transfer implementation. Do not expose selectable larger limits as functional until the sender, receiver, durable chunk store, and tests are complete.
+
+
+### Multi-image batch behavior — added requirement (2026-12-17)
+
+- [ ] Accept multi-select as one durable batch; size cap applies per image, not to total batch bytes.
+- [ ] Preflight every selected image before the first send; show all over-limit items and block the batch until the user explicitly approves a one-time larger allowance, changes the saved cap, or cancels.
+- [ ] Never silently omit over-limit files or partially send a batch without explicit user choice.
+- [ ] Transfer sequentially with concurrency 1 initially; preserve selection order, per-image and overall progress, and durable resume.
+- [ ] Retry the current failed item without duplicating completed images; require explicit confirmation for any skip and disclose it in the final report.
+- [ ] Keep text sync, clipboard capture, and shelf interactions responsive throughout.
+- [ ] Verify 3–4 image and 20 image batches, mixed sizes, restart/network interruption, retry, and text-sync concurrency.
+
+**Detailed contract:** `docs/IMAGE_SYNC_SIZE_POLICY.md`. This is a documented requirement, not an implemented feature.
