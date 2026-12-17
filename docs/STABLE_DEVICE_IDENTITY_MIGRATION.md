@@ -41,3 +41,39 @@ Therefore, directly snapshotting `TrustedDeviceStore.listTrusted()` into a recip
 ## Explicitly not done
 
 This is a source-audit finding and migration design, not an implementation. No IDs, wire formats, pairing behavior, or message formats were changed. No device validation, APK, release, or merge is claimed.
+
+
+## Active pairing path audit — 2026-12-17
+
+The active UI path has now been traced end to end:
+
+- `PairingActivity` opens the existing `SyncContent()` screen and starts the legacy `SyncManager`.
+- The create-pairing action calls `SyncPrefs.newSecret()`; the displayed QR/text code comes from `SyncPrefs.pairingCode()`.
+- The scanner accepts only the `HUBSYNC1:` prefix. The manual-entry dialog also labels the field `HUBSYNC1:...`.
+- The second device calls `SyncPrefs.applyPairingCode(input)`, then enables and restarts the existing v1 transport.
+- The active UI does not invoke `PairingTrustEnrollmentCoordinator`, `PairingHandshakeProtocol`, `AndroidKeystoreDeviceIdentityStore`, or `TrustedDeviceStore`.
+
+The coordinator source itself explicitly states that it is not wired to UI or transport activation. The v2 handshake and trust roster are therefore isolated groundwork, not an alternate pairing route currently available to users.
+
+### Migration consequence
+
+Do not try to map the random 8-character v1 ID to a 32-character v2 identity by guessing or truncating. The active v1 shared-secret pairing does not authenticate a unique peer public key. A safe upgrade needs a new, explicit HUBSYNC2 user flow with:
+
+1. Local Keystore identity creation/reload on both devices.
+2. Invitation → response → confirmation over a distinct `HUBSYNC2:` envelope.
+3. Independent fingerprint comparison and explicit approval on both devices.
+4. Persisted mutual trust before either device is eligible for per-recipient delivery accounting.
+5. An explicit mixed-version policy: existing HUBSYNC1 peers may continue legacy group sync, but must not be counted as individually authenticated recipients.
+
+The current v1 flow and stored pairing secret must remain intact during this upgrade. No automatic migration, implicit trust, or destructive reset is allowed.
+
+### Current gate status
+
+- [x] Trace the active UI entry point and confirm it remains HUBSYNC1.
+- [x] Confirm the v2 coordinator/trust store are not wired into the active pairing UI.
+- [ ] Design the explicit HUBSYNC2 UI state machine and mixed-version compatibility behavior.
+- [ ] Add integration tests proving a v1 QR cannot enter the v2 path and a v2 invitation cannot fall back to v1.
+- [ ] Implement the new pairing UI and persistent trust enrollment.
+- [ ] Validate mutual approval on two physical devices before using trusted IDs in delivery ledgers.
+
+**Evidence boundary:** this is a source audit only. No pairing implementation, build, runtime test, or device validation was performed in this checkpoint.
