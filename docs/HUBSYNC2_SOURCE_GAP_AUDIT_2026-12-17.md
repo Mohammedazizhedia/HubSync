@@ -1,8 +1,9 @@
 # HUBSYNC2 Source Gap Audit — 2026-12-17
 
 **Branch:** `fix/sync-reconciliation-theme-2026-12-17`  
-**Audited head:** `77e5d1c6da7edde11dd0e3368a8c9ed0dee620c2`  
-**Scope:** reuse audit of the existing HUBSYNC2 implementation; no application source changes.
+**Initial audited head:** `77e5d1c6da7edde11dd0e3368a8c9ed0dee620c2`  
+**Follow-up source change:** `ceb0fe1956063e0af6a4cb52d7c1fb5a1fe88007`  
+**Regression test change:** `a5bdfbf21c19c3ccccfb21741a651766cd556028`
 
 ## Executive result
 
@@ -53,9 +54,9 @@ The Android instrumentation test currently asserts the initiator roster contains
 
 ### 3. Replay journal's 256-entry eviction weakens single-use semantics
 
-The persistent journal intentionally evicts the oldest ID after 256 entries. Its instrumentation test explicitly verifies that the first ID disappears after 257 registrations. Since invitations currently have no authenticated expiry timestamp, an old invitation may become admissible again after its ID is evicted. The bounded cache therefore does not provide indefinite one-time replay rejection.
+The initial journal implementation evicted the oldest ID after 256 entries, which made an old invitation admissible again after eviction. This was corrected in source commit `ceb0fe1`: previously seen IDs are no longer evicted. The journal now rejects any new ID once its 256-entry capacity is reached, preserving all prior replay records and failing closed. Instrumentation regression test commit `a5bdfbf` verifies that the 257th ID is rejected, the first 256 remain persisted, and neither the first nor the rejected ID can be registered again.
 
-Before enabling v2, revise the replay design so its boundedness and acceptance window are consistent. Options must be reviewed for fail-closed behavior (for example, authenticated invitation expiry/epoch semantics or a non-forgetting replay representation). Add a regression test proving an expired/evicted invitation cannot be replayed into a new trusted session. Do not merely increase the cache size.
+**Operational limitation:** after 256 lifetime HUBSYNC2 invitation IDs have been recorded, new invitations cannot be accepted. A separately designed, authenticated identity/replay-state reset or expiry/epoch migration is still required before production rollout. Do not clear the journal or rotate its HMAC key automatically; that would erase replay history.
 
 ### 4. Android persistence tests are not JVM unit tests
 
@@ -81,4 +82,4 @@ The Android Keystore, AtomicFile replay journal, and trusted roster integration 
 
 ## Verification boundary
 
-This audit inspected source and test files on the branch. It did not execute Gradle/JVM tests or Android instrumentation, change application source, build an APK, verify physical devices, create a release, or merge anything. Those remain open gates.
+This follow-up changed the replay journal and its Android instrumentation regression test only. GitHub source writes were confirmed. Gradle/JVM tests and Android instrumentation were not executed; no APK, physical-device validation, release, or merge is claimed.
