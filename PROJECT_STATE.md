@@ -124,3 +124,10 @@ A deeper transport audit found that current `DELIVERED` is not proof that every 
 - A message is COMPLETE only after every recipient in that snapshot has durably acknowledged. Offline recipients remain pending; newly paired devices are not silently added. Explicit user removal/cancellation must be visible as a partial result.
 - This is a specification/decision only. The current first-ACK Outbox transition remains unchanged and unsafe for multi-recipient batch advancement. No source implementation, APK, device test, release, or merge is claimed.
 - Next implementation slice: add atomic recipient ledger and tests, then wire LAN peer-ID ACKs and Relay receipts before building the sequential image worker.
+
+
+### Stable device identity migration gate — 2026-12-17
+
+A further source audit found that the pairing trust roster uses 128-bit public-key-derived device IDs (32 lowercase hex chars), while current sync transport still uses random 32-bit IDs (8 lowercase hex chars). DNS-SD advertises the short ID; message IDs and Relay receipt v1 are also bound to it. The LAN peer roster therefore cannot yet be safely reconciled with `TrustedDeviceStore` recipient snapshots. Do not create the recipient ledger by mixing these namespaces. See `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`.
+
+**Next required implementation order:** authenticated legacy-to-canonical identity bridge and versioned message/receipt compatibility; then per-peer LAN ACK identity; then durable recipient ledger; then sequential image queue. Existing queued legacy outbox records must remain parseable/retryable. No identity/wire code changed; no APK/device validation/release/merge claimed.
