@@ -106,3 +106,8 @@ A focused read of the current coordinator, session registry, authenticated roste
 - `SyncManager.kt` currently uses the legacy `SyncPrefs.deviceId` identity in its message, DNS-SD, and Relay paths. The inspected file contains no call to the HUBSYNC2 coordinator or trusted roster; do not wire mutual trust into transport until canonical identity migration is complete.
 
 Safe next slice: introduce a separately authenticated pending-approval/ACK-outbox store and explicit coordinator phases, preserving the existing `HSTRUST1` roster reader and legacy HUBSYNC1 data. Before implementation, enumerate all roster call sites and define crash-safe atomic promotion and idempotent ACK retry. No source implementation or tests were executed in this inspection checkpoint.
+
+
+## Atomic mutual-trust persistence decision — 2026-12-17
+
+The next code change is gated on a single authenticated persistence transaction for responder approval + exact ACK outbox, and initiator pending-transcript promotion. A separate pending file next to HSTRUST1 is insufficient because it cannot atomically commit the responder's confirmed peer and retryable ACK. The implementation design now specifies a versioned state repository, HSTRUST1 migration preserving all existing confirmed peers, bounded pending/outbox namespaces, exact idempotent ACK retry, and fail-closed recovery. See section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. No source code or tests were changed in this checkpoint.
