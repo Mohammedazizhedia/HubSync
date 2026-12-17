@@ -522,3 +522,12 @@ Status: **IN PROGRESS — NOT READY TO CLOSE**
 - [ ] Verify 3–4 image and 20 image batches, mixed sizes, restart/network interruption, retry, and text-sync concurrency.
 
 **Detailed contract:** `docs/IMAGE_SYNC_SIZE_POLICY.md`. This is a documented requirement, not an implemented feature.
+
+
+### Entry-point trace update — 2026-12-17
+
+The image batch intake surface is confirmed: `ShareReceiverActivity` handles both `ACTION_SEND` and `ACTION_SEND_MULTIPLE`. Current multiple-share handling launches one thread per URI and adds each saved image independently; the SyncManager watcher then launches one sender coroutine per image. Therefore, the first implementation task is **batch intake and ownership at ShareReceiverActivity**, not a mutex around the transport sender.
+
+Existing foundations to reuse carefully: app-private bounded URI copying in `ImageStore`, suspend durable insertion in `HistoryRepository.addImageAndAwait`, file-backed encrypted `DurableOutboxStore`, LAN recipient ACK, and authenticated Relay recipient receipts. `dispatch()` remains asynchronous and LAN/Relay are started independently, so a single, tested batch completion policy is still required before advancing the queue.
+
+**Implementation order:** (1) refactor multi-share into ordered batch staging and whole-batch preflight; (2) explicit approve/one-time override/persistent cap/cancel decision; (3) durable sequential worker with recipient-confirmed completion; (4) bounded chunk protocol and receiver resume; (5) progress/retry/report UI; (6) automated + two-device tests. No feature is marked complete by this source audit.
