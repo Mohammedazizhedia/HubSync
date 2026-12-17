@@ -637,3 +637,13 @@ This is a source-inspection checkpoint only. No application code or tests were c
 - [ ] Run JVM and Android instrumentation, including migration/crash/retry tests.
 
 Design detail: section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. No implementation or test result is claimed.
+
+
+### HUBSYNC2 — production roster call-site enumeration — 2026-12-17
+
+- [x] Scan the complete Android Kotlin/Java source/test path set at branch HEAD; `TrustedDeviceStore` has one production consumer: `PairingTrustEnrollmentCoordinator`.
+- [x] Confirm the compatibility API boundary (`approvePeer`, `listTrusted`, `isTrusted`, `revokePeer`) and retain confirmed-only behavior for trust queries.
+- [ ] Implement the bounded authenticated state repository with HSTRUST1-preserving migration, pending initiator transcript, and atomic responder peer + exact ACK outbox.
+- [ ] Add migration, corruption, missing-key, capacity, crash, retry, and idempotency tests before changing coordinator transitions.
+
+Source inspection only; no implementation or test result is claimed.
