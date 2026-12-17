@@ -149,3 +149,36 @@ jobs:
           name: HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-release
           path: androidApp/build/outputs/apk/release/HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-release.apk
           if-no-files-found: error
+
+
+  instrumentation:
+    name: Android Keystore and AtomicFile Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools emulator "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Android instrumentation tests on API 34 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew :androidApp:connectedDebugAndroidTest
