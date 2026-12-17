@@ -625,3 +625,15 @@ Source: `PairingApprovalAcknowledgementProtocol.kt`; test: `PairingApprovalAckno
 - [ ] Only after durable mutual confirmation, expose the peer to canonical transport identity migration; HUBSYNC1 remains separate.
 
 This is a source-inspection checkpoint only. No application code or tests were changed or executed.
+
+
+### HUBSYNC2 — atomic trust state repository gate — 2026-12-17
+
+- [x] Decide against a separate pending file: responder confirmed trust and exact retryable ACK require one atomic authenticated commit.
+- [x] Specify versioned confirmed/pending/outbox namespaces and HSTRUST1 migration that preserves existing peers.
+- [x] Specify initiator pending transcript persistence and promotion only after ACK verification.
+- [ ] Implement bounded authenticated repository with crash-safe HSTRUST1 migration and exact ACK outbox.
+- [ ] Migrate coordinator and tests to pending → mutually confirmed transitions; prove pending peers are invisible to trusted roster consumers.
+- [ ] Run JVM and Android instrumentation, including migration/crash/retry tests.
+
+Design detail: section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. No implementation or test result is claimed.
