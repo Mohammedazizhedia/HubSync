@@ -678,3 +678,20 @@ Source inspection only; no implementation or test result is claimed.
 
 Run: `https://github.com/Mohammedazizhedia/HubSync/actions/runs/50075059198`. Release artifact ID `17127650405`; Debug artifact ID `17125724997`. This is a CI-passing build candidate, not device acceptance or a release.
 
+
+
+## HUBSYNC2 trust track — 2026-12-17 follow-up
+
+Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md` and `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md` on branch `fix/atomic-mutual-trust-store-2026-12-17`.
+
+- [x] Existing HUBSYNC2 identity, handshake codec/session registry, Keystore identity, trusted roster, and HMAC replay journal audited and reused (not rebuilt).
+- [x] PR #5 adds authenticated AtomicFile mutual-trust state, durable pending transcripts, exact responder-signed ACK persistence/retry, initiator promotion only after ACK verification, and signed ACK-delivery receipt validation.
+- [x] Source gap audit refreshed to distinguish implemented signed ACK receipt from still-missing expiry/retention policy.
+- [ ] Exact-source Android Keystore/AtomicFile instrumentation: Release build passed; previous instrumentation attempt was cancelled during emulator setup; targeted retry is in progress. Do not mark passed yet.
+- [ ] Add a rollback-resistant epoch/high-water mechanism. Current HMAC journal authenticates bytes but cannot distinguish an older valid restored snapshot. Do not clear journal or raise the fixed capacity.
+- [ ] Wire a separate HUBSYNC2 UI flow; current QR/manual flow accepts HUBSYNC1 only.
+- [ ] Bind HUBSYNC2 canonical identity and mutually confirmed roster to LAN discovery/session authentication and Relay addressing/receipt attribution. Existing HUBSYNC1 transport must remain intact.
+- [ ] Define explicit HUBSYNC1 pairing migration/coexistence. Existing legacy content backfill ledger is not pairing identity migration.
+- [ ] Complete physical two-device pairing, restart/lost-ACK/replay/revoke, LAN/Relay, and mixed-version acceptance.
+
+**Gate:** PR #4/#5 remain Draft. No merge or release until the security, integration, CI, and device gates close. No package ID or signing-key changes.
