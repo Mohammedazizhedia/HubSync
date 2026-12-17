@@ -134,13 +134,15 @@ internal class AtomicPairingStateRepository(
         if (existingAck != null || existingPeer != null) {
             return@synchronized existingAck == exactAckCode && existingPeer?.let { samePeer(it, peer) } == true
         }
-        if (state.confirmedPeers.size >= MAX_PEERS ||
-            state.responderAcks.size >= MAX_PENDING ||
-            state.pendingInitiators.any { it.sessionId == sessionId }
-        ) return@synchronized false
+        val responderPending = state.pendingInitiators.firstOrNull { it.sessionId == sessionId }
+        if (responderPending?.confirmationCode == RESPONDER_PENDING_MARKER) return@synchronized false
+        if (state.confirmedPeers.size >= MAX_PEERS || state.responderAcks.size >= MAX_PENDING) {
+            return@synchronized false
+        }
         writeState(
             state.copy(
                 confirmedPeers = state.confirmedPeers + peer,
+                pendingInitiators = state.pendingInitiators.filterNot { it.sessionId == sessionId },
                 responderAcks = state.responderAcks + (sessionId to exactAckCode)
             )
         )
