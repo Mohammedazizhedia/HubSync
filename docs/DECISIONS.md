@@ -16,3 +16,11 @@
 - Drag here uses a square target and linear icon; existing MIME validation and privacy checks remain intact.
 - Shelf-handle icon is distinct from launcher artwork. Reuse the shelf-specific `ic_tile_shelf` vector; visual match to the first approved design remains pending device confirmation.
 - No change to app ID, signing identity, data ownership, clipboard behavior, or sync protocol.
+
+## 2026-12-17 — CI candidate and release boundary
+
+- A successful exact-head CI run is necessary but not sufficient for release acceptance. Build 332 artifacts remain candidates until Android instrumentation and required physical-device checks pass.
+- Preserve application ID, persistent signing key, and existing user data. Do not increment version/build or replace the release signing identity as part of the current HUBSYNC2 safety work.
+- Keep PR #4 draft; no merge to `main` without explicit user approval.
+- HUBSYNC2 peers remain untrusted until the responder's signed final ACK is durably stored with the confirmed peer and the initiator verifies that exact ACK before promotion.
+
