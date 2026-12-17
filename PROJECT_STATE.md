@@ -111,3 +111,8 @@ User clarified that selecting multiple images (including batches of 20) must cre
 - `ImageStore.saveFromUri` does use bounded 64 KiB copying into app-private storage, with a separate 50 MiB import ceiling. This does not remove the sync-side 4 MiB ceiling.
 - Existing transport primitives are more capable than the first audit summary: durable encrypted outbox exists; LAN sender supports recipient ACK; Relay has an authenticated receipt topic/poller and marks outbox messages delivered on a matching receipt. Nevertheless, `dispatch()` is asynchronous and starts LAN/Relay independently. The batch worker needs an explicit completion contract across the enabled routes before it can advance.
 - **Next code boundary:** make `ShareReceiverActivity` own the whole selected batch, stage and preflight every URI, then pass the approved ordered set to a durable single-worker scheduler. Avoid the ordinary per-item watcher path for batch imports until the scheduler owns dispatch. No code implementation or device validation is claimed yet.
+
+
+### Recipient ACK aggregation gate — 2026-12-17
+
+A deeper transport audit found that current `DELIVERED` is not proof that every intended device received a message: LAN starts one sender loop per discovered peer but the first ACK can transition the shared outbox record to terminal; Relay likewise marks it delivered on the first authenticated recipient receipt. With LAN and Relay enabled, both routes run independently and no durable intended-recipient set is tracked. The batch queue therefore needs a per-batch recipient policy and durable per-recipient ACK ledger before it may advance. No code or delivery guarantee is claimed for this gate yet.
