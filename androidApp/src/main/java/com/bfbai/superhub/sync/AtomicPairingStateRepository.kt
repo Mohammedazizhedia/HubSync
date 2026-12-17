@@ -171,13 +171,17 @@ internal class AtomicPairingStateRepository(
         val state = readStateForMutation() ?: return@synchronized false
         val pending = state.pendingInitiators.firstOrNull { it.sessionId == sessionId }
         val alreadyTrusted = state.confirmedPeers.firstOrNull { it.deviceId == peer.deviceId }
-        if (pending == null) return@synchronized alreadyTrusted?.let { samePeer(it, peer) } == true
+        if (pending == null) {
+            return@synchronized alreadyTrusted?.let { samePeer(it, peer) } == true &&
+                state.responderAcks[sessionId] == exactAckCode
+        }
         if (alreadyTrusted != null && !samePeer(alreadyTrusted, peer)) return@synchronized false
         val peers = if (alreadyTrusted == null) state.confirmedPeers + peer else state.confirmedPeers
-        if (peers.size > MAX_PEERS) return@synchronized false
+        if (peers.size > MAX_PEERS || state.responderAcks.size >= MAX_PENDING) return@synchronized false
         writeState(state.copy(
             confirmedPeers = peers,
-            pendingInitiators = state.pendingInitiators.filterNot { it.sessionId == sessionId }
+            pendingInitiators = state.pendingInitiators.filterNot { it.sessionId == sessionId },
+            responderAcks = state.responderAcks + (sessionId to exactAckCode)
         ))
     }
 
