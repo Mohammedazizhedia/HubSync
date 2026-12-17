@@ -100,11 +100,14 @@ internal class PairingTrustEnrollmentCoordinator(
             !localInitiator.publicKeyEncoded.contentEquals(invitation.initiator.publicKeyEncoded)
         ) return null
 
+        val persisted = state.loadInitiatorPending(sessionId) ?: return null
+        if (persisted.confirmationCode != PENDING_CONFIRMATION_MARKER) {
+            val existing = PairingHandshakeProtocol.decodeConfirmation(persisted.confirmationCode) ?: return null
+            return existing.takeIf { PairingHandshakeProtocol.verifyConfirmation(invitation, review.response, it) }
+        }
         val confirmation = PairingHandshakeProtocol.createConfirmation(
             invitation, review.response, localInitiator
         ) ?: return null
-        val invitationCode = PairingHandshakeProtocol.encodeInvitation(invitation) ?: return null
-        val responseCode = PairingHandshakeProtocol.encodeResponse(review.response) ?: return null
         val confirmationCode = PairingHandshakeProtocol.encodeConfirmation(confirmation) ?: return null
         if (!state.updatePendingConfirmation(sessionId, confirmationCode)) return null
         return confirmation
@@ -196,7 +199,8 @@ internal class PairingTrustEnrollmentCoordinator(
     @Synchronized
     fun acceptApprovalAcknowledgement(sessionId: String, acknowledgementCode: String): Boolean {
         val state = pairingState ?: return false
-        val pending = state.loadInitiatorPending(sessionId) ?: return false
+        val pending = state.loadInitiatorPending(sessionId)
+            ?: return state.loadResponderAck(sessionId) == acknowledgementCode
         val invitation = PairingHandshakeProtocol.decodeInvitation(pending.invitationCode) ?: return false
         val response = PairingHandshakeProtocol.decodeResponse(pending.responseCode) ?: return false
         val confirmation = PairingHandshakeProtocol.decodeConfirmation(pending.confirmationCode) ?: return false
