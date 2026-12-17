@@ -536,3 +536,10 @@ Existing foundations to reuse carefully: app-private bounded URI copying in `Ima
 ### Recipient acknowledgement aggregation gate — 2026-12-17
 
 Before sequential image batches can advance, transport completion must be upgraded from the current first-ACK terminal transition to a durable per-recipient policy. LAN and Relay each currently mark a shared outbox message delivered after a matching recipient response without tracking every intended paired recipient. The batch worker must snapshot intended recipients, persist each recipient's ACK/receipt idempotently, reconcile LAN and Relay identities, and advance only when the chosen delivery policy is met. This is a prerequisite for honest progress and completion reporting.
+
+
+### Delivery policy decision — 2026-12-17
+
+Recipient semantics are now fixed for the image-batch design: at batch approval, snapshot all currently paired/trusted device IDs. Require a durable ACK from every device in that snapshot before the current image can complete. Deduplicate LAN and Relay receipts by stable device ID; keep offline recipients pending across restarts; never silently shrink the target set. Explicit recipient removal is a user-confirmed partial outcome. See `docs/RECIPIENT_DELIVERY_LEDGER_SPEC.md`.
+
+**Next closed implementation task:** atomic recipient-ledger store + deterministic tests, then integrate per-peer LAN ACK and Relay receipt aggregation. Do not implement/advance the image queue on top of the existing first-ACK terminal behavior.
