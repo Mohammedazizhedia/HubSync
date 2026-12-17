@@ -588,3 +588,17 @@ Detailed source evidence and acceptance criteria: `docs/HUBSYNC2_SOURCE_GAP_AUDI
 - [ ] Run Android instrumentation on an emulator/device; JVM test success alone does not cover Android Keystore and AtomicFile behavior.
 
 Source: `ceb0fe1956063e0af6a4cb52d7c1fb5a1fe88007`; test: `a5bdfbf21c19c3ccccfb21741a651766cd556028`. This closes only the replay-eviction defect; HUBSYNC2 UI, mutual-approval acknowledgement, transport identity migration, recipient ACK aggregation, and image batches remain blocked/open.
+
+
+### HUBSYNC2 — replay epochs and mutual trust design — 2026-12-17
+
+- [x] Define the current 256-entry ceiling accurately: per app installation, across accepted invitation IDs, not a device/file/transfer limit.
+- [x] Specify a versioned signed invitation with authenticated expiry and monotonic per-initiator epoch.
+- [x] Specify a bounded 256-ID replay set per identity/epoch, crash-safe high-water persistence, and fail-closed recovery.
+- [x] Specify explicit pending versus mutually confirmed trust and responder-signed approval acknowledgement with idempotent retry.
+- [ ] Review protocol-v3 transcript/domain separation, clock-skew policy, epoch transaction/crash recovery, and bounded identity admission before coding.
+- [ ] Implement protocol-v3 models/codecs, durable epoch/replay store, coordinator state and acknowledgement retry.
+- [ ] Update JVM + Android instrumentation tests for replay, epoch, expiry, clock rollback, lost/duplicate ACK, process death, tamper and downgrade separation.
+- [ ] Run exact-head CI and Android instrumentation before wiring the distinct HUBSYNC2 UI.
+
+Design: `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. This is a design checkpoint only; no source implementation, tests, build, APK, device validation, release, or merge is claimed.
