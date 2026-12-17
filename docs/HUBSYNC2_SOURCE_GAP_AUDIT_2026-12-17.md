@@ -1,0 +1,84 @@
+# HUBSYNC2 Source Gap Audit — 2026-12-17
+
+**Branch:** `fix/sync-reconciliation-theme-2026-12-17`  
+**Audited head:** `77e5d1c6da7edde11dd0e3368a8c9ed0dee620c2`  
+**Scope:** reuse audit of the existing HUBSYNC2 implementation; no application source changes.
+
+## Executive result
+
+HUBSYNC2 is partially implemented in the active branch. It must not be rebuilt from scratch. The current source contains the P-256 identity protocol, Android Keystore identity, bounded three-message handshake codec, process-local session state machine, authenticated trusted-device roster, persistent HMAC replay journal, enrollment coordinator, and both JVM and Android instrumentation tests.
+
+The active product flow is still HUBSYNC1. `PairingActivity` starts `SyncManager` and renders `SyncContent()`; the visible flow creates/imports `HUBSYNC1:` codes through `SyncPrefs`. The coordinator explicitly says it is not wired to UI or transport. HUBSYNC2 is therefore groundwork, not an available trusted-pairing feature.
+
+## Existing implementation verified in source
+
+| Area | Current source | Status |
+|---|---|---|
+| Canonical identity | `DeviceIdentityProtocol.kt` | P-256/SHA-256 fingerprint and 128-bit device ID derivation |
+| Private identity | `AndroidKeystoreDeviceIdentityStore.kt` | Non-exportable Android Keystore P-256 key; fail-closed loading |
+| Handshake codec | `PairingHandshakeProtocol.kt` | HUBSYNC2 invitation, response, confirmation; bounded versioned encoding and role-separated signatures |
+| Session state | `PairingHandshakeSessionRegistry.kt` | Ordered roles/phases, TTL, pending cap, mutable-input snapshots |
+| Persistent replay journal | `PairingSessionReplayJournal.kt` + contract | AtomicFile + Keystore HMAC; fail-closed on read/key/integrity errors |
+| Trusted roster | `TrustedDeviceStore.kt` | Atomic authenticated roster, validated public-key binding, approve/revoke |
+| Enrollment orchestration | `PairingTrustEnrollmentCoordinator.kt` | Human-supplied independent fingerprint comparison and trust persistence |
+| Tests | `androidApp/src/test` and `androidApp/src/androidTest` | JVM protocol/state/coordinator tests plus Android Keystore/journal/roster instrumentation tests |
+
+Historical implementation evidence was retrieved by exact commit:
+- `65bec4d08a12499bb55215a743afc63bdea6c8f1` — initial HUBSYNC2 source primitives and tests recorded.
+- `642a18ff1300f53aeb1e64d633eb4fa3725eccf4` — signed-confirmation enrollment hardening documented.
+- `5bd56cfcf841129266c5a8918d85e125c6a22ca3` — mutable session input isolation documented.
+
+The current branch contains the corresponding source and test files. These historical commits are ancestors of the audited head; the source must be reused and extended, not duplicated.
+
+## Blocking gaps found in the current implementation
+
+### 1. No active HUBSYNC2 user journey or transport integration
+
+- The current pairing screen still creates/imports HUBSYNC1 codes.
+- The active UI does not instantiate the HUBSYNC2 coordinator, Keystore identity store, or trusted roster.
+- There is no verified end-to-end exchange of the three HUBSYNC2 message types through a user-facing QR/manual workflow.
+- No HUBSYNC2 transport negotiation or canonical identity propagation into DNS-SD/LAN/Relay has been established.
+- Preserve HUBSYNC1 pairing and stored secrets; never silently upgrade or fall back between versions.
+
+### 2. No final responder approval acknowledgement to the initiator
+
+The initiator's `approveInitiatorPeer()` persists the responder in its local trusted roster and consumes its session as soon as it creates the signed confirmation. The responder only persists the initiator after receiving that confirmation and independently approving its fingerprint. The current three-message flow has no final authenticated acknowledgement telling the initiator that the responder completed approval.
+
+This is not proof that the responder approved the initiator. Before trusted-roster membership authorizes v2 transport or recipient delivery, add an explicit final acknowledgement (or a durable pending/confirmed trust state) so both sides can distinguish:
+- locally approved / awaiting peer approval;
+- mutually confirmed and transport-eligible;
+- rejected, cancelled, expired, or persistence-failed.
+
+The Android instrumentation test currently asserts the initiator roster contains the responder before the responder has approved the initiator. Keep that behavior only as a clearly non-mutual pending state; do not let it qualify as a mutually trusted recipient.
+
+### 3. Replay journal's 256-entry eviction weakens single-use semantics
+
+The persistent journal intentionally evicts the oldest ID after 256 entries. Its instrumentation test explicitly verifies that the first ID disappears after 257 registrations. Since invitations currently have no authenticated expiry timestamp, an old invitation may become admissible again after its ID is evicted. The bounded cache therefore does not provide indefinite one-time replay rejection.
+
+Before enabling v2, revise the replay design so its boundedness and acceptance window are consistent. Options must be reviewed for fail-closed behavior (for example, authenticated invitation expiry/epoch semantics or a non-forgetting replay representation). Add a regression test proving an expired/evicted invitation cannot be replayed into a new trusted session. Do not merely increase the cache size.
+
+### 4. Android persistence tests are not JVM unit tests
+
+The Android Keystore, AtomicFile replay journal, and trusted roster integration tests live under `androidApp/src/androidTest`. A successful `testDebugUnitTest` run does not prove these tests ran. Require an explicit instrumentation runner/device/emulator result for those tests before claiming Android persistence validation.
+
+### 5. Compatibility and identity migration remain unimplemented
+
+- HUBSYNC1 transport IDs are 8 lowercase hex characters; HUBSYNC2 canonical IDs are 32 lowercase hex characters derived from the public-key fingerprint.
+- No authenticated legacy-to-canonical identity binding exists.
+- Current message IDs, DNS-SD attribution, Relay receipt v1, and LAN ACK callback identity remain in the legacy namespace.
+- Do not truncate, infer, or map IDs by display name, address, service name, or topic.
+- Keep old outbox messages parseable/retryable while introducing a versioned canonical-ID path.
+
+## Closed implementation sequence
+
+1. **Reuse and harden HUBSYNC2 foundations:** close replay-window semantics; add explicit pending-vs-mutual trust and final responder acknowledgement; add v1/v2 downgrade-separation tests.
+2. **Build the separate HUBSYNC2 UI journey:** create invitation → scan/enter → response → independently compare full fingerprints on both devices → confirmation → final approval acknowledgement. Keep HUBSYNC1 as a separate legacy route.
+3. **Persist and activate only mutual trust:** use the existing Keystore identity and authenticated roster; add trust listing/revocation UI and process-restart recovery.
+4. **Migrate transport identity safely:** authenticated legacy bridge, versioned message IDs/Relay receipts, canonical peer ID carried through LAN send and ACK, legacy outbox compatibility.
+5. **Implement durable recipient ACK aggregation:** snapshot trusted recipients; deduplicate LAN/Relay receipts by canonical ID; wait for every snapshot recipient.
+6. **Only then implement image batches:** whole-batch preflight, one sequential worker, bounded chunk streaming, resumable progress, visible retry and completion states.
+7. **Run verification:** JVM tests, Android instrumentation, exact-head CI, then two physical-device LAN/Relay pairing and round-trip tests.
+
+## Verification boundary
+
+This audit inspected source and test files on the branch. It did not execute Gradle/JVM tests or Android instrumentation, change application source, build an APK, verify physical devices, create a release, or merge anything. Those remain open gates.
