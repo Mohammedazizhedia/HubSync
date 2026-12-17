@@ -205,6 +205,10 @@ private fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, o
     )
 }
 
+// Replace only the alpha byte while preserving the RGB channels.
+private fun withAlpha(color: Int, alpha: Int): Int =
+    (color and 0x00FFFFFF) or ((alpha.coerceIn(0, 255) and 0xFF) shl 24)
+
 // ---------- معاينة حية للرف ----------
 
 @Composable
