@@ -1,8 +1,8 @@
 # HubSync — Project State
 
-**Last updated:** 2026-12-16 19:20 EET  
+**Last updated:** 2026-12-17 13:02 EET  
 **Repository:** https://github.com/Mohammedazizhedia/HubSync  
-**Active branch:** `rebuild/stable-c31058-feedback`  
+**Active branch:** `fix/sync-reconciliation-theme-2026-12-17`  
 **Main branch:** untouched; no merge authorized.
 
 ## Identity and release checkpoints
@@ -11,7 +11,8 @@
 - Signing certificate SHA-256: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34` — matches the established persistent signing identity.
 - V1 Stable rollback: run `49368100804`, commit `008d8617bf8937ebcedb8ad157ca278b6a7a6461`.
 - V2 last delivered: run `49847162889`, commit `10866f4941484cf4a8cdc1b7134e870f1c2f2fde`.
-- Latest cumulative candidate: run **756** `49849830213`, exact HEAD `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`.
+- Last successful cumulative candidate: run **756** `49849830213`, exact HEAD `3b78d03e0e62d6fd1918ca66fadc0257240a9a42`.
+- Newer docs-only source head before this batch: `0ffd26fedbf2e98ed3a4e36cae9a55e6c36b7e31`; run 760 `49857373063` built Debug/Release successfully but unit-test dependency resolution failed because Maven Central returned the JUnit/Hamcrest JARs as unavailable (not a Kotlin compile/test assertion failure).
 - Release artifact: `HubSync-v1.0.4-build332-release`, artifact ID `17024501201`, ZIP SHA-256 `f590e09a5b2fdf1ef4833dc1a49171558898e2b6655764c8ede1add4a8e8c4ac`.
 - Debug artifact: `HubSync-v1.0.4-build332-debug`, artifact ID `17023053623`.
 - Run 756 exact-head Debug, signed Release, Unit Tests, XML validation, APK naming and artifact uploads all passed.
@@ -20,7 +21,7 @@
 ## Active approved feedback batch — 2026-12-17
 
 - Branch: `fix/sync-reconciliation-theme-2026-12-17`.
-- Base: `0ffd26fedbf2e98ed3a4e36cae9a55e6c36b7e31`; tracking commit: `203d50da4097b8eb13daf35798455f7bef1b7afa`.
+- Base: `0ffd26fedbf2e98ed3a4e36cae9a55e6c36b7e31`; tracking commits: `203d50da4097b8eb13daf35798455f7bef1b7afa`, `5fe7de0efc6af62a5c282b4263993e8baa34f1e0`.
 - Scope and acceptance gates: `docs/FEEDBACK_BATCH_2026-12-17.md`.
 - Priority order: (1) initial history union/backfill with privacy selection and tombstones, (2) image delivery and visible retry states, (3) QR pairing feedback/trust, (4) initial shelf theme resolution, (5) defer card/group layout redesign until these pass.
 - User clarified the shelf must start light when the app is in Day mode and must follow theme changes without a second toggle.
