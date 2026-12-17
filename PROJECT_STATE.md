@@ -223,3 +223,15 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - Build remains version `1.0.4`, build `332`; no version increment. Artifacts are CI candidates, not device-validated release deliverables. Android instrumentation and physical two-device validation remain open.
 - PR #4 remains draft and unmerged. `main`, package ID, and signing identity remain unchanged.
 
+
+
+## HUBSYNC2 mutual-trust checkpoint — 2026-12-17 23:xx EET
+
+- Active security branch: `fix/atomic-mutual-trust-store-2026-12-17`; current docs/source head at handover: `4e7370b77fe5d10b5f4ab4e264a1436e21f1d12e`. PR #5 remains Draft; PR #4 and PR #1 remain Draft; main is untouched.
+- PR #5 Release build succeeded. Android Keystore/AtomicFile instrumentation job was cancelled before emulator setup completed; a targeted retry is now queued/in progress. No Android instrumentation pass is claimed.
+- Updated `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md` and `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md` against the PR #5 source. These are the current security handover documents.
+- Verified PR #5 contains authenticated atomic mutual-trust state, pending transcript recovery, exact signed responder ACK persistence/retry, and signed ACK-delivery receipt validation before exact-ACK removal.
+- Replay journal remains no-eviction and HMAC-authenticated, but HMAC does not prevent restoring an older valid file. No rollback-resistant epoch/high-water anchor exists.
+- Active pairing UI and `SyncManager` remain HUBSYNC1-only. Legacy backfill ledger is for explicitly selected history/content items, not HUBSYNC1 pairing identity migration.
+- Remaining order: (1) pass exact-source Android instrumentation; (2) design/review rollback-resistant replay epoch; (3) integrate HUBSYNC2 pairing UI; (4) integrate canonical identity and mutual trust into LAN/Relay; (5) explicit legacy pairing coexistence/migration; (6) two-device acceptance.
+- No merge, release, APK handoff, package-ID change, signing-key change, or physical-device validation is claimed.
