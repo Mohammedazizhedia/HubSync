@@ -17,6 +17,15 @@
 - Run 756 exact-head Debug, signed Release, Unit Tests, XML validation, APK naming and artifact uploads all passed.
 - CI evidence: https://github.com/Mohammedazizhedia/HubSync/actions/runs/49849830213
 
+## Active approved feedback batch — 2026-12-17
+
+- Branch: `fix/sync-reconciliation-theme-2026-12-17`.
+- Base: `0ffd26fedbf2e98ed3a4e36cae9a55e6c36b7e31`; tracking commit: `203d50da4097b8eb13daf35798455f7bef1b7afa`.
+- Scope and acceptance gates: `docs/FEEDBACK_BATCH_2026-12-17.md`.
+- Priority order: (1) initial history union/backfill with privacy selection and tombstones, (2) image delivery and visible retry states, (3) QR pairing feedback/trust, (4) initial shelf theme resolution, (5) defer card/group layout redesign until these pass.
+- User clarified the shelf must start light when the app is in Day mode and must follow theme changes without a second toggle.
+- No code fix, APK, physical-device verification, release, or merge is claimed by this tracking commit. V1 and V2 release checkpoints remain unchanged.
+
 ## Latest implemented feedback
 - Cards use the organized group-like treatment and a card-type-specific overflow menu.
 - Text card label is replaced by `Add name` / `إضافة اسم`; long-press opens the naming dialog.
