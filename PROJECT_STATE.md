@@ -116,3 +116,11 @@ User clarified that selecting multiple images (including batches of 20) must cre
 ### Recipient ACK aggregation gate — 2026-12-17
 
 A deeper transport audit found that current `DELIVERED` is not proof that every intended device received a message: LAN starts one sender loop per discovered peer but the first ACK can transition the shared outbox record to terminal; Relay likewise marks it delivered on the first authenticated recipient receipt. With LAN and Relay enabled, both routes run independently and no durable intended-recipient set is tracked. The batch queue therefore needs a per-batch recipient policy and durable per-recipient ACK ledger before it may advance. No code or delivery guarantee is claimed for this gate yet.
+
+
+### Durable recipient delivery policy decision — 2026-12-17
+
+- Defined the batch recipient policy in `docs/RECIPIENT_DELIVERY_LEDGER_SPEC.md`: snapshot every currently paired/trusted device when the batch is approved; use stable device IDs; deduplicate LAN and Relay receipts by recipient identity.
+- A message is COMPLETE only after every recipient in that snapshot has durably acknowledged. Offline recipients remain pending; newly paired devices are not silently added. Explicit user removal/cancellation must be visible as a partial result.
+- This is a specification/decision only. The current first-ACK Outbox transition remains unchanged and unsafe for multi-recipient batch advancement. No source implementation, APK, device test, release, or merge is claimed.
+- Next implementation slice: add atomic recipient ledger and tests, then wire LAN peer-ID ACKs and Relay receipts before building the sequential image worker.
