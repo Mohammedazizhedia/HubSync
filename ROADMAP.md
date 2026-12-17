@@ -571,3 +571,10 @@ Source tracing of `PairingActivity`, `SyncContent`, `SyncPrefs`, and the scanner
 - [ ] Verify pairing and reconnect behavior on two physical devices.
 
 **Gate:** do not start recipient-specific ACK aggregation or sequential image batches until the active pairing route can provide authenticated canonical peer IDs. Preserve all existing v1 pairing state and history during migration. This is source-level diagnosis only; no implementation/build/device result is claimed.
+
+
+## P3 — HUBSYNC2 reuse and hardening gate — 2026-12-17
+
+Existing HUBSYNC2 code is present and must be reused. Do not rebuild it from scratch. The active UI remains HUBSYNC1. Before wiring HUBSYNC2, close the three-message trust asymmetry (final authenticated responder approval acknowledgement or explicit pending/confirmed states), repair replay-window semantics (the current 256-ID journal evicts old IDs without authenticated invitation expiry), add downgrade-separation tests, and run Android instrumentation separately from JVM tests. Then wire the separate v2 UI, persist mutual trust, migrate to canonical transport IDs with legacy compatibility, implement per-recipient ACK aggregation, and only then begin sequential image batches.
+
+Detailed source evidence and acceptance criteria: `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`. No application source implementation or test/device validation is claimed by this documentation checkpoint.
