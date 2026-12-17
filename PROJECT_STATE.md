@@ -85,3 +85,10 @@ Latest source inspection confirms the following; this is an implementation audit
 - Planned presets: 4 MiB Light, 5 MiB recommended default after chunk-transfer verification, 10 MiB, and 25 MiB large mode.
 - **Not implemented yet:** current sender/receiver still enforce 4 MiB; no larger limit is exposed as functional. Do not raise the limit before bounded chunk streaming, durable resume, SHA-256 verification, receiver enforcement, visible failure/retry states, and automated/device tests are complete.
 - Resource safeguards required: one bounded image worker initially, disk-backed chunk assembly, no whole-image RAM buffering, text sync unaffected, and stale partial-transfer cleanup.
+
+
+## Multi-image batch requirement — 2026-12-17
+
+User clarified that selecting multiple images (including batches of 20) must create one batch job, not 20 parallel sends. The queue is sequential (one active image transfer initially). The size limit applies per image, not to the aggregate batch size. Before sending the first item, preflight the entire selection; if any image exceeds the configured cap, pause the whole batch and show the exact files/sizes with an explicit one-time batch allowance or persistent setting change. Never silently omit an image or send only the smaller subset. Persist order/progress, resume after process/network interruption, retry without duplicates, and report completed/pending/confirmed-skipped items. See `docs/IMAGE_SYNC_SIZE_POLICY.md`.
+
+**Status:** requirement documented only; no batch queue, preflight UI, sequential worker, or chunk transfer is claimed implemented yet.
