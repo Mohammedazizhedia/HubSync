@@ -68,7 +68,7 @@ class PairingTrustEnrollmentCoordinatorTest {
 
             // Simulate process death on the responder after the verified confirmation
             // was durably attached to its pending transcript.
-            val responderAfterRestart = PairingTrustEnrollmentCoordinator(context, rosterB)
+            val responderAfterRestart = PairingTrustEnrollmentCoordinator(PairingHandshakeSessionRegistry(), rosterB)
             val exactAck = responderAfterRestart.approveResponderPeer(
                 invitation.sessionId, receivedConfirmation, localA.fingerprint, localB
             )
@@ -77,7 +77,7 @@ class PairingTrustEnrollmentCoordinatorTest {
             assertEquals(exactAck, responderAfterRestart.loadRetryableAcknowledgement(invitation.sessionId))
 
             // Simulate process death on the initiator before the ACK is delivered.
-            val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(context, rosterA)
+            val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(PairingHandshakeSessionRegistry(), rosterA)
             assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, exactAck!!))
             assertTrue(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
             assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
