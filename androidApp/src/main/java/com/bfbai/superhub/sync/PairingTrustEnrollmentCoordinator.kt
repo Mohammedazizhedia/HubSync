@@ -68,8 +68,13 @@ internal class PairingTrustEnrollmentCoordinator(
 
     @Synchronized
     fun inspectResponse(response: PairingResponse): PairingSessionTrustReview? {
+        val state = pairingState ?: return null
         if (!sessions.acceptResponse(response)) return null
-        return sessions.initiatorTrustReview(response.sessionId)
+        val review = sessions.initiatorTrustReview(response.sessionId) ?: return null
+        val invitationCode = PairingHandshakeProtocol.encodeInvitation(review.invitation) ?: return null
+        val responseCode = PairingHandshakeProtocol.encodeResponse(review.response) ?: return null
+        if (!state.saveInitiatorPending(response.sessionId, invitationCode, responseCode, PENDING_CONFIRMATION_MARKER)) return null
+        return review
     }
 
     /** Saves the exact transcript before returning the signed confirmation to transport. */
@@ -80,7 +85,13 @@ internal class PairingTrustEnrollmentCoordinator(
         localInitiator: PairingLocalIdentity
     ): PairingConfirmation? {
         val state = pairingState ?: return null
-        val review = sessions.initiatorTrustReview(sessionId) ?: return null
+        val review = sessions.initiatorTrustReview(sessionId) ?: run {
+            val pending = state.loadInitiatorPending(sessionId) ?: return null
+            val invitation = PairingHandshakeProtocol.decodeInvitation(pending.invitationCode) ?: return null
+            val response = PairingHandshakeProtocol.decodeResponse(pending.responseCode) ?: return null
+            PairingSessionTrustReview(invitation, response,
+                response.responder.copy(publicKeyEncoded = response.responder.publicKeyEncoded.copyOf()))
+        }
         val invitation = review.invitation
         val remote = review.remoteIdentity
         if (independentlyConfirmedFingerprint != remote.fingerprint ||
@@ -95,7 +106,7 @@ internal class PairingTrustEnrollmentCoordinator(
         val invitationCode = PairingHandshakeProtocol.encodeInvitation(invitation) ?: return null
         val responseCode = PairingHandshakeProtocol.encodeResponse(review.response) ?: return null
         val confirmationCode = PairingHandshakeProtocol.encodeConfirmation(confirmation) ?: return null
-        if (!state.saveInitiatorPending(sessionId, invitationCode, responseCode, confirmationCode)) return null
+        if (!state.updatePendingConfirmation(sessionId, confirmationCode)) return null
         return confirmation
     }
 
@@ -129,6 +140,8 @@ internal class PairingTrustEnrollmentCoordinator(
         if (!state.updatePendingConfirmation(sessionId, confirmationCode)) return null
         return review
     }
+
+    private companion object { const val PENDING_CONFIRMATION_MARKER = "HUBSYNC2:WAITING_CONFIRMATION" }
 
     /** Compatibility overload intentionally fails closed: signing requires local responder identity. */
     @Synchronized
