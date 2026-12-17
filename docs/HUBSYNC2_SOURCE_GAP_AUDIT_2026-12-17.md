@@ -50,13 +50,13 @@ This is not proof that the responder approved the initiator. Before trusted-rost
 - mutually confirmed and transport-eligible;
 - rejected, cancelled, expired, or persistence-failed.
 
-The Android instrumentation test currently asserts the initiator roster contains the responder before the responder has approved the initiator. Keep that behavior only as a clearly non-mutual pending state; do not let it qualify as a mutually trusted recipient.
+The Android instrumentation test currently asserts the initiator roster contains the responder before the responder has approved the initiator. Keep that behavior only as a clearly non-mutual pending state; do not let it qualify as a mutually trusted recipient. The proposed protocol-v3 exchange and durable state rules are specified in `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`.
 
 ### 3. Replay journal's 256-entry eviction weakens single-use semantics
 
 The initial journal implementation evicted the oldest ID after 256 entries, which made an old invitation admissible again after eviction. This was corrected in source commit `ceb0fe1`: previously seen IDs are no longer evicted. The journal now rejects any new ID once its 256-entry capacity is reached, preserving all prior replay records and failing closed. Instrumentation regression test commit `a5bdfbf` verifies that the 257th ID is rejected, the first 256 remain persisted, and neither the first nor the rejected ID can be registered again.
 
-**Operational limitation:** after 256 lifetime HUBSYNC2 invitation IDs have been recorded, new invitations cannot be accepted. A separately designed, authenticated identity/replay-state reset or expiry/epoch migration is still required before production rollout. Do not clear the journal or rotate its HMAC key automatically; that would erase replay history.
+**Operational limitation:** after 256 lifetime HUBSYNC2 invitation IDs have been recorded by one installation, new invitations cannot be accepted. This is not a limit on devices, files, or transfers. A separately designed authenticated epoch/expiry migration is required before production rollout. Do not clear the journal or rotate its HMAC key automatically; that would erase replay history. The proposed signed-invitation epoch/high-water-mark design is specified in `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`.
 
 ### 4. Android persistence tests are not JVM unit tests
 
@@ -83,3 +83,8 @@ The Android Keystore, AtomicFile replay journal, and trusted roster integration 
 ## Verification boundary
 
 This follow-up changed the replay journal and its Android instrumentation regression test only. GitHub source writes were confirmed. Gradle/JVM tests and Android instrumentation were not executed; no APK, physical-device validation, release, or merge is claimed.
+
+
+## Follow-up design checkpoint — 2026-12-17
+
+A focused protocol design was added at `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. It defines signed expiring invitations, per-initiator monotonic epochs, a bounded 256-ID replay set per identity/epoch, crash-safe epoch advancement, explicit pending versus mutually confirmed trust, a responder-signed approval acknowledgement, idempotent retries, and acceptance tests. This is design only: no protocol-v3 implementation or validation is claimed.
