@@ -184,3 +184,17 @@ The following implementation has been added on branch `fix/atomic-mutual-trust-s
 - Signed expiring invitations, epoch transition atomicity, rollback handling, full failure-injection tests, and HUBSYNC1 downgrade-separation tests remain open.
 - The coordinator is not yet wired to the pairing UI or LAN/Relay transport. No peer is authorized for transport from this code alone.
 - No merge, release, APK delivery, or physical two-device validation is claimed.
+
+
+## H. Follow-up audit — 2026-12-17 (after PR #5 implementation)
+
+This section supersedes earlier statements above where the implementation status has since changed.
+
+- The responder-signed approval acknowledgement is implemented in the coordinator/protocol. The responder stores the exact ACK atomically with its confirmed peer; the initiator promotes only after validating the ACK.
+- A signed ACK-delivery receipt protocol is also present. The responder deletes the exact persisted ACK only after validating the receipt against the trusted initiator identity. This is not an ACK-expiry policy: bounded retention/expiry and cleanup remain to be specified and implemented.
+- The exact PR #5 Release build succeeded. The exact-head Android instrumentation job is still in progress; the API 34 emulator installation step has not completed, so no instrumentation pass is claimed yet. An earlier attempt was rate-limited by Maven Central HTTP 429 before tests started.
+- The replay journal remains HMAC-authenticated and no-eviction, but no rollback-resistant epoch/high-water anchor is implemented. An older valid authenticated file can still be restored; integrity authentication alone does not establish freshness.
+- The active UI and `SyncManager` remain HUBSYNC1-only. The legacy backfill ledger covers explicitly selected content/history items, not migration of HUBSYNC1 pairing secrets or short transport identities into HUBSYNC2 canonical identities.
+- HUBSYNC2 transport integration, explicit legacy pairing migration, and physical two-device acceptance remain blocked.
+
+The current consolidated gap list and execution order are maintained in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
