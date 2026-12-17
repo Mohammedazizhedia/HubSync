@@ -222,4 +222,42 @@ internal class PairingTrustEnrollmentCoordinator(
     /** Returns the exact responder ACK for a retry after process/network interruption. */
     fun loadRetryableAcknowledgement(sessionId: String): String? =
         pairingState?.loadResponderAck(sessionId)
+
+    /** Creates a signed receipt only after the exact ACK is durably present on the initiator. */
+    @Synchronized
+    fun createAcknowledgementDeliveryReceipt(
+        sessionId: String,
+        exactAcknowledgementCode: String,
+        localInitiator: PairingLocalIdentity
+    ): String? {
+        val state = pairingState ?: return null
+        if (state.loadResponderAck(sessionId) != exactAcknowledgementCode) return null
+        val acknowledgement = PairingApprovalAcknowledgementProtocol.decode(exactAcknowledgementCode) ?: return null
+        if (acknowledgement.sessionId != sessionId ||
+            acknowledgement.initiatorDeviceId != localInitiator.deviceId ||
+            acknowledgement.initiatorFingerprint != localInitiator.fingerprint
+        ) return null
+        val receipt = PairingAcknowledgementReceiptProtocol.create(exactAcknowledgementCode, localInitiator)
+            ?: return null
+        return PairingAcknowledgementReceiptProtocol.encode(receipt)
+    }
+
+    /** Removes the responder's retryable ACK only after verifying the initiator's signed receipt. */
+    @Synchronized
+    fun acceptAcknowledgementDeliveryReceipt(
+        sessionId: String,
+        receiptCode: String
+    ): Boolean {
+        val state = pairingState ?: return false
+        val exactAck = state.loadResponderAck(sessionId) ?: return false
+        val receipt = PairingAcknowledgementReceiptProtocol.decode(receiptCode) ?: return false
+        if (receipt.sessionId != sessionId) return false
+        val acknowledgement = PairingApprovalAcknowledgementProtocol.decode(exactAck) ?: return false
+        val initiator = state.listTrusted()?.firstOrNull {
+            it.deviceId == acknowledgement.initiatorDeviceId &&
+                it.fingerprint == acknowledgement.initiatorFingerprint
+        } ?: return false
+        if (!PairingAcknowledgementReceiptProtocol.verify(exactAck, receipt, initiator)) return false
+        return state.removeResponderAckAfterReceipt(sessionId, exactAck)
+    }
 }
