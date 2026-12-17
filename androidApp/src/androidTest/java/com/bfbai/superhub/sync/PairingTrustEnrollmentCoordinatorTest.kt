@@ -73,15 +73,16 @@ class PairingTrustEnrollmentCoordinatorTest {
                 invitation.sessionId, receivedConfirmation, localA.fingerprint, localB
             )
             assertNotNull(exactAck)
+            val ackCode = exactAck ?: error("Responder did not produce a durable ACK")
             assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
-            assertEquals(exactAck, responderAfterRestart.loadRetryableAcknowledgement(invitation.sessionId))
+            assertEquals(ackCode, responderAfterRestart.loadRetryableAcknowledgement(invitation.sessionId))
 
             // Simulate process death on the initiator before the ACK is delivered.
             val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(PairingHandshakeSessionRegistry(), rosterA)
-            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, exactAck!!))
+            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, ackCode))
             assertTrue(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
             assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
-            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, exactAck))
+            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, ackCode))
             assertTrue(rosterA.listTrusted()?.size == 1)
             assertTrue(rosterB.listTrusted()?.size == 1)
         } finally {
