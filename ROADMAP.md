@@ -613,3 +613,15 @@ Design: `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. This
 - [ ] Implement signed expiring invitations, monotonic epochs and crash-safe replay-state transition.
 
 Source: `PairingApprovalAcknowledgementProtocol.kt`; test: `PairingApprovalAcknowledgementProtocolTest.kt`. This is a cryptographic/wire primitive only; coordinator, persistence, UI, and transport are not wired.
+
+
+### HUBSYNC2 — coordinator/roster audit refinement — 2026-12-17
+
+- [x] Confirm current initiator-side premature enrollment: confirmation creation is followed by persistence in the confirmed roster before responder approval.
+- [x] Confirm the current roster format has no Pending state; preserve `HSTRUST1` compatibility and keep pending records outside `listTrusted`/`isTrusted`.
+- [x] Identify the Android instrumentation assertion that currently encodes the premature-trust behavior and must be replaced.
+- [ ] Enumerate every roster consumer and define a separate authenticated pending + responder ACK outbox store, with crash-safe promotion and idempotent retries.
+- [ ] Change the coordinator/session state so the initiator session remains recoverable until a valid responder ACK is verified.
+- [ ] Only after durable mutual confirmation, expose the peer to canonical transport identity migration; HUBSYNC1 remains separate.
+
+This is a source-inspection checkpoint only. No application code or tests were changed or executed.
