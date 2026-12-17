@@ -3,7 +3,7 @@ name: HubSync Build and Test
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'rebuild/**']
+    branches: [main, 'rebuild/**', 'fix/**']
   pull_request:
     branches: [main]
 
