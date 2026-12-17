@@ -3,6 +3,7 @@ package com.bfbai.superhub.sync
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,17 +66,24 @@ class PairingTrustEnrollmentCoordinatorTest {
             assertNotNull(responderReview)
             assertTrue(rosterB.listTrusted().orEmpty().isEmpty())
 
-            assertFalse(
-                responder.approveResponderPeer(
-                    invitation.sessionId,
-                    receivedConfirmation,
-                    localA.fingerprint
-                )
+            // Simulate process death on the responder after the verified confirmation
+            // was durably attached to its pending transcript.
+            val responderAfterRestart = PairingTrustEnrollmentCoordinator(context, rosterB)
+            val exactAck = responderAfterRestart.approveResponderPeer(
+                invitation.sessionId, receivedConfirmation, localA.fingerprint, localB
             )
-            assertTrue(rosterA.listTrusted().orEmpty().isEmpty())
-            assertTrue(rosterB.listTrusted().orEmpty().isEmpty())
-            assertFalse(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
-            assertFalse(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
+            assertNotNull(exactAck)
+            assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
+            assertEquals(exactAck, responderAfterRestart.loadRetryableAcknowledgement(invitation.sessionId))
+
+            // Simulate process death on the initiator before the ACK is delivered.
+            val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(context, rosterA)
+            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, exactAck!!))
+            assertTrue(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
+            assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
+            assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, exactAck))
+            assertTrue(rosterA.listTrusted()?.size == 1)
+            assertTrue(rosterB.listTrusted()?.size == 1)
         } finally {
             resources.cleanup()
         }
