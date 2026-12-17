@@ -53,3 +53,32 @@
 - Immediate implementation gate: authenticated versioned trust state repository with confirmed/pending/outbox namespaces and crash-safe HSTRUST1 migration. Do not wire HUBSYNC2 transport until durable mutual confirmation works.
 - Preserve HUBSYNC1 behavior, application ID, signing key, and `main`. No APK delivery or merge has been approved.
 
+
+
+## 2026-12-17 — HUBSYNC2 mutual trust follow-up
+
+**Active branch:** `fix/atomic-mutual-trust-store-2026-12-17`  
+**Latest docs/source head:** `4e7370b77fe5d10b5f4ab4e264a1436e21f1d12e`  
+**Draft PR #5:** mutual-trust persistence/coordinator; keep Draft. PR #4 and PR #1 also remain Draft.
+
+### Verified
+- Release build succeeded for PR #5 source.
+- PR #5 contains authenticated AtomicFile mutual-trust state, restart-recoverable transcripts, exact signed responder ACK persistence/retry, initiator promotion only after ACK verification, and signed ACK-delivery receipt validation before exact-ACK removal.
+- Refreshed security audit: `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
+- Refreshed protocol/epoch design checkpoint: `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`.
+
+### Not verified / blockers
+- Android instrumentation job was cancelled before emulator setup completed. A targeted retry is in progress; do not claim test pass.
+- HMAC replay journal has no rollback-resistant freshness anchor; old valid snapshot restoration is not prevented.
+- UI and SyncManager remain HUBSYNC1-only; HUBSYNC2 is not active for pairing or transport.
+- Explicit HUBSYNC1 identity migration and physical two-device acceptance remain open.
+- ACK receipt validation exists, but bounded expiry/retention policy remains open.
+
+### Continue in this order
+1. Confirm targeted Android instrumentation result.
+2. Review a defensible rollback-resistant epoch/recovery design before implementation.
+3. Integrate a separate HUBSYNC2 QR/manual pairing journey with fingerprint review.
+4. Integrate canonical identity and mutually confirmed trust into LAN and Relay; preserve HUBSYNC1.
+5. Define explicit legacy pairing migration/coexistence and complete two-device acceptance.
+
+Do not merge, release, deliver an APK, change application ID/signing key, or claim device verification without explicit approval/evidence.
