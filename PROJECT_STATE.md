@@ -101,3 +101,13 @@ User clarified that selecting multiple images (including batches of 20) must cre
 - The current receiver handles a single complete image envelope; there is no chunk assembly/resume protocol or durable per-image receipt state for a multi-image batch.
 - The batch requirement and implementation sequence are now recorded in `docs/IMAGE_SYNC_SIZE_POLICY.md`.
 - **Implementation status remains OPEN:** no larger size cap exposed, no sequential acknowledged batch queue, no preflight UI, and no chunked transfer claimed. Existing 4 MiB ceiling remains unchanged. No build, device test, or merge is claimed for this audit.
+
+
+### Multi-image entry-point trace — 2026-12-17
+
+- Confirmed actual entry point: `ShareReceiverActivity`, registered for `ACTION_SEND` and `ACTION_SEND_MULTIPLE` image shares in `AndroidManifest.xml`.
+- `ACTION_SEND_MULTIPLE` currently extracts the URI list but starts one raw thread per URI; each completion calls fire-and-forget `HistoryRepository.addImage`. This is neither ordered batch intake nor whole-batch preflight.
+- The history watcher starts an independent image coroutine per eligible item. The 4 MiB skip and whole-file `readBytes()` remain in `SyncManager.sendImage`.
+- `ImageStore.saveFromUri` does use bounded 64 KiB copying into app-private storage, with a separate 50 MiB import ceiling. This does not remove the sync-side 4 MiB ceiling.
+- Existing transport primitives are more capable than the first audit summary: durable encrypted outbox exists; LAN sender supports recipient ACK; Relay has an authenticated receipt topic/poller and marks outbox messages delivered on a matching receipt. Nevertheless, `dispatch()` is asynchronous and starts LAN/Relay independently. The batch worker needs an explicit completion contract across the enabled routes before it can advance.
+- **Next code boundary:** make `ShareReceiverActivity` own the whole selected batch, stage and preflight every URI, then pass the approved ordered set to a durable single-worker scheduler. Avoid the ordinary per-item watcher path for batch imports until the scheduler owns dispatch. No code implementation or device validation is claimed yet.
