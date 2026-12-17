@@ -3,28 +3,22 @@ package com.bfbai.superhub.sync
 import android.content.Context
 
 /**
- * Coordinates the human-gated trust transition around the HUBSYNC2 handshake.
- *
- * The caller must only pass a fingerprint after the user has compared the
- * displayed full fingerprint with the other installation over a trusted,
- * independent channel. Merely scanning/copying a pairing code is not that
- * independent comparison.
- *
- * This class is deliberately not wired to UI or transport activation yet.
+ * Human-gated HUBSYNC2 enrollment. Confirmed trust is committed only after the
+ * responder has persisted its signed ACK, and the initiator has verified it.
+ * Transport activation remains a separate, deliberately unwired gate.
  */
 internal class PairingTrustEnrollmentCoordinator(
     private val sessions: PairingHandshakeSessionRegistry,
     private val approvePeer: (TrustedDeviceRecord) -> Boolean,
-    private val nowMillis: () -> Long = System::currentTimeMillis
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val pairingState: AtomicPairingStateRepository? = null
 ) {
-    /** Production adapter: persist approvals through the authenticated roster. */
     internal constructor(
         sessions: PairingHandshakeSessionRegistry,
         trustedDevices: TrustedDeviceStore,
         nowMillis: () -> Long = System::currentTimeMillis
-    ) : this(sessions, trustedDevices::approvePeer, nowMillis)
+    ) : this(sessions, trustedDevices::approvePeer, nowMillis, trustedDevices.stateRepository())
 
-    /** Production wiring: durable replay protection and authenticated peer roster. */
     internal constructor(
         context: Context,
         trustedDevices: TrustedDeviceStore,
@@ -35,11 +29,16 @@ internal class PairingTrustEnrollmentCoordinator(
             replayJournal = AndroidPairingSessionReplayJournal(context)
         ),
         trustedDevices::approvePeer,
-        nowMillis
+        nowMillis,
+        trustedDevices.stateRepository()
     )
 
     @Synchronized
-    fun cancel(sessionId: String): Boolean = sessions.cancel(sessionId)
+    fun cancel(sessionId: String): Boolean {
+        val memoryRemoved = sessions.cancel(sessionId)
+        val durableRemoved = pairingState?.cancelOrExpirePending(sessionId) == true
+        return memoryRemoved || durableRemoved
+    }
 
     @Synchronized
     fun createInvitation(localInitiator: PairingLocalIdentity): PairingInvitation? {
@@ -52,32 +51,35 @@ internal class PairingTrustEnrollmentCoordinator(
         invitation: PairingInvitation,
         localResponder: PairingLocalIdentity
     ): PairingResponse? {
+        val state = pairingState ?: return null
         if (!sessions.registerResponderInvitation(invitation, localResponder)) return null
         val response = PairingHandshakeProtocol.createResponse(invitation, localResponder)
-        if (response == null || !sessions.acceptResponderResponse(response)) {
+        val invitationCode = PairingHandshakeProtocol.encodeInvitation(invitation)
+        val responseCode = response?.let(PairingHandshakeProtocol::encodeResponse)
+        if (response == null || !sessions.acceptResponderResponse(response) ||
+            invitationCode == null || responseCode == null ||
+            !state.saveResponderPending(invitation.sessionId, invitationCode, responseCode)
+        ) {
             sessions.cancel(invitation.sessionId)
             return null
         }
         return response
     }
 
-    /** Verifies the response and returns the remote identity for fingerprint review. */
     @Synchronized
     fun inspectResponse(response: PairingResponse): PairingSessionTrustReview? {
         if (!sessions.acceptResponse(response)) return null
         return sessions.initiatorTrustReview(response.sessionId)
     }
 
-    /**
-     * Enrolls the responder only after the user confirms its exact fingerprint.
-     * A null result means mismatch, failed persistence, invalid session, or signing failure.
-     */
+    /** Saves the exact transcript before returning the signed confirmation to transport. */
     @Synchronized
     fun approveInitiatorPeer(
         sessionId: String,
         independentlyConfirmedFingerprint: String,
         localInitiator: PairingLocalIdentity
     ): PairingConfirmation? {
+        val state = pairingState ?: return null
         val review = sessions.initiatorTrustReview(sessionId) ?: return null
         val invitation = review.invitation
         val remote = review.remoteIdentity
@@ -90,46 +92,117 @@ internal class PairingTrustEnrollmentCoordinator(
         val confirmation = PairingHandshakeProtocol.createConfirmation(
             invitation, review.response, localInitiator
         ) ?: return null
-        // Fail closed until the authenticated pending-state repository and
-        // durable responder-ACK outbox are integrated. Local fingerprint
-        // approval authorizes sending this confirmation, not trusting the peer.
+        val invitationCode = PairingHandshakeProtocol.encodeInvitation(invitation) ?: return null
+        val responseCode = PairingHandshakeProtocol.encodeResponse(review.response) ?: return null
+        val confirmationCode = PairingHandshakeProtocol.encodeConfirmation(confirmation) ?: return null
+        if (!state.saveInitiatorPending(sessionId, invitationCode, responseCode, confirmationCode)) return null
         return confirmation
     }
 
-    /** Verifies the initiator's signed confirmation before showing its fingerprint for review. */
+    /**
+     * Verifies and durably attaches the initiator confirmation. If process memory
+     * was lost, the authenticated saved invitation/response are used to rebuild review.
+     */
     @Synchronized
     fun inspectConfirmation(
         sessionId: String,
         confirmation: PairingConfirmation
     ): PairingSessionTrustReview? {
-        if (confirmation.sessionId != sessionId ||
-            !sessions.verifyResponderConfirmation(confirmation)
-        ) return null
-        return sessions.responderTrustReview(sessionId)
+        if (confirmation.sessionId != sessionId) return null
+        val state = pairingState ?: return null
+        val inMemoryReview = sessions.responderTrustReview(sessionId)
+        val review = if (inMemoryReview != null &&
+            sessions.verifyResponderConfirmation(confirmation)
+        ) {
+            inMemoryReview
+        } else {
+            val pending = state.loadInitiatorPending(sessionId) ?: return null
+            val invitation = PairingHandshakeProtocol.decodeInvitation(pending.invitationCode) ?: return null
+            val response = PairingHandshakeProtocol.decodeResponse(pending.responseCode) ?: return null
+            if (!PairingHandshakeProtocol.verifyConfirmation(invitation, response, confirmation)) return null
+            PairingSessionTrustReview(
+                invitation, response,
+                invitation.initiator.copy(publicKeyEncoded = invitation.initiator.publicKeyEncoded.copyOf())
+            )
+        }
+        val confirmationCode = PairingHandshakeProtocol.encodeConfirmation(confirmation) ?: return null
+        if (!state.updatePendingConfirmation(sessionId, confirmationCode)) return null
+        return review
     }
 
-    /**
-     * Enrolls the initiator only after the responder user independently confirms
-     * the initiator fingerprint. Trust persistence must succeed before consuming
-     * the pending responder session.
-     */
+    /** Compatibility overload intentionally fails closed: signing requires local responder identity. */
     @Synchronized
     fun approveResponderPeer(
         sessionId: String,
         confirmation: PairingConfirmation,
         independentlyConfirmedFingerprint: String
-    ): Boolean {
-        val review = sessions.responderTrustReview(sessionId) ?: return false
-        val remote = review.remoteIdentity
-        if (confirmation.sessionId != sessionId ||
-            independentlyConfirmedFingerprint != remote.fingerprint ||
-            !sessions.verifyResponderConfirmation(confirmation)
-        ) return false
+    ): Boolean = false
 
-        // Do not enroll from the three-message handshake. Trust promotion
-        // requires the signed HUBSYNC3-ACK plus an atomic durable commit of
-        // the confirmed peer and exact retryable ACK. That repository contract
-        // is not wired here yet, so responder approval remains fail-closed.
-        return false
+    /**
+     * Responder approval: validates the persisted transcript, signs the final ACK,
+     * then atomically stores the confirmed peer and exact ACK before returning it.
+     */
+    @Synchronized
+    fun approveResponderPeer(
+        sessionId: String,
+        confirmation: PairingConfirmation,
+        independentlyConfirmedFingerprint: String,
+        localResponder: PairingLocalIdentity
+    ): String? {
+        val state = pairingState ?: return null
+        val pending = state.loadInitiatorPending(sessionId) ?: return null
+        val invitation = PairingHandshakeProtocol.decodeInvitation(pending.invitationCode) ?: return null
+        val response = PairingHandshakeProtocol.decodeResponse(pending.responseCode) ?: return null
+        val storedConfirmation = PairingHandshakeProtocol.decodeConfirmation(pending.confirmationCode) ?: return null
+        val remote = invitation.initiator
+        if (confirmation.sessionId != sessionId ||
+            PairingHandshakeProtocol.encodeConfirmation(confirmation) !=
+                PairingHandshakeProtocol.encodeConfirmation(storedConfirmation) ||
+            independentlyConfirmedFingerprint != remote.fingerprint ||
+            !PairingHandshakeProtocol.verifyConfirmation(invitation, response, confirmation) ||
+            localResponder.deviceId != response.responder.deviceId ||
+            localResponder.fingerprint != response.responder.fingerprint ||
+            !localResponder.publicKeyEncoded.contentEquals(response.responder.publicKeyEncoded)
+        ) return null
+
+        val acknowledgement = PairingApprovalAcknowledgementProtocol.create(
+            invitation, response, confirmation, localResponder
+        ) ?: return null
+        val acknowledgementCode = PairingApprovalAcknowledgementProtocol.encode(acknowledgement) ?: return null
+        val peer = TrustedDeviceRecord(
+            remote.deviceId, remote.fingerprint, remote.publicKeyEncoded.copyOf(), nowMillis()
+        )
+        if (peer.approvedAtMillis <= 0L ||
+            !state.approveResponderAndStoreAck(sessionId, peer, acknowledgementCode)
+        ) return null
+        sessions.completeResponder(confirmation)
+        return acknowledgementCode
     }
+
+    /** Initiator trusts the responder only after verifying the exact signed ACK. */
+    @Synchronized
+    fun acceptApprovalAcknowledgement(sessionId: String, acknowledgementCode: String): Boolean {
+        val state = pairingState ?: return false
+        val pending = state.loadInitiatorPending(sessionId) ?: return false
+        val invitation = PairingHandshakeProtocol.decodeInvitation(pending.invitationCode) ?: return false
+        val response = PairingHandshakeProtocol.decodeResponse(pending.responseCode) ?: return false
+        val confirmation = PairingHandshakeProtocol.decodeConfirmation(pending.confirmationCode) ?: return false
+        val acknowledgement = PairingApprovalAcknowledgementProtocol.decode(acknowledgementCode) ?: return false
+        if (acknowledgement.sessionId != sessionId ||
+            !PairingApprovalAcknowledgementProtocol.verify(invitation, response, confirmation, acknowledgement)
+        ) return false
+        val remote = response.responder
+        val peer = TrustedDeviceRecord(
+            remote.deviceId, remote.fingerprint, remote.publicKeyEncoded.copyOf(), nowMillis()
+        )
+        if (peer.approvedAtMillis <= 0L ||
+            !state.promoteInitiatorAfterAck(sessionId, peer, acknowledgementCode)
+        ) return false
+        runCatching { sessions.completeInitiator(confirmation) }
+        return true
+    }
+
+    /** Returns the exact responder ACK for a retry after process/network interruption. */
+    fun loadRetryableAcknowledgement(sessionId: String): String? =
+        pairingState?.loadResponderAck(sessionId)
 }
