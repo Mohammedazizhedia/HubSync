@@ -202,3 +202,14 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - Confirmed current public-to-package API boundary: `approvePeer`, `listTrusted`, `isTrusted`, `revokePeer`. Keep the confirmed-only semantics of `listTrusted`/`isTrusted` intact during migration.
 - Coordinator still prematurely persists initiator-side trust; responder approval has no durable exact-ACK outbox; isolated ACK primitive is not wired. Existing coordinator Android test still asserts the unsafe early-trust behavior.
 - Next: implement and test the single authenticated HSTRUST1-compatible state repository before coordinator rewiring. Inspection only; no source edits/tests/build/APK/device validation/release/merge.
+
+
+## HUBSYNC2 fail-closed trust gate — 2026-12-17
+
+- Branch: `fix/sync-reconciliation-theme-2026-12-17`.
+- Safety correction: `a47070305a425a0dafe5aab886217f54f0a76329` changes the coordinator so initiator fingerprint approval may produce the signed confirmation but does not persist the responder as trusted or consume the initiator session. Responder-side approval is also blocked from writing the confirmed roster until the final signed ACK and atomic durable ACK-outbox contract are integrated.
+- Regression expectations: `41ae448f52ffad3c157293f936e8199c33ed0195` (JVM) and `359d69e4a8ae07e6e06e20df3bf692d104b26280` (Android instrumentation) assert that the three-message handshake alone enrolls neither peer.
+- Replay fixture correction: `becac15386d0185d8a472d277cfb1c9de561e4e7` removes test-only eviction and checks fail-closed capacity at 256 IDs.
+- **Important:** this is a protective gate, not completion of mutual pairing. The authenticated pending/confirmed/outbox repository, HSTRUST1 migration, durable ACK retry, initiator ACK verification/promotion, invitation expiry/epoch, UI/transport wiring and device validation remain open.
+- CI workflow currently listens to pushes only on `main` and `rebuild/**`; this `fix/**` branch does not trigger push CI. No workflow run or test execution is claimed. Open a draft PR to `main` only to trigger PR validation; do not merge without approval.
+- No APK, release, main merge, package ID change or signing-key change.
