@@ -185,3 +185,12 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - The inspected `SyncManager.kt` still uses legacy `SyncPrefs.deviceId` for message/DNS-SD/Relay identity; no HUBSYNC2 coordinator or trusted-roster wiring was found in that file. Transport integration remains blocked behind canonical identity migration.
 - Added detailed evidence and next safe implementation boundary to `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
 - **Verification:** source inspection and documentation only. No code changes, test execution, Android build, APK, device validation, release, or merge.
+
+
+## HUBSYNC2 atomic trust persistence gate — 2026-12-17
+
+- Confirmed a separate pending/ACK file beside the existing HSTRUST1 roster cannot satisfy the required atomic guarantee for responder approval + exact ACK retry.
+- Design now requires a versioned authenticated repository with separate confirmed and pending/outbox namespaces; only confirmed peers are returned by `listTrusted`/`isTrusted`.
+- HSTRUST1 migration must preserve existing confirmed records and fail closed on missing key/corruption. Initiator transcript promotion and responder peer+ACK persistence must each be one AtomicFile transaction.
+- Detailed API, transitions, bounds, migration, and crash/retry acceptance tests are in section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`.
+- **Verification:** design/documentation only; no source edits, tests, build, APK, device validation, release, or merge.
