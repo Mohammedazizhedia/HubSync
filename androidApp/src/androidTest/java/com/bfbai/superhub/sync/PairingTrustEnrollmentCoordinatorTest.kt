@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PairingTrustEnrollmentCoordinatorTest {
     @Test
-    fun bothDevicesEnrollOnlyAfterTheirOwnFingerprintApproval() {
+    fun neitherDeviceEnrollsBeforeDurableFinalAcknowledgement() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val suffix = System.nanoTime().toString()
         val resources = TestResources(context, suffix)
@@ -51,7 +51,8 @@ class PairingTrustEnrollmentCoordinatorTest {
                 localA
             )
             assertNotNull(confirmation)
-            assertTrue(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
+            assertFalse(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
+            assertTrue(rosterA.listTrusted().orEmpty().isEmpty())
 
             val receivedConfirmation = PairingHandshakeProtocol.decodeConfirmation(
                 PairingHandshakeProtocol.encodeConfirmation(confirmation!!)!!
@@ -64,16 +65,17 @@ class PairingTrustEnrollmentCoordinatorTest {
             assertNotNull(responderReview)
             assertTrue(rosterB.listTrusted().orEmpty().isEmpty())
 
-            assertTrue(
+            assertFalse(
                 responder.approveResponderPeer(
                     invitation.sessionId,
                     receivedConfirmation,
                     localA.fingerprint
                 )
             )
-            assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
-            assertFalse(rosterA.isTrusted(localA.deviceId, localA.fingerprint))
-            assertFalse(rosterB.isTrusted(localB.deviceId, localB.fingerprint))
+            assertTrue(rosterA.listTrusted().orEmpty().isEmpty())
+            assertTrue(rosterB.listTrusted().orEmpty().isEmpty())
+            assertFalse(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
+            assertFalse(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
         } finally {
             resources.cleanup()
         }
