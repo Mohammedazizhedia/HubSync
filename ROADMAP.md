@@ -663,3 +663,18 @@ Source inspection only; no implementation or test result is claimed.
 - [ ] Only then connect canonical identity to transport, per-recipient durable ACK aggregation, and sequential image batches.
 
 **Current branch HEAD at this checkpoint:** `359d69e4a8ae07e6e06e20df3bf692d104b26280`. This closes only the premature-enrollment safety gap by disabling trust promotion; it does not complete pairing or enable HUBSYNC2 transport. No tests/build/APK/device validation/release/merge is claimed.
+
+### HUBSYNC2 — fail-closed gate exact-head CI recovery — 2026-12-17
+
+- [x] Fix the `SettingsActivity.kt` unresolved `withAlpha` compilation error.
+- [x] Validate all 36 Android/resource XML files.
+- [x] Build Debug APK and persistent-signed Release APK at exact head `c6f1f7f836fcf5a51d5e901189711662a0ac046e`.
+- [x] Pass `:androidApp:testDebugUnitTest` and upload both CI artifacts (run `50075059198`).
+- [ ] Run Android instrumentation tests on an emulator/device; JVM CI does not cover Android Keystore/AtomicFile behavior.
+- [ ] Implement authenticated versioned confirmed/pending/ACK-outbox repository and crash-safe HSTRUST1 migration.
+- [ ] Wire responder ACK persistence/retry and initiator verification/promotion; then signed expiry/epoch and replay-state migration.
+- [ ] Only after mutual trust is durable, connect HUBSYNC2 identity to transport, per-recipient ACK aggregation, and sequential image batches.
+- [ ] Physical two-device LAN/Relay validation; keep PR #4 draft and do not merge without explicit approval.
+
+Run: `https://github.com/Mohammedazizhedia/HubSync/actions/runs/50075059198`. Release artifact ID `17127650405`; Debug artifact ID `17125724997`. This is a CI-passing build candidate, not device acceptance or a release.
+
