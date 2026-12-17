@@ -15,6 +15,8 @@ internal class TrustedDeviceStore(
 ) {
     private val state = AtomicPairingStateRepository(context, macAlias, fileName)
 
+    internal fun stateRepository(): AtomicPairingStateRepository = state
+
     fun listTrusted(): List<TrustedDeviceRecord>? = state.listTrusted()
 
     /** Call only after explicit user approval and protocol-level identity verification. */
