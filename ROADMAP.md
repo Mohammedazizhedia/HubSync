@@ -602,3 +602,14 @@ Source: `ceb0fe1956063e0af6a4cb52d7c1fb5a1fe88007`; test: `a5bdfbf21c19c3ccccfb2
 - [ ] Run exact-head CI and Android instrumentation before wiring the distinct HUBSYNC2 UI.
 
 Design: `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. This is a design checkpoint only; no source implementation, tests, build, APK, device validation, release, or merge is claimed.
+
+
+### HUBSYNC2 — first approval-ACK primitive — 2026-12-17
+
+- [x] Add isolated HUBSYNC3 responder approval acknowledgement model/codec/signature primitive, bound to the exact signed confirmation digest and both canonical identities.
+- [x] Add JVM regression tests for valid ACK, altered confirmation/challenge/digest, wrong responder key, malformed/non-canonical code, and oversized signature.
+- [ ] Execute JVM tests and Android build; source writes alone are not verification.
+- [ ] Add durable responder-side ACK storage/retry and initiator pending-to-mutual promotion; keep pending entries ineligible for transport.
+- [ ] Implement signed expiring invitations, monotonic epochs and crash-safe replay-state transition.
+
+Source: `PairingApprovalAcknowledgementProtocol.kt`; test: `PairingApprovalAcknowledgementProtocolTest.kt`. This is a cryptographic/wire primitive only; coordinator, persistence, UI, and transport are not wired.
