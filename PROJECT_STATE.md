@@ -23,9 +23,10 @@
 - Branch: `fix/sync-reconciliation-theme-2026-12-17`.
 - Base: `0ffd26fedbf2e98ed3a4e36cae9a55e6c36b7e31`; tracking commits: `203d50da4097b8eb13daf35798455f7bef1b7afa`, `5fe7de0efc6af62a5c282b4263993e8baa34f1e0`.
 - Scope and acceptance gates: `docs/FEEDBACK_BATCH_2026-12-17.md`.
-- Priority order: (1) initial history union/backfill with privacy selection and tombstones, (2) image delivery and visible retry states, (3) QR pairing feedback/trust, (4) initial shelf theme resolution, (5) defer card/group layout redesign until these pass.
-- User clarified the shelf must start light when the app is in Day mode and must follow theme changes without a second toggle.
-- No code fix, APK, physical-device verification, release, or merge is claimed by this tracking commit. V1 and V2 release checkpoints remain unchanged.
+- Priority order: (1) initial history union/backfill with privacy selection and tombstones, (2) image delivery and visible retry states, (3) QR pairing feedback/trust, (4) initial shelf theme resolution, (5) Settings preview/runtime parity audit and redesign, (6) defer card/group interaction redesign until core behavior passes.
+- User clarified the shelf must start light when the app is in Day mode and must follow theme changes without a second toggle; also requested a professional Settings shelf preview and verification that every exposed setting reaches the live shelf.
+- First source change: `6401728` adds explicit QR scanner result handling for successful HubSync codes, unrelated QR codes, cancellation, missing camera permission, and unreadable results. This is source-level feedback handling only; camera launch, real QR recognition, and end-to-end pairing remain unverified on devices.
+- No APK, physical-device verification, release, or merge is claimed. V1 and V2 release checkpoints remain unchanged.
 
 ## Latest implemented feedback
 - Cards use the organized group-like treatment and a card-type-specific overflow menu.
