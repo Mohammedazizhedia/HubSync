@@ -111,3 +111,12 @@ Safe next slice: introduce a separately authenticated pending-approval/ACK-outbo
 ## Atomic mutual-trust persistence decision — 2026-12-17
 
 The next code change is gated on a single authenticated persistence transaction for responder approval + exact ACK outbox, and initiator pending-transcript promotion. A separate pending file next to HSTRUST1 is insufficient because it cannot atomically commit the responder's confirmed peer and retryable ACK. The implementation design now specifies a versioned state repository, HSTRUST1 migration preserving all existing confirmed peers, bounded pending/outbox namespaces, exact idempotent ACK retry, and fail-closed recovery. See section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. No source code or tests were changed in this checkpoint.
+
+
+## Production call-site enumeration — 2026-12-17
+
+A fresh recursive-tree audit at the branch HEAD `48f4ecaa0241d8b796abcb638abe07ec8633782a` scanned the complete `androidApp` Kotlin/Java source set (35 source/test paths, including all sync-package production files and JVM/Android tests). In production code, `TrustedDeviceStore` is referenced only by `PairingTrustEnrollmentCoordinator`; the roster API surface is limited to `approvePeer`, `listTrusted`, `isTrusted`, and `revokePeer`. No additional production consumer was found in the scanned Android source set. This narrows the compatibility boundary for the atomic repository migration, but does not remove the need to preserve the current trusted-roster API for future transport/UI consumers.
+
+The inspected coordinator still routes both approval methods through the same `approvePeer` callback. Initiator approval persists the responder before the responder's approval and consumes the initiator session. Responder approval persists the initiator after local approval but has no durable ACK outbox. The isolated `HUBSYNC3-ACK` primitive remains unused. The existing Android coordinator test still encodes premature initiator trust and must be rewritten.
+
+**Next implementation gate:** introduce one bounded authenticated repository that preserves `HSTRUST1` records and atomically stores confirmed peers, initiator pending transcripts, and exact responder ACK outbox entries. Do not change coordinator behavior until repository migration and failure/retry tests exist. This is source inspection only; no source code, tests, build, APK, device validation, release, or merge was performed.
