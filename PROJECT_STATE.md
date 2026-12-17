@@ -167,3 +167,11 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - Added `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`: signed expiring invitation, per-initiator monotonic epoch/high-water mark, bounded 256-ID replay set per identity/epoch, crash-safe epoch transition, explicit pending/mutual trust states, responder-signed approval ACK, and idempotent recovery.
 - Linked the design from `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md` and added its closed implementation/test sequence to `ROADMAP.md`.
 - **Status:** documentation/design only. Protocol-v3 code, epoch storage, coordinator changes, tests, CI, APK, physical-device validation, release, and merge remain unstarted/unverified. HUBSYNC1 and `main` remain untouched.
+
+
+### HUBSYNC3 approval acknowledgement primitive — 2026-12-17
+
+- Added `PairingApprovalAcknowledgementProtocol.kt`: a distinct `HUBSYNC3-ACK:` wire message, responder ECDSA signature, and SHA-256 binding to the exact existing signed confirmation plus both canonical device identities and the handshake challenge.
+- Added `PairingApprovalAcknowledgementProtocolTest.kt` covering valid round-trip, confirmation/challenge/digest tampering, wrong responder key, malformed/non-canonical code, and oversized signatures.
+- This primitive is intentionally isolated: no coordinator calls it yet; no durable ACK outbox/retry, pending/confirmed roster state, invitation expiry/epoch, or transport gate is implemented.
+- **Verification:** GitHub source/test writes confirmed; tests and Android compilation have not been run. No APK/device validation/release/merge.
