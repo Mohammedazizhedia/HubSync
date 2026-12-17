@@ -14,9 +14,8 @@ class PairingHandshakeSessionRegistryTest {
         var writeFails = false
         override fun loadSeenSessionIds(): Set<String>? = if (loadFails) null else ids.toSet()
         override fun recordSeenSessionId(sessionId: String): Boolean {
-            if (writeFails || !ids.add(sessionId)) return false
-            while (ids.size > 256) ids.remove(ids.first())
-            return true
+            if (writeFails || sessionId in ids || ids.size >= 256) return false
+            return ids.add(sessionId)
         }
     }
 
@@ -173,6 +172,21 @@ class PairingHandshakeSessionRegistryTest {
         assertTrue(afterRestart.isConsumed(invitation.sessionId))
         assertFalse(afterRestart.registerInitiatorInvitation(invitation))
         assertEquals(0, afterRestart.pendingCount())
+    }
+
+    @Test
+    fun replayJournalCapacityRejectsNewSessionsWithoutEvictingOldIds() {
+        val journal = FakeReplayJournal()
+        val previousIds = (0 until 256).map { "%032x".format(it) }
+        previousIds.forEach { assertTrue(journal.recordSeenSessionId(it)) }
+
+        val registry = PairingHandshakeSessionRegistry({ 55_000L }, replayJournal = journal)
+        val overflow = exchange().invitation
+        assertFalse(registry.registerInitiatorInvitation(overflow))
+        assertEquals(256, journal.ids.size)
+        assertTrue(previousIds.first() in journal.ids)
+        assertTrue(previousIds.last() in journal.ids)
+        assertFalse(journal.recordSeenSessionId(previousIds.first()))
     }
 
     @Test
