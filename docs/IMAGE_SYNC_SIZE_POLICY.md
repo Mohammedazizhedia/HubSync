@@ -101,3 +101,18 @@ The active branch source was inspected before changing the transport:
 6. Add automated tests and two-device LAN/Relay validation before closing the feature.
 
 **No source implementation is claimed by this audit.** The current 4 MiB limit remains in force; larger files remain unsupported until the above protocol is implemented. The user's sequential multi-image batch requirement is accepted and remains open.
+
+
+### Actual multi-image entry-point audit — 2026-12-17
+
+The entry point is now identified; the earlier uncertainty is resolved:
+
+- `AndroidManifest.xml` declares `ShareReceiverActivity` for both `ACTION_SEND` (`image/*`) and `ACTION_SEND_MULTIPLE` (`image/*`).
+- `ShareReceiverActivity` reads the complete `EXTRA_STREAM` URI list (with `ClipData` fallback), but currently starts one raw background `Thread` per URI. Each thread calls `ImageStore.saveFromUri`; on completion the UI thread independently calls `HistoryRepository.addImage`.
+- There is no whole-selection preflight, ordered durable batch record, user decision screen, or single worker at this entry point. The current “saved” toast can also represent only a subset if individual URI saves fail.
+- Each `addImage` launches a separate repository coroutine. The SyncManager history watcher then launches a separate `sendImage` coroutine for each eligible image, so multi-share naturally fans out into concurrent sends.
+- The repository already has a suspend `addImageAndAwait` persistence result, but the current share activity uses the fire-and-forget `addImage` wrapper. A batch implementation should use an explicit import path and must not trigger the ordinary watcher per image before batch preflight/approval.
+- Important existing transport capability: the durable outbox already persists immutable encrypted envelopes; LAN has matching message ACK handling, and Relay has a separate authenticated recipient-receipt poller. However, `dispatch()` returns immediately and starts enabled LAN/Relay transports independently. A batch scheduler must be built around a well-defined per-peer/per-route completion policy; it cannot infer success from `dispatch()` returning, outbox enqueue, or Relay HTTP publish.
+- Existing `ImageStore.saveFromUri` copies a single source URI to app-private storage with a bounded 64 KiB buffer and a 50 MiB import bound. This is an import/storage bound, not the current 4 MiB sync transport limit, and must not be confused with it.
+
+**Next implementation slice:** refactor `ShareReceiverActivity` into a single batch intake: preserve URI order and grants, inspect every source's size/type/availability before starting network sends, save into app-private durable staging, present one all-or-explicit preflight decision, then hand the approved ordered paths to a durable sequential transfer worker. Do not start by changing the global history watcher or merely adding a mutex around `sendImage`.
