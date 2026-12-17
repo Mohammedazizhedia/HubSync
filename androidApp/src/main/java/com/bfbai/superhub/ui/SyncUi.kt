@@ -55,6 +55,7 @@ import com.bfbai.superhub.sync.SyncManager
 import com.bfbai.superhub.sync.SyncPrefs
 import com.bfbai.superhub.utils.HistoryRepository
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.client.android.Intents
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
@@ -230,16 +231,27 @@ fun SyncContent() {
         Toast.makeText(ctx, m, Toast.LENGTH_LONG).show()
     }
 
-    // Scan the pairing payload directly (CAMERA permission is declared in the app manifest); keep manual paste as a fallback.
+    // Report every scanner outcome. A cancelled scan or a denied camera permission
+    // must never look like a button that did nothing.
     val pairingQrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
         val scanned = result.contents?.trim()
-        if (!scanned.isNullOrEmpty()) {
-            if (scanned.startsWith("HUBSYNC1:")) {
+        when {
+            !scanned.isNullOrEmpty() && scanned.startsWith("HUBSYNC1:") -> {
                 input = scanned
                 dlg = "enter"
-                toast(tr("تم قراءة كود الربط. راجعه واضغط ربط.", "Pairing code scanned. Review it and tap Pair."))
-            } else {
-                toast(tr("رمز QR لا يحتوي على كود HubSync صالح.", "This QR code does not contain a valid HubSync pairing code."))
+                toast(tr("تمت قراءة رمز HubSync. راجعه واضغط ربط.", "HubSync QR scanned. Review it and tap Pair."))
+            }
+            !scanned.isNullOrEmpty() -> {
+                toast(tr("الرمز المقروء ليس رمز ربط HubSync. جرّب رمز الجهاز الآخر أو أدخل الكود يدويًا.", "This QR is not a HubSync pairing code. Scan the other device's code or enter it manually."))
+            }
+            result.originalIntent?.hasExtra(Intents.Scan.MISSING_CAMERA_PERMISSION) == true -> {
+                toast(tr("لم يُسمح للتطبيق باستخدام الكاميرا. امنح HubSync إذن الكاميرا من إعدادات التطبيق ثم أعد المسح.", "Camera permission was denied. Allow camera access for HubSync in app settings, then scan again."))
+            }
+            result.originalIntent == null -> {
+                toast(tr("تم إلغاء مسح QR. اضغط مسح مرة أخرى أو أدخل الكود يدويًا.", "QR scanning was cancelled. Scan again or enter the code manually."))
+            }
+            else -> {
+                toast(tr("لم تتم قراءة الرمز. ثبّت الكاميرا على رمز HubSync وحاول مرة أخرى.", "The QR code was not read. Hold the camera steady over the HubSync code and try again."))
             }
         }
     }
