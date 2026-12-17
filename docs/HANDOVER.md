@@ -40,3 +40,16 @@
 - Preserve application ID `com.bfbai.superhub`, persistent signing key and user data.
 - Never claim device validation before it occurs.
 - Keep `main` untouched pending explicit approval.
+
+## 2026-12-17 — Active HUBSYNC2 safety branch
+
+**Active branch:** `fix/sync-reconciliation-theme-2026-12-17`  
+**Exact-head CI candidate:** `c6f1f7f836fcf5a51d5e901189711662a0ac046e`  
+**Draft PR:** https://github.com/Mohammedazizhedia/HubSync/pull/4 (do not merge)
+
+- Exact-head Actions run `50075059198` passed XML validation, Debug, persistent-signed Release, JVM Unit Tests, and both artifact uploads.
+- Release artifact ID `17127650405`; Debug artifact ID `17125724997`. Release signing fingerprint matches the established persistent key.
+- This is not device validation. Android instrumentation and physical two-device LAN/Relay pairing remain open.
+- Immediate implementation gate: authenticated versioned trust state repository with confirmed/pending/outbox namespaces and crash-safe HSTRUST1 migration. Do not wire HUBSYNC2 transport until durable mutual confirmation works.
+- Preserve HUBSYNC1 behavior, application ID, signing key, and `main`. No APK delivery or merge has been approved.
+
