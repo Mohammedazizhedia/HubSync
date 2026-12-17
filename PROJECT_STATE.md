@@ -92,3 +92,12 @@ Latest source inspection confirms the following; this is an implementation audit
 User clarified that selecting multiple images (including batches of 20) must create one batch job, not 20 parallel sends. The queue is sequential (one active image transfer initially). The size limit applies per image, not to the aggregate batch size. Before sending the first item, preflight the entire selection; if any image exceeds the configured cap, pause the whole batch and show the exact files/sizes with an explicit one-time batch allowance or persistent setting change. Never silently omit an image or send only the smaller subset. Persist order/progress, resume after process/network interruption, retry without duplicates, and report completed/pending/confirmed-skipped items. See `docs/IMAGE_SYNC_SIZE_POLICY.md`.
 
 **Status:** requirement documented only; no batch queue, preflight UI, sequential worker, or chunk transfer is claimed implemented yet.
+
+
+### Image batch transport source audit — 2026-12-17
+
+- Confirmed in active source: watcher starts one image coroutine per eligible item; `sendImage` uses whole-file `readBytes()`; files above 4 MiB are only logged and skipped.
+- `dispatch()` is fire-and-forget: durable outbox enqueue and Relay publication run asynchronously. A mutex around the file read alone would not enforce “wait for confirmed delivery, then send next”.
+- The current receiver handles a single complete image envelope; there is no chunk assembly/resume protocol or durable per-image receipt state for a multi-image batch.
+- The batch requirement and implementation sequence are now recorded in `docs/IMAGE_SYNC_SIZE_POLICY.md`.
+- **Implementation status remains OPEN:** no larger size cap exposed, no sequential acknowledged batch queue, no preflight UI, and no chunked transfer claimed. Existing 4 MiB ceiling remains unchanged. No build, device test, or merge is claimed for this audit.
