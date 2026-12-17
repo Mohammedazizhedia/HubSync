@@ -5,6 +5,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import javax.crypto.KeyGenerator
+import javax.crypto.Mac
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,9 +27,8 @@ class AtomicPairingStateRepositoryTest {
         val alias = "hubsync.test.atomic.migration.$suffix"
         val file = File(context.noBackupFilesDir, fileName)
         try {
-            val legacy = TrustedDeviceStore(context, alias, fileName)
             val oldPeer = newPeer(approvedAt = 1_800_000_000_001L)
-            assertTrue(legacy.approvePeer(oldPeer))
+            writeLegacyHstrust1(file, alias, oldPeer)
             assertTrue(file.readBytes().copyOfRange(0, 8).contentEquals("HSTRUST1".toByteArray()))
 
             val repository = AtomicPairingStateRepository(context, alias, fileName)
@@ -73,6 +76,25 @@ class AtomicPairingStateRepositoryTest {
         } finally {
             cleanup(context, file, alias)
         }
+    }
+
+    private fun writeLegacyHstrust1(file: File, alias: String, peer: TrustedDeviceRecord) {
+        val key = KeyGenerator.getInstance("HmacSHA256", "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
+                .setKeySize(256).setDigests(KeyProperties.DIGEST_SHA256).build())
+        }.generateKey()
+        val payload = java.io.ByteArrayOutputStream().use { buffer ->
+            java.io.DataOutputStream(buffer).use { out ->
+                out.writeInt(1); out.writeInt(1); out.writeUTF(peer.deviceId); out.writeUTF(peer.fingerprint)
+                out.writeInt(peer.publicKeyEncoded.size); out.write(peer.publicKeyEncoded); out.writeLong(peer.approvedAtMillis)
+            }; buffer.toByteArray()
+        }
+        val mac = Mac.getInstance("HmacSHA256").run { init(key); doFinal(payload) }
+        java.io.DataOutputStream(file.outputStream()).use { out ->
+            out.write("HSTRUST1".toByteArray(Charsets.US_ASCII)); out.writeInt(payload.size)
+            out.write(payload); out.writeInt(mac.size); out.write(mac)
+        }
+        payload.fill(0); mac.fill(0)
     }
 
     private fun newPeer(approvedAt: Long): TrustedDeviceRecord {
