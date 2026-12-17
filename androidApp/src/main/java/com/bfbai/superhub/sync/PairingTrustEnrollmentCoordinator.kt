@@ -90,12 +90,9 @@ internal class PairingTrustEnrollmentCoordinator(
         val confirmation = PairingHandshakeProtocol.createConfirmation(
             invitation, review.response, localInitiator
         ) ?: return null
-        val approvedAt = nowMillis().takeIf { it > 0L } ?: return null
-        val record = TrustedDeviceRecord(
-            remote.deviceId, remote.fingerprint,
-            remote.publicKeyEncoded.copyOf(), approvedAt
-        )
-        if (!sessions.completeInitiator(confirmation) { approvePeer(record) }) return null
+        // Fail closed until the authenticated pending-state repository and
+        // durable responder-ACK outbox are integrated. Local fingerprint
+        // approval authorizes sending this confirmation, not trusting the peer.
         return confirmation
     }
 
@@ -129,11 +126,10 @@ internal class PairingTrustEnrollmentCoordinator(
             !sessions.verifyResponderConfirmation(confirmation)
         ) return false
 
-        val approvedAt = nowMillis().takeIf { it > 0L } ?: return false
-        val record = TrustedDeviceRecord(
-            remote.deviceId, remote.fingerprint,
-            remote.publicKeyEncoded.copyOf(), approvedAt
-        )
-        return sessions.completeResponder(confirmation) { approvePeer(record) }
+        // Do not enroll from the three-message handshake. Trust promotion
+        // requires the signed HUBSYNC3-ACK plus an atomic durable commit of
+        // the confirmed peer and exact retryable ACK. That repository contract
+        // is not wired here yet, so responder approval remains fail-closed.
+        return false
     }
 }
