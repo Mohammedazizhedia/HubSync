@@ -52,8 +52,11 @@ internal object DeviceIdentityProtocol {
 
     fun sign(proof: DeviceIdentityProof, privateKey: PrivateKey): ByteArray? {
         val message = canonicalBytes(proof) ?: return null
+        val ecParameters = (privateKey as? ECKey)?.params
+        // Hardware-backed Android Keystore handles can expose no EC parameters.
+        // In that case let the cryptographic provider validate the opaque key at initSign.
         if (!privateKey.algorithm.equals("EC", ignoreCase = true) ||
-            (privateKey as? ECKey)?.params?.curve?.field?.fieldSize != 256
+            (ecParameters != null && ecParameters.curve.field.fieldSize != 256)
         ) {
             message.fill(0)
             return null
