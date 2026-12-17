@@ -194,3 +194,11 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - HSTRUST1 migration must preserve existing confirmed records and fail closed on missing key/corruption. Initiator transcript promotion and responder peer+ACK persistence must each be one AtomicFile transaction.
 - Detailed API, transitions, bounds, migration, and crash/retry acceptance tests are in section F of `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`.
 - **Verification:** design/documentation only; no source edits, tests, build, APK, device validation, release, or merge.
+
+
+## HUBSYNC2 production roster consumer enumeration — 2026-12-17
+
+- Re-scanned the complete Android Kotlin/Java source/test path set at branch HEAD `48f4ecaa0241d8b796abcb638abe07ec8633782a` (35 paths). Within production Android code, `TrustedDeviceStore` is consumed only by `PairingTrustEnrollmentCoordinator`; no additional roster consumers were found.
+- Confirmed current public-to-package API boundary: `approvePeer`, `listTrusted`, `isTrusted`, `revokePeer`. Keep the confirmed-only semantics of `listTrusted`/`isTrusted` intact during migration.
+- Coordinator still prematurely persists initiator-side trust; responder approval has no durable exact-ACK outbox; isolated ACK primitive is not wired. Existing coordinator Android test still asserts the unsafe early-trust behavior.
+- Next: implement and test the single authenticated HSTRUST1-compatible state repository before coordinator rewiring. Inspection only; no source edits/tests/build/APK/device validation/release/merge.
