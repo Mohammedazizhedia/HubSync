@@ -159,3 +159,11 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - Regression test: `a5bdfbf21c19c3ccccfb21741a651766cd556028`. Updated Android instrumentation test verifies 256 IDs remain persisted and ID 257 is rejected; prior IDs cannot be registered again.
 - This intentionally creates a hard lifetime capacity of 256 invitation IDs until a separately reviewed authenticated expiry/epoch/reset mechanism is designed. No automatic journal clearing or HMAC-key rotation is allowed.
 - **Verification boundary:** source/test commits confirmed; no Gradle/JVM execution, Android instrumentation, APK, physical-device validation, release, or merge claimed.
+
+
+## HUBSYNC2 replay epoch and mutual-trust design — 2026-12-17
+
+- Clarified the existing 256 limit: one app installation can currently persist at most 256 accepted HUBSYNC2 invitation IDs across all peers/roles for its lifetime. It is not a device, image, or transfer limit. At capacity, new invitations fail closed; old IDs are never evicted.
+- Added `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`: signed expiring invitation, per-initiator monotonic epoch/high-water mark, bounded 256-ID replay set per identity/epoch, crash-safe epoch transition, explicit pending/mutual trust states, responder-signed approval ACK, and idempotent recovery.
+- Linked the design from `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md` and added its closed implementation/test sequence to `ROADMAP.md`.
+- **Status:** documentation/design only. Protocol-v3 code, epoch storage, coordinator changes, tests, CI, APK, physical-device validation, release, and merge remain unstarted/unverified. HUBSYNC1 and `main` remain untouched.
