@@ -39,8 +39,16 @@
 
 **Acceptance:** fresh install in Day mode opens a light shelf; Dark/Day/System changes update the shelf immediately; restart preserves the selected mode; custom shelf settings are not unexpectedly erased.
 
-### Deferred — visual rearrangement
-- Card/group header re-layout, count/icon chips, Paste count, and action-card menu redesign remain deferred until the sync and important functional fixes above pass.
+### P1 — Settings shelf preview and configuration parity
+- Replace the two-card mock with a substantially faithful, responsive shelf preview that reflects the real panel, handle, group/card hierarchy, typography, icon treatment, spacing, gradients, borders, opacity, and selected visual preset.
+- Audit every shelf-related setting exposed in Settings against its actual runtime consumer. A control is not complete merely because it saves or changes the preview; verify that the live shelf receives the value and refreshes without restarting or toggling another setting.
+- Keep preview-only sample content clearly separate from real clipboard/history data; never expose private clipboard contents in the preview.
+- Preserve existing preference keys and customized values during migration or redesign.
+
+**Acceptance:** every displayed setting has a documented runtime consumer and a deterministic verification step; changing it updates the preview immediately and the live shelf at the next safe refresh; restart retains the value; no setting silently resets another.
+
+### Deferred — card/group interaction redesign
+- Full redesign of card/group headers, count/icon chips, Paste count, and contextual action-card menus remains after sync, QR, theme, and settings-to-runtime parity are stable.
 
 ## Verification gates
 - Add deterministic unit tests for identity union, duplicate handling, tombstone precedence, metadata preservation, image transfer bounds/retry, and theme resolution.
