@@ -380,7 +380,6 @@ internal class AtomicPairingStateRepository(
 
     private fun samePeer(a: TrustedDeviceRecord, b: TrustedDeviceRecord): Boolean =
         a.deviceId == b.deviceId && a.fingerprint == b.fingerprint &&
-            a.approvedAtMillis == b.approvedAtMillis &&
             MessageDigest.isEqual(a.publicKeyEncoded, b.publicKeyEncoded)
 
     private fun copyRecord(value: TrustedDeviceRecord) =
