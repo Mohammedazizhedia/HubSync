@@ -88,3 +88,8 @@ This follow-up changed the replay journal and its Android instrumentation regres
 ## Follow-up design checkpoint — 2026-12-17
 
 A focused protocol design was added at `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md`. It defines signed expiring invitations, per-initiator monotonic epochs, a bounded 256-ID replay set per identity/epoch, crash-safe epoch advancement, explicit pending versus mutually confirmed trust, a responder-signed approval acknowledgement, idempotent retries, and acceptance tests. This is design only: no protocol-v3 implementation or validation is claimed.
+
+
+## Approval acknowledgement primitive checkpoint — 2026-12-17
+
+An isolated `HUBSYNC3-ACK:` protocol primitive was added in `PairingApprovalAcknowledgementProtocol.kt`. The responder signature binds the session/challenge, both canonical identities, and SHA-256 digest of the exact signed initiator confirmation. A JVM test file covers signature verification, exact-confirmation binding, tampering, wrong responder key, and bounded canonical wire encoding. It is not connected to the enrollment coordinator or persistence: the initiator still cannot rely on this ACK until durable pending/confirmed state and retry handling are implemented. Tests/build were not executed.
