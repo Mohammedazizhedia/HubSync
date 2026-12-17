@@ -74,6 +74,31 @@ internal class AtomicPairingStateRepository(
         writeState(state.copy(pendingInitiators = state.pendingInitiators + candidate))
     }
 
+    /** Restores the exact initiator transcript after process death for ACK verification. */
+    fun loadInitiatorPending(sessionId: String): PendingInitiator? = synchronized(LOCK) {
+        if (!validSessionId(sessionId)) return@synchronized null
+        readState()?.pendingInitiators?.firstOrNull { it.sessionId == sessionId }
+    }
+
+    /** Compatibility operation for explicit, already-approved peer enrollment. */
+    fun approvePeer(peerRecord: TrustedDeviceRecord): Boolean = synchronized(LOCK) {
+        val peer = copyRecord(peerRecord)
+        if (!validRecord(peer)) return@synchronized false
+        val state = readStateForMutation() ?: return@synchronized false
+        val existing = state.confirmedPeers.firstOrNull { it.deviceId == peer.deviceId }
+        if (existing != null) return@synchronized samePeer(existing, peer)
+        if (state.confirmedPeers.size >= MAX_PEERS) return@synchronized false
+        writeState(state.copy(confirmedPeers = state.confirmedPeers + peer))
+    }
+
+    /** Removes a confirmed peer without touching pending handshakes or ACK history. */
+    fun revokePeer(deviceId: String): Boolean = synchronized(LOCK) {
+        if (!validDeviceId(deviceId)) return@synchronized false
+        val state = readStateForMutation() ?: return@synchronized false
+        if (state.confirmedPeers.none { it.deviceId == deviceId }) return@synchronized true
+        writeState(state.copy(confirmedPeers = state.confirmedPeers.filterNot { it.deviceId == deviceId }))
+    }
+
     /**
      * Responder-side commit: peer trust and the exact retryable ACK enter the same
      * AtomicFile transaction. An identical retry is idempotent; conflicting retries fail.
