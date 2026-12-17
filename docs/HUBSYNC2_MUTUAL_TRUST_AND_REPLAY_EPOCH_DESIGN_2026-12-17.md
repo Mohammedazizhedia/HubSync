@@ -1,7 +1,7 @@
 # HUBSYNC2 — Mutual Trust and Replay Epoch Design
 
 Date: 2026-12-17
-Status: DESIGN PROPOSAL — NOT IMPLEMENTED
+Status: PARTIALLY IMPLEMENTED — mutual-trust persistence/coordinator code added; exact-head CI pending; replay epochs and transport remain unimplemented
 
 ## Scope
 
@@ -165,3 +165,22 @@ Bound total file size, peer count, pending sessions, ACK outbox entries, string 
 - Existing HUBSYNC1 secrets, roster data, and transport remain untouched.
 
 This refinement is design-only. It deliberately precedes code changes because independent roster and ACK files cannot provide the required single-transaction responder guarantee without a recovery protocol.
+
+
+## G. Implementation checkpoint — 2026-12-17 (code added; verification pending)
+
+The following implementation has been added on branch `fix/atomic-mutual-trust-store-2026-12-17`:
+
+- `AtomicPairingStateRepository.kt`: one HMAC-authenticated `AtomicFile` envelope for confirmed peers, pending invitation/response/confirmation transcripts, and exact responder ACK retry data. Existing `HSTRUST1` bytes are read with the original Keystore alias and are upgraded to `HSTRUST2` only on a successful state write. Missing keys or failed authentication remain fail-closed.
+- `TrustedDeviceStore.kt`: compatibility facade now reads/writes confirmed peers through that shared repository.
+- `PairingTrustEnrollmentCoordinator.kt`: responder transcripts are persisted before response handoff; initiator transcripts are persisted before fingerprint approval is completed; confirmation is attached durably; responder approval stores the peer and exact signed ACK in one transaction; initiator promotes only after verifying the ACK. A restarted coordinator can resume from the authenticated transcript, and the responder can retrieve the exact ACK for retry.
+- Instrumentation coverage added/updated for authentic HSTRUST1 migration, atomic responder peer+ACK persistence, restart recovery on both sides, duplicate ACK idempotency, tampered ACK rejection, and fingerprint mismatch.
+
+### Not yet accepted / remaining gates
+
+- The newest CI run must pass on the exact current branch head. Earlier runs were cancelled while a stale emulator instrumentation job remained active; no success is claimed for the new code.
+- ACK outbox expiry/retention and cleanup policy still needs implementation so the bounded outbox does not become a permanent pairing ceiling.
+- The replay journal's 256-session lifetime ceiling still has no authenticated epoch/high-water implementation. Do not clear it or increase the cap as a workaround.
+- Signed expiring invitations, epoch transition atomicity, rollback handling, full failure-injection tests, and HUBSYNC1 downgrade-separation tests remain open.
+- The coordinator is not yet wired to the pairing UI or LAN/Relay transport. No peer is authorized for transport from this code alone.
+- No merge, release, APK delivery, or physical two-device validation is claimed.
