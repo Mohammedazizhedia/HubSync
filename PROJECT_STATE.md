@@ -213,3 +213,13 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - **Important:** this is a protective gate, not completion of mutual pairing. The authenticated pending/confirmed/outbox repository, HSTRUST1 migration, durable ACK retry, initiator ACK verification/promotion, invitation expiry/epoch, UI/transport wiring and device validation remain open.
 - CI workflow currently listens to pushes only on `main` and `rebuild/**`; this `fix/**` branch does not trigger push CI. No workflow run or test execution is claimed. Open a draft PR to `main` only to trigger PR validation; do not merge without approval.
 - No APK, release, main merge, package ID change or signing-key change.
+
+## 2026-12-17 — Exact-head CI recovery: Build 332 candidate
+
+- Fixed the Kotlin compilation error in `SettingsActivity.kt` by restoring the local alpha-byte compositing helper used by the shelf preview. Commit: `c6f1f7f836fcf5a51d5e901189711662a0ac046e`.
+- Exact-head GitHub Actions run `50075059198` completed successfully: 36 Android/resource XML files validated; Debug APK and persistent-signed Release APK built; `:androidApp:testDebugUnitTest` passed; both artifacts uploaded.
+- Release artifact `HubSync-v1.0.4-build332-release` (ID `17127650405`, SHA-256 `31ace8cdaf914fad37164de4e6d2f5d510e2cfdac06cec6faf63f569cc8ff0cb`); Debug artifact `HubSync-v1.0.4-build332-debug` (ID `17125724997`, SHA-256 `562bd66bbc1db06f6e659303508b5cc0fa194c29e13dfe6e858685f902f2daf9`).
+- Release certificate fingerprint verified against the established persistent key: `14:E5:C1:6F:81:0D:51:0B:51:34:00:DC:F2:7F:92:71:FB:55:90:AE:CE:57:8E:27:EE:1C:D5:4C:A2:9C:6A:34`.
+- Build remains version `1.0.4`, build `332`; no version increment. Artifacts are CI candidates, not device-validated release deliverables. Android instrumentation and physical two-device validation remain open.
+- PR #4 remains draft and unmerged. `main`, package ID, and signing identity remain unchanged.
+
