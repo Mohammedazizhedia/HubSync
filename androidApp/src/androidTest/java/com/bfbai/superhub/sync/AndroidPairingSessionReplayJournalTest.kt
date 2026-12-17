@@ -109,15 +109,19 @@ class AndroidPairingSessionReplayJournalTest {
         }
     }
     @Test
-    fun replayWindowRemainsBoundedToMostRecent256Ids() {
+    fun journalFailsClosedAtCapacityWithoutEvictingPreviouslySeenIds() {
         val fixture = fixture()
         try {
             val ids = (0 until 257).map { index -> "%032x".format(index) }
-            ids.forEach { assertTrue(fixture.journal.recordSeenSessionId(it)) }
+            ids.take(256).forEach { assertTrue(fixture.journal.recordSeenSessionId(it)) }
+            assertFalse(fixture.journal.recordSeenSessionId(ids.last()))
+
             val restored = fixture.journal.loadSeenSessionIds()
             assertEquals(256, restored?.size)
-            assertFalse(ids.first() in restored.orEmpty())
-            assertTrue(ids.last() in restored.orEmpty())
+            assertTrue(ids.first() in restored.orEmpty())
+            assertTrue(ids[255] in restored.orEmpty())
+            assertFalse(fixture.journal.recordSeenSessionId(ids.first()))
+            assertFalse(fixture.journal.recordSeenSessionId(ids.last()))
         } finally {
             cleanup(fixture)
         }
