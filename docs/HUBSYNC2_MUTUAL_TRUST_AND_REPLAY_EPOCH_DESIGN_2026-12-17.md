@@ -46,7 +46,7 @@ Persist, per initiator canonical identity, the highest authenticated epoch accep
 - Lower epoch: reject.
 - Same epoch: consult the exact-ID replay journal; duplicates reject.
 - Higher epoch: accept only after verifying the initiator signature and all invitation checks, then atomically advance the high-water epoch and begin a fresh bounded replay set for that identity/epoch.
-- The high-water mark must survive process death and ordinary app updates.
+- The high-water mark must survive process death and ordinary app updates. Epoch/replay state must be excluded from cloud/device backup and bound to the non-exportable Keystore identity; a missing or mismatched state/key after restore or reinstall requires fail-closed recovery, never an automatic empty journal.
 - If the integrity record is missing, corrupt, rolled back, or cannot be authenticated, fail closed and require a separately designed recovery/re-pair flow. Do not silently reset to epoch zero.
 
 The initiator increments its epoch durably before issuing invitations in that epoch. A full 256-ID set triggers a durable epoch increment and new signed invitations; it does not delete or reopen IDs in the prior epoch. A receiver that accepts the new epoch rejects all older-epoch invitations from that identity, including delayed ones. This intentionally expires outstanding invitations from prior epochs.
@@ -77,7 +77,7 @@ Persist explicit states, not a boolean trusted flag:
 - MUTUALLY_CONFIRMED;
 - REJECTED, CANCELLED, EXPIRED, or PERSISTENCE_ERROR.
 
-The responder must persist its approval and the exact acknowledgement bytes before reporting the acknowledgement as sent. It must be able to resend the same acknowledgement idempotently after process restart until the pending exchange expires or the initiator's acknowledgement is recorded. The initiator must process duplicate acknowledgements idempotently.
+The responder must persist its approval and the exact acknowledgement bytes before reporting the acknowledgement as sent. It must be able to resend the same acknowledgement idempotently after process restart until the pending exchange expires or the initiator's acknowledgement is recorded. The responder may mark its local roster MUTUALLY_CONFIRMED in the same durable transaction that stores its approval and exact acknowledgement: the initiator's signed confirmation already proves the initiator approved the responder. The initiator marks its own roster MUTUALLY_CONFIRMED only after verifying the acknowledgement. The responder must retain and resend the stored acknowledgement idempotently until the session expires; the initiator must process duplicate acknowledgements idempotently.
 
 Only MUTUALLY_CONFIRMED entries may be used for HUBSYNC2 transport, recipient snapshots, or canonical identity migration. Pending entries must not be exposed as paired/trusted recipients.
 
@@ -107,7 +107,7 @@ If the acknowledgement is lost, the initiator remains pending and requests/resca
 - More than 256 legitimate invitations can be handled over time by authenticated epoch advancement without deleting replay history inside an epoch.
 - Replaying any previously accepted invitation from the current or an older epoch is rejected.
 - An unauthenticated party cannot advance an epoch or reset replay state.
-- Crash, backup/restore, clock rollback, HMAC failure, or storage corruption cannot silently reopen an old invitation.
+- Process death, ordinary updates, backup/restore, detected clock rollback, HMAC failure, or storage corruption cannot silently reopen an old invitation. The implementation must explicitly document that a fully privileged rollback of both app-private state and device security state cannot be cryptographically ruled out offline without a hardware monotonic counter or trusted external witness; do not claim protection beyond the platform guarantees.
 - No device becomes transport eligible until both user approvals are cryptographically evidenced and the local record is MUTUALLY_CONFIRMED.
 - Lost/duplicate acknowledgement delivery is recoverable and idempotent.
 - HUBSYNC1 behavior and queued legacy data remain unchanged.
