@@ -175,3 +175,13 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - Added `PairingApprovalAcknowledgementProtocolTest.kt` covering valid round-trip, confirmation/challenge/digest tampering, wrong responder key, malformed/non-canonical code, and oversized signatures.
 - This primitive is intentionally isolated: no coordinator calls it yet; no durable ACK outbox/retry, pending/confirmed roster state, invitation expiry/epoch, or transport gate is implemented.
 - **Verification:** GitHub source/test writes confirmed; tests and Android compilation have not been run. No APK/device validation/release/merge.
+
+
+## HUBSYNC2 coordinator and roster inspection — 2026-12-17
+
+- Confirmed the initiator currently persists the responder into the confirmed `TrustedDeviceStore` before the responder's independent approval. The session registry then consumes the initiator session immediately after that persistence callback.
+- The roster format (`HSTRUST1`, format 1) has no Pending state. Pending approval must use a separate authenticated store/state path; do not expose pending peers through `listTrusted` or `isTrusted`, and do not silently change the existing roster format.
+- The Android coordinator instrumentation test currently asserts the premature initiator trust behavior and must be rewritten to prove the initiator remains ineligible until it verifies the responder's signed ACK.
+- The inspected `SyncManager.kt` still uses legacy `SyncPrefs.deviceId` for message/DNS-SD/Relay identity; no HUBSYNC2 coordinator or trusted-roster wiring was found in that file. Transport integration remains blocked behind canonical identity migration.
+- Added detailed evidence and next safe implementation boundary to `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
+- **Verification:** source inspection and documentation only. No code changes, test execution, Android build, APK, device validation, release, or merge.
