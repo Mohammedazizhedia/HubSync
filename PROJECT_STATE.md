@@ -142,3 +142,12 @@ The HUBSYNC2 handshake, `PairingTrustEnrollmentCoordinator`, Keystore identity s
 **Blocking decision for implementation:** preserve existing HUBSYNC1 sync without silently upgrading it. Introduce a distinct HUBSYNC2 pairing journey with mutual signed confirmation, independent fingerprint comparison, explicit approval on both devices, and durable trust before using canonical 32-character identities for recipient-specific ACKs. Legacy 8-character IDs must never be truncated, guessed, or treated as authenticated v2 identities.
 
 No application source was changed in this checkpoint. No build, tests, APK, device verification, or merge is claimed. The detailed audit and migration gates are recorded in `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`.
+
+
+## HUBSYNC2 source gap audit — 2026-12-17
+
+- Confirmed the branch already contains HUBSYNC2 identity, handshake, Keystore, session registry, persistent replay journal, trusted roster, enrollment coordinator, and JVM/Android instrumentation tests. Historical commits verified: `65bec4d08a12499bb55215a743afc63bdea6c8f1`, `642a18ff1300f53aeb1e64d633eb4fa3725eccf4`, `5bd56cfcf841129266c5a8918d85e125c6a22ca3`.
+- Current UI remains HUBSYNC1 and does not call the HUBSYNC2 coordinator or identity/trust stores.
+- New source-review blockers: (1) three-message handshake has no final authenticated responder-approval acknowledgement to the initiator; local initiator roster enrollment currently precedes responder approval and must not be treated as mutual trust, (2) persistent replay journal evicts oldest IDs after 256 entries, allowing old invitation IDs to become admissible again because invitations have no authenticated expiry, (3) Android Keystore/AtomicFile tests are instrumentation tests and are not covered by JVM unit-test success, (4) canonical 32-character identity is not bridged to legacy 8-character transport identity.
+- Detailed evidence and closed implementation order: `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
+- Source audit only: no app source edits, tests executed, APK, physical-device validation, release, or merge in this checkpoint.
