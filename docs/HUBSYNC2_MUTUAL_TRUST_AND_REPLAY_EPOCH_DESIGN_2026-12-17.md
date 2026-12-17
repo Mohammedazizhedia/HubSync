@@ -112,6 +112,10 @@ If the acknowledgement is lost, the initiator remains pending and requests/resca
 - Lost/duplicate acknowledgement delivery is recoverable and idempotent.
 - HUBSYNC1 behavior and queued legacy data remain unchanged.
 
-## Verification boundary
+## Implementation checkpoint — 2026-12-17
 
-This document is a design proposal only. No protocol-v3 source, epoch repository, coordinator changes, tests, build, APK, physical-device verification, release, or merge is claimed.
+The first isolated cryptographic/wire primitive has now been added:
+- `androidApp/src/main/java/com/bfbai/superhub/sync/PairingApprovalAcknowledgementProtocol.kt` — distinct `HUBSYNC3-ACK:` responder-signed acknowledgement bound to the exact encoded initiator confirmation digest, session challenge, and both canonical identities.
+- `androidApp/src/test/java/com/bfbai/superhub/sync/PairingApprovalAcknowledgementProtocolTest.kt` — JVM regression tests for valid round-trip, altered confirmation/challenge/digest, wrong responder key, malformed/non-canonical encoding, and oversized signatures.
+
+This is only the ACK primitive. The existing coordinator does not call it; there is no durable pending/confirmed roster state, responder ACK outbox/retry, signed expiring v3 invitation, epoch high-water store, crash-safe replay epoch transition, or transport eligibility gate yet. Tests and Android compilation have not been executed. No APK, physical-device verification, release, or merge is claimed.
