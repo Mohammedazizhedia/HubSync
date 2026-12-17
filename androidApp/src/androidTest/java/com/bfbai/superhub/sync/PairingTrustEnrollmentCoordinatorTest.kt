@@ -46,7 +46,9 @@ class PairingTrustEnrollmentCoordinatorTest {
             assertNotNull(initiatorReview)
             assertTrue(rosterA.listTrusted().orEmpty().isEmpty())
 
-            val confirmation = initiator.approveInitiatorPeer(
+            // Recreate the initiator coordinator after response receipt but before confirmation.
+            val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(PairingHandshakeSessionRegistry(), rosterA)
+            val confirmation = initiatorAfterRestart.approveInitiatorPeer(
                 invitation.sessionId,
                 localB.fingerprint,
                 localA
@@ -78,7 +80,8 @@ class PairingTrustEnrollmentCoordinatorTest {
             assertEquals(ackCode, responderAfterRestart.loadRetryableAcknowledgement(invitation.sessionId))
 
             // Simulate process death on the initiator before the ACK is delivered.
-            val initiatorAfterRestart = PairingTrustEnrollmentCoordinator(PairingHandshakeSessionRegistry(), rosterA)
+            val tamperedAck = ackCode.dropLast(1) + if (ackCode.last() == 'A') 'B' else 'A'
+            assertFalse(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, tamperedAck))
             assertTrue(initiatorAfterRestart.acceptApprovalAcknowledgement(invitation.sessionId, ackCode))
             assertTrue(rosterA.isTrusted(localB.deviceId, localB.fingerprint))
             assertTrue(rosterB.isTrusted(localA.deviceId, localA.fingerprint))
