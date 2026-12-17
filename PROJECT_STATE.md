@@ -225,7 +225,7 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 
 
 
-## HUBSYNC2 mutual-trust checkpoint — 2026-12-17 23:xx EET
+## HUBSYNC2 mutual-trust checkpoint — 2026-12-17 (late evening EET)
 
 - Active security branch: `fix/atomic-mutual-trust-store-2026-12-17`; current docs/source head at handover: `4e7370b77fe5d10b5f4ab4e264a1436e21f1d12e`. PR #5 remains Draft; PR #4 and PR #1 remain Draft; main is untouched.
 - PR #5 Release build succeeded. Android Keystore/AtomicFile instrumentation job was cancelled before emulator setup completed; a targeted retry is now queued/in progress. No Android instrumentation pass is claimed.
