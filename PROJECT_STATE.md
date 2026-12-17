@@ -58,3 +58,21 @@
 2. Collect only concrete failures; fix them on this branch with focused tests.
 3. Run exact-head CI after fixes.
 4. Update release history and propose merge only after user acceptance.
+
+
+## QR and Sync closure audit — 2026-12-17
+
+Latest source inspection confirms the following; this is an implementation audit, not a device test:
+
+- QR pairing uses the compatible `HUBSYNC1:` payload. The first device creates and persists a 32-byte secret, enables sync and restarts transports; the second scans or manually enters the code, validates it, persists it through Keystore, enables sync and restarts transports. The scanner now reports recognized HubSync payloads, unrelated QR, cancellation, camera permission denial and unreadable scans. **Still unverified:** camera activity launch, successful optical scan, two-sided pairing, relay reachability and message exchange on real devices.
+- Live history sync intentionally baselines all entries present when the watcher starts. It only auto-sends new captures that passed capture-time privacy checks. This explains why pre-existing device histories do not converge just by pairing.
+- The legacy backfill ledger and durable outbox acknowledgement hook exist, but source inspection found no user-facing selection/review flow and no public enqueue path that actually emits selected legacy rows. The ledger is therefore scaffolding, not a completed backfill feature.
+- `HistoryRepository.addRemoteTextAndAwait` and `addImageAndAwait` create ordinary remote entries; they do not preserve the original legacy timestamp/group/pin metadata. A safe legacy merge needs a dedicated import path with stable identity, original metadata, tombstone precedence and durable idempotency.
+- Image auto-sync currently drops files above 4 MiB with a diagnostic log and no user-visible failure state. There is no visible per-image pending/transferring/received/failed/retry surface. Incoming images are durably inserted before acknowledgement, but the complete user-observable delivery/retry contract is not closed.
+
+### Remaining hard closure gates
+1. Implement selected legacy-history reconciliation: exchange peer manifests, identify missing stable identities, show explicit per-item selection and counts, preserve timestamp/group/pin/source/image metadata, apply tombstones, and make retries idempotent. No blanket auto-upload.
+2. Add visible image transfer states and a retryable size/transport policy; never silently skip unsupported/oversize files.
+3. Complete QR two-device validation and a real text/image sync round trip; confirm both sides show paired/connected state and failures are actionable.
+4. Add deterministic tests for the import/union/tombstone/idempotency and image status paths, then run exact-HEAD CI.
+5. Only after those gates pass, prepare a clean review PR. Keep `main` untouched until explicit approval.
