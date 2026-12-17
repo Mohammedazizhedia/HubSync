@@ -108,6 +108,7 @@ import com.bfbai.superhub.service.ClipboardAccessibilityService
 import com.bfbai.superhub.service.IconOptions
 import com.bfbai.superhub.service.ShelfSettings
 import com.bfbai.superhub.service.ShelfStyle
+import com.bfbai.superhub.service.Palette
 import com.bfbai.superhub.service.SuperHubTileService
 import com.bfbai.superhub.service.ThemeEngine
 import com.bfbai.superhub.service.tr
@@ -207,14 +208,30 @@ private fun Confirm(title: String, text: String, ok: String, onOk: () -> Unit, o
 // ---------- معاينة حية للرف ----------
 
 @Composable
-private fun PreviewCard(label: String, color: Color, body: String, mono: Boolean = false) {
-    val fill = if (ShelfStyle.cardTintByKind) color else Color(ShelfStyle.cardFillColor)
-    val alpha = ShelfStyle.cardFillAlpha / 255f
+private fun PreviewCard(
+    label: String,
+    color: Color,
+    body: String,
+    panelSurfaces: List<Int>,
+    mono: Boolean = false
+) {
+    val fill = if (ShelfStyle.cardTintByKind) color.toArgb() else ShelfStyle.cardFillColor
+    val alpha = ShelfStyle.cardFillAlpha.coerceIn(0, 255)
+    val endAlpha = if (ShelfStyle.cardGradient) ShelfStyle.cardGradientEndAlpha.coerceIn(0, 255) else alpha
+    val cardSurfaces = panelSurfaces.flatMap { under ->
+        listOf(
+            Palette.composite(withAlpha(fill, alpha), under),
+            Palette.composite(withAlpha(fill, endAlpha), under)
+        )
+    }
+    val readableText = Color(Palette.readableForeground(cardSurfaces, ShelfStyle.textColor, 4.5))
+    val readableLabel = Color(Palette.readableForeground(cardSurfaces, color.toArgb(), 3.0))
+    val fillColor = Color(fill)
     val cardBrush = if (ShelfStyle.cardGradient) {
         Brush.verticalGradient(
-            listOf(fill.copy(alpha = alpha), fill.copy(alpha = ShelfStyle.cardGradientEndAlpha / 255f))
+            listOf(fillColor.copy(alpha = alpha / 255f), fillColor.copy(alpha = endAlpha / 255f))
         )
-    } else androidx.compose.ui.graphics.SolidColor(fill.copy(alpha = alpha))
+    } else androidx.compose.ui.graphics.SolidColor(fillColor.copy(alpha = alpha / 255f))
     val shape = RoundedCornerShape(ShelfStyle.cardCornerDp.dp)
     val customFont = when (ShelfStyle.fontFamily) {
         "serif" -> FontFamily.Serif
@@ -236,10 +253,10 @@ private fun PreviewCard(label: String, color: Color, body: String, mono: Boolean
             )
             .padding(10.dp)
     ) {
-        Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = customFont)
+        Text(label, color = readableLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = customFont)
         Text(
             body,
-            color = if (mono) color else Color(ShelfStyle.textColor),
+            color = readableText,
             fontSize = (if (mono) 22f * ShelfStyle.textScale else 13f * ShelfStyle.textScale).sp,
             fontFamily = if (mono) FontFamily.Monospace else customFont,
             fontWeight = if (ShelfStyle.boldText || mono) FontWeight.Bold else FontWeight.Normal
@@ -258,6 +275,15 @@ private fun ShelfPreview() {
     val panelBrush = if (ShelfStyle.panelGradient) {
         Brush.verticalGradient(listOf(Color(ShelfStyle.panelTop), Color(ShelfStyle.panelBottom)))
     } else androidx.compose.ui.graphics.SolidColor(Color(ShelfStyle.panelColor))
+    // Evaluate foregrounds against the panel after alpha-compositing over the
+    // preview backdrop, matching the live shelf's contrast policy.
+    val panelBases = if (ShelfStyle.panelGradient) {
+        listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
+    } else listOf(ShelfStyle.panelColor)
+    val panelSurfaces = panelBases.map { Palette.composite(it, p.bg.toArgb()) }
+    val readablePanelText = Color(Palette.readableForeground(panelSurfaces, ShelfStyle.textColor, 4.5))
+    val readablePanelMeta = Color(Palette.readableForeground(panelSurfaces, ShelfStyle.subTextColor, 4.5))
+    val readablePanelAccent = Color(Palette.readableForeground(panelSurfaces, ShelfStyle.accent, 3.0))
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -280,13 +306,13 @@ private fun ShelfPreview() {
         ) {
             Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("HubSync", color = Color(ShelfStyle.textColor), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(t("٣ عناصر", "3 items"), color = Color(ShelfStyle.subTextColor), fontSize = 11.sp)
+                    Text("HubSync", color = readablePanelText, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(t("٣ عناصر", "3 items"), color = readablePanelMeta, fontSize = 11.sp)
                 }
-                Text("⋮", color = Color(ShelfStyle.accent), fontSize = 22.sp)
+                Text("⋮", color = readablePanelAccent, fontSize = 22.sp)
             }
-            PreviewCard(t("كود تحقق", "OTP"), Color(0xFFFFB020), "482913", true)
-            PreviewCard(t("رابط", "Link"), Color(0xFF4DA3FF), "nile-store.com/orders/48213")
+            PreviewCard(t("كود تحقق", "OTP"), Color(0xFFFFB020), "482913", panelSurfaces, true)
+            PreviewCard(t("رابط", "Link"), Color(0xFF4DA3FF), "nile-store.com/orders/48213", panelSurfaces)
         }
         // Closed-state sample: the small edge handle follows the independent idle opacity.
         Box(
