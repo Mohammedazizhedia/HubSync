@@ -135,7 +135,8 @@ internal class AtomicPairingStateRepository(
             return@synchronized existingAck == exactAckCode && existingPeer?.let { samePeer(it, peer) } == true
         }
         val responderPending = state.pendingInitiators.firstOrNull { it.sessionId == sessionId }
-        if (responderPending?.confirmationCode == RESPONDER_PENDING_MARKER) return@synchronized false
+            ?: return@synchronized false
+        if (responderPending.confirmationCode == RESPONDER_PENDING_MARKER) return@synchronized false
         if (state.confirmedPeers.size >= MAX_PEERS || state.responderAcks.size >= MAX_PENDING) {
             return@synchronized false
         }
