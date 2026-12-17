@@ -67,6 +67,7 @@ class AtomicPairingStateRepositoryTest {
             val peer = newPeer(approvedAt = 1_800_000_000_003L)
             val session = "abcdef0123456789abcdef0123456789"
             val exactAck = "HUBSYNC3-ACK:exact-retry-payload"
+            assertFalse(repository.approveResponderAndStoreAck("fedcba9876543210fedcba9876543210", peer, exactAck))
             assertTrue(repository.saveResponderPending(session, "HUBSYNC2:INV", "HUBSYNC2:RES"))
             assertTrue(repository.updatePendingConfirmation(session, "HUBSYNC2:CONF"))
             assertTrue(repository.approveResponderAndStoreAck(session, peer, exactAck))
