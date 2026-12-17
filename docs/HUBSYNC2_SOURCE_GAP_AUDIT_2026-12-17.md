@@ -93,3 +93,16 @@ A focused protocol design was added at `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EP
 ## Approval acknowledgement primitive checkpoint — 2026-12-17
 
 An isolated `HUBSYNC3-ACK:` protocol primitive was added in `PairingApprovalAcknowledgementProtocol.kt`. The responder signature binds the session/challenge, both canonical identities, and SHA-256 digest of the exact signed initiator confirmation. A JVM test file covers signature verification, exact-confirmation binding, tampering, wrong responder key, and bounded canonical wire encoding. It is not connected to the enrollment coordinator or persistence: the initiator still cannot rely on this ACK until durable pending/confirmed state and retry handling are implemented. Tests/build were not executed.
+
+
+## Coordinator and roster source inspection — 2026-12-17
+
+A focused read of the current coordinator, session registry, authenticated roster, and Android/JVM tests confirms the mutual-trust gap is structural, not just a missing wire message:
+
+- `PairingTrustEnrollmentCoordinator.approveInitiatorPeer()` creates a `TrustedDeviceRecord` and passes it to the roster persistence callback before the responder has reviewed or approved the initiator. The initiator then calls `sessions.completeInitiator()`, consuming the in-memory session.
+- `PairingHandshakeSessionRegistry.completeInitiator()` removes the pending session after that persistence callback. There is no state transition that waits for or verifies the responder's final ACK.
+- `TrustedDeviceStore` has only a confirmed-roster record format (format 1 / `HSTRUST1`) and exposes `approvePeer`, `listTrusted`, `isTrusted`, and `revokePeer`; it has no pending state. Keep pending records out of this store and do not make them visible to existing trust checks.
+- The Android coordinator instrumentation test currently asserts that the initiator trusts the responder immediately after generating its confirmation. That assertion must be replaced with pending/ineligible assertions, then a valid responder ACK must promote the initiator's record.
+- `SyncManager.kt` currently uses the legacy `SyncPrefs.deviceId` identity in its message, DNS-SD, and Relay paths. The inspected file contains no call to the HUBSYNC2 coordinator or trusted roster; do not wire mutual trust into transport until canonical identity migration is complete.
+
+Safe next slice: introduce a separately authenticated pending-approval/ACK-outbox store and explicit coordinator phases, preserving the existing `HSTRUST1` roster reader and legacy HUBSYNC1 data. Before implementation, enumerate all roster call sites and define crash-safe atomic promotion and idempotent ACK retry. No source implementation or tests were executed in this inspection checkpoint.
