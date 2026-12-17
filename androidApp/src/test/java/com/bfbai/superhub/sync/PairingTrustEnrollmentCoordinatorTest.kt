@@ -55,7 +55,8 @@ class PairingTrustEnrollmentCoordinatorTest {
         val confirmation = initiator.approveInitiatorPeer(
             invitation.sessionId, responderIdentity.fingerprint, initiatorIdentity
         )!!
-        assertEquals(responderIdentity.deviceId, initiatorTrusted.single().deviceId)
+        assertTrue(initiatorTrusted.isEmpty())
+        assertEquals(1, initiatorSessions.pendingCount())
 
         val responderReview = responder.inspectConfirmation(invitation.sessionId, confirmation)!!
         assertEquals(initiatorIdentity.fingerprint, responderReview.remoteIdentity.fingerprint)
@@ -67,61 +68,54 @@ class PairingTrustEnrollmentCoordinatorTest {
         assertTrue(responderTrusted.isEmpty())
         assertEquals(1, responderSessions.pendingCount())
 
-        assertTrue(
+        assertFalse(
             responder.approveResponderPeer(
                 invitation.sessionId, confirmation, initiatorIdentity.fingerprint
             )
         )
-        assertEquals(initiatorIdentity.deviceId, responderTrusted.single().deviceId)
-        assertTrue(initiatorSessions.isConsumed(invitation.sessionId))
-        assertTrue(responderSessions.isConsumed(invitation.sessionId))
+        assertTrue(initiatorTrusted.isEmpty())
+        assertTrue(responderTrusted.isEmpty())
+        assertEquals(1, initiatorSessions.pendingCount())
+        assertEquals(1, responderSessions.pendingCount())
     }
 
     @Test
-    fun failedTrustPersistenceDoesNotConsumeEitherPendingSession() {
+    fun threeMessageHandshakeNeverEnrollsEitherPeerBeforeFinalAck() {
         val initiatorIdentity = identity()
         val responderIdentity = identity()
-        var allowInitiatorPersistence = false
-        var allowResponderPersistence = false
+        val initiatorTrusted = mutableListOf<TrustedDeviceRecord>()
+        val responderTrusted = mutableListOf<TrustedDeviceRecord>()
         val initiatorSessions = PairingHandshakeSessionRegistry({ 20_000L })
         val responderSessions = PairingHandshakeSessionRegistry({ 20_000L })
         val initiator = PairingTrustEnrollmentCoordinator(
-            initiatorSessions, { allowInitiatorPersistence }, { 21_000L }
+            initiatorSessions, { initiatorTrusted += it; true }, { 21_000L }
         )
         val responder = PairingTrustEnrollmentCoordinator(
-            responderSessions, { allowResponderPersistence }, { 22_000L }
+            responderSessions, { responderTrusted += it; true }, { 22_000L }
         )
 
         val invitation = initiator.createInvitation(initiatorIdentity)!!
         val response = responder.respondToInvitation(invitation, responderIdentity)!!
         assertNotNull(initiator.inspectResponse(response))
 
-        assertNull(
-            initiator.approveInitiatorPeer(
-                invitation.sessionId, responderIdentity.fingerprint, initiatorIdentity
-            )
-        )
-        assertEquals(1, initiatorSessions.pendingCount())
-
-        allowInitiatorPersistence = true
         val confirmation = initiator.approveInitiatorPeer(
             invitation.sessionId, responderIdentity.fingerprint, initiatorIdentity
         )!!
         assertNotNull(responder.inspectConfirmation(invitation.sessionId, confirmation))
+        assertTrue(initiatorTrusted.isEmpty())
+        assertTrue(responderTrusted.isEmpty())
+        assertEquals(1, initiatorSessions.pendingCount())
+        assertEquals(1, responderSessions.pendingCount())
 
         assertFalse(
             responder.approveResponderPeer(
                 invitation.sessionId, confirmation, initiatorIdentity.fingerprint
             )
         )
+        assertTrue(initiatorTrusted.isEmpty())
+        assertTrue(responderTrusted.isEmpty())
+        assertEquals(1, initiatorSessions.pendingCount())
         assertEquals(1, responderSessions.pendingCount())
-
-        allowResponderPersistence = true
-        assertTrue(
-            responder.approveResponderPeer(
-                invitation.sessionId, confirmation, initiatorIdentity.fingerprint
-            )
-        )
     }
 
     @Test
