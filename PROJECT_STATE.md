@@ -76,3 +76,12 @@ Latest source inspection confirms the following; this is an implementation audit
 3. Complete QR two-device validation and a real text/image sync round trip; confirm both sides show paired/connected state and failures are actionable.
 4. Add deterministic tests for the import/union/tombstone/idempotency and image status paths, then run exact-HEAD CI.
 5. Only after those gates pass, prepare a clean review PR. Keep `main` untouched until explicit approval.
+
+
+## Image sync size policy — 2026-12-17
+
+- User approved a configurable maximum image size in Sync settings, with a conservative default and explicit opt-in for larger images.
+- Requirement documented in `docs/IMAGE_SYNC_SIZE_POLICY.md`; roadmap gate added to `ROADMAP.md`.
+- Planned presets: 4 MiB Light, 5 MiB recommended default after chunk-transfer verification, 10 MiB, and 25 MiB large mode.
+- **Not implemented yet:** current sender/receiver still enforce 4 MiB; no larger limit is exposed as functional. Do not raise the limit before bounded chunk streaming, durable resume, SHA-256 verification, receiver enforcement, visible failure/retry states, and automated/device tests are complete.
+- Resource safeguards required: one bounded image worker initially, disk-backed chunk assembly, no whole-image RAM buffering, text sync unaffected, and stale partial-transfer cleanup.
