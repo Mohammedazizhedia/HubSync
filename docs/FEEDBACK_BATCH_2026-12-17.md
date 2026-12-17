@@ -40,13 +40,14 @@
 **Acceptance:** fresh install in Day mode opens a light shelf; Dark/Day/System changes update the shelf immediately; restart preserves the selected mode; custom shelf settings are not unexpectedly erased.
 
 ### P1 — Settings shelf preview and configuration parity
-- Replace the two-card mock with a substantially faithful, responsive shelf preview that reflects the real panel, handle, group/card hierarchy, typography, icon treatment, spacing, gradients, borders, opacity, and selected visual preset.
-- Audit every shelf-related setting exposed in Settings against its actual runtime consumer. A control is not complete merely because it saves or changes the preview; verify that the live shelf receives the value and refreshes without restarting or toggling another setting.
-- Keep preview-only sample content clearly separate from real clipboard/history data; never expose private clipboard contents in the preview.
+- Keep the shelf preview in a fixed, non-scrolling region below the Settings header. Search, category filters, and all settings content scroll beneath it; the preview must never move upward with the settings list.
+- The preview is a decision surface: users must see the visual result before accepting/persisting the final change. Keep draft/preview state separate from committed preferences; provide explicit Apply and Cancel/Revert behavior for changes that would otherwise become permanent.
+- Preview must represent the real shelf's panel/card/handle colors, transparency, gradient, typography, borders, sizing, and visual preset. It must not show private clipboard content.
+- Apply the same contrast calculation to the preview and live shelf. Resolve text, metadata, icons, and type labels against the *composited rendered surfaces*, including panel transparency and both ends of panel/card gradients. Maintain WCAG AA 4.5:1 for normal text and at least 3:1 for large text/meaningful icons where feasible.
+- Keep the existing ready-made Appearance presets and improve contrast rather than removing the preset collection. Test each preset against transparent and light backgrounds, including the Day preset.
 - Preserve existing preference keys and customized values during migration or redesign.
 
-**Acceptance:** every displayed setting has a documented runtime consumer and a deterministic verification step; changing it updates the preview immediately and the live shelf at the next safe refresh; restart retains the value; no setting silently resets another.
-
+**Acceptance:** preview remains stationary while the settings list scrolls; edits appear in preview without prematurely committing them; Apply persists and updates the live shelf; Cancel restores the last committed values; restart retains committed values; every exposed setting has a documented runtime consumer and deterministic verification step.
 ### Deferred — card/group interaction redesign
 - Full redesign of card/group headers, count/icon chips, Paste count, and contextual action-card menus remains after sync, QR, theme, and settings-to-runtime parity are stable.
 
