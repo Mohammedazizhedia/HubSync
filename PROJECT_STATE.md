@@ -151,3 +151,11 @@ No application source was changed in this checkpoint. No build, tests, APK, devi
 - New source-review blockers: (1) three-message handshake has no final authenticated responder-approval acknowledgement to the initiator; local initiator roster enrollment currently precedes responder approval and must not be treated as mutual trust, (2) persistent replay journal evicts oldest IDs after 256 entries, allowing old invitation IDs to become admissible again because invitations have no authenticated expiry, (3) Android Keystore/AtomicFile tests are instrumentation tests and are not covered by JVM unit-test success, (4) canonical 32-character identity is not bridged to legacy 8-character transport identity.
 - Detailed evidence and closed implementation order: `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
 - Source audit only: no app source edits, tests executed, APK, physical-device validation, release, or merge in this checkpoint.
+
+
+## HUBSYNC2 replay journal hardening — 2026-12-17
+
+- Source fix: `ceb0fe1956063e0af6a4cb52d7c1fb5a1fe88007`. The persistent HMAC-authenticated replay journal no longer evicts old session IDs at 256 entries. It rejects new session IDs at capacity, retaining all prior IDs and failing closed.
+- Regression test: `a5bdfbf21c19c3ccccfb21741a651766cd556028`. Updated Android instrumentation test verifies 256 IDs remain persisted and ID 257 is rejected; prior IDs cannot be registered again.
+- This intentionally creates a hard lifetime capacity of 256 invitation IDs until a separately reviewed authenticated expiry/epoch/reset mechanism is designed. No automatic journal clearing or HMAC-key rotation is allowed.
+- **Verification boundary:** source/test commits confirmed; no Gradle/JVM execution, Android instrumentation, APK, physical-device validation, release, or merge claimed.
