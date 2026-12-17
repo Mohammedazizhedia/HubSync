@@ -480,3 +480,17 @@ Latest source/test checkpoint: `366cbc42a2d18a8065d2fd71af7aff740025bd84`. Build
 - [ ] Only after user acceptance: close this phase and request merge approval. `main` remains untouched.
 
 Release artifact: `HubSync-v1.0.4-build332-release`, run 756, artifact ID `17024501201`.
+
+
+## HubSync closure gate — QR + Sync (2026-12-17)
+
+Status: **IN PROGRESS — NOT READY TO CLOSE**
+
+- [x] QR pairing roles and HUBSYNC1 source path reviewed; scanner outcome messages implemented.
+- [ ] Verify QR camera launch, scan, secure pairing and status on both physical devices.
+- [ ] Implement peer manifest exchange and explicit legacy-history selection/reconciliation.
+- [ ] Preserve stable identity, original timestamps, group/pin/source metadata and image attachments on legacy import.
+- [ ] Enforce tombstone precedence and idempotent retry; prove 10 + 16 unique records converge to 26 when there is no overlap.
+- [ ] Add visible image transfer progress, failure and retry states; define a safe policy for images above 4 MiB.
+- [ ] Run two-device text and image round-trip tests and exact-HEAD CI.
+- [ ] Prepare a clean review PR only after all gates pass; do not merge to main without explicit approval.
