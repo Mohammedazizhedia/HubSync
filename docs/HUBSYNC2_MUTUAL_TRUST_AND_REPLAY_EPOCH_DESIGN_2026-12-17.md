@@ -119,3 +119,49 @@ The first isolated cryptographic/wire primitive has now been added:
 - `androidApp/src/test/java/com/bfbai/superhub/sync/PairingApprovalAcknowledgementProtocolTest.kt` — JVM regression tests for valid round-trip, altered confirmation/challenge/digest, wrong responder key, malformed/non-canonical encoding, and oversized signatures.
 
 This is only the ACK primitive. The existing coordinator does not call it; there is no durable pending/confirmed roster state, responder ACK outbox/retry, signed expiring v3 invitation, epoch high-water store, crash-safe replay epoch transition, or transport eligibility gate yet. Tests and Android compilation have not been executed. No APK, physical-device verification, release, or merge is claimed.
+
+
+## F. Persistence boundary refinement — source-audit result
+
+The current source layout rules out a safe implementation that merely adds a second pending file beside the existing trusted roster:
+
+- `TrustedDeviceStore` owns the authenticated `HSTRUST1` format and exposes the final trusted roster.
+- The responder must durably store both (a) its local approval of the initiator and (b) the exact signed ACK bytes to be retried. These two facts must commit together; otherwise a crash can leave a trusted responder record with no recoverable ACK, or an ACK that claims approval which was not durably recorded.
+- The initiator must durably retain the exact invitation, response, and signed confirmation until it receives a valid ACK. This state must survive process death and must not be returned by `listTrusted`/`isTrusted`.
+- On valid ACK, the initiator's pending record must be promoted to confirmed trust in one authenticated atomic-file transaction. Duplicate ACKs must be idempotent; mismatched session, challenge, peer key, or confirmation digest must not mutate storage.
+
+### Required storage API shape
+
+Implement one versioned authenticated state repository (or a rigorously atomic equivalent) with two disjoint namespaces:
+
+1. **Confirmed peers:** the only namespace returned by `listTrusted` and queried by `isTrusted`. Existing `HSTRUST1` records must be migrated as existing confirmed records without changing keys, timestamps, or identity fields. Migration must be crash-safe and must never silently reset the HMAC key or discard an unreadable legacy file.
+2. **Handshake state:** bounded pending initiator transcripts and responder ACK outbox entries, keyed by the 32-hex session ID. Never surface these entries as trusted peers.
+
+Minimum operations (all synchronized and authenticated):
+- `saveInitiatorPending(sessionId, invitationCode, responseCode, confirmationCode)`: idempotent only for byte-identical transcript; conflicting data rejects.
+- `approveResponderAndStoreAck(sessionId, peerRecord, exactAckCode)`: one atomic commit of confirmed peer plus exact ACK outbox entry; an existing identical entry returns the same ACK, conflicting peer/transcript rejects.
+- `loadResponderAck(sessionId)`: returns the exact previously committed ACK for retry; no re-signing or regeneration.
+- `promoteInitiatorAfterAck(sessionId, verifiedPeerRecord, exactAckCode)`: one atomic commit that removes pending state and adds the peer to confirmed state; duplicate identical ACK returns success without duplicate records.
+- `cancelOrExpirePending(sessionId)`: removes only eligible unconfirmed pending data, never confirmed peers or replay history.
+- `listTrusted`/`isTrusted`: read confirmed peers only.
+
+Bound total file size, peer count, pending sessions, ACK outbox entries, string lengths, and encoded transcript lengths before allocation. Verify the full HMAC and every record invariant before returning any state. Preserve Android `AtomicFile` rollback behavior; if a key is missing or authentication fails, fail closed and do not create a replacement key over existing data.
+
+### Coordinator transition contract
+
+- Initiator fingerprint approval: create signed confirmation, durably save the pending transcript, return confirmation; do **not** call `approvePeer`, do not expose the peer as trusted, and do not consume the session as completed.
+- Responder fingerprint approval: create the responder ACK, then atomically save the responder's confirmed peer and exact ACK outbox entry. Only after that commit succeeds may the ACK be returned/sent. The responder may then consume the in-memory session because retry state is durable.
+- Initiator receives ACK: load the persisted transcript, verify ACK against the exact invitation/response/confirmation and responder key, then atomically promote to confirmed trust. Only then consume the pending session.
+- Lost ACK: responder returns the exact stored ACK. Duplicate ACK: initiator's promotion is idempotent. Expired/rejected session: clear only pending transcript/outbox material according to the authenticated expiry policy; never clear replay IDs.
+
+### Migration and acceptance tests
+
+- Read an existing HSTRUST1 file unchanged; after first successful v2 write, confirm all previous peers remain trusted and new pending entries remain invisible.
+- Crash/failure injection before write, during AtomicFile write, after responder commit but before ACK handoff, and after initiator promotion.
+- Missing HMAC key, corrupt envelope, duplicate IDs, duplicate peer IDs, mismatched key/fingerprint, oversized transcript, and capacity exhaustion all fail closed.
+- Initiator is not trusted after its local fingerprint approval or after sending confirmation; it becomes trusted only after a valid ACK.
+- Responder is not trusted before its own fingerprint approval; after approval it has both a confirmed peer and durable exact ACK available for retry.
+- Lost ACK/restart/retry and duplicate ACK/restart remain idempotent; altered ACK never promotes.
+- Existing HUBSYNC1 secrets, roster data, and transport remain untouched.
+
+This refinement is design-only. It deliberately precedes code changes because independent roster and ACK files cannot provide the required single-transaction responder guarantee without a recovery protocol.
