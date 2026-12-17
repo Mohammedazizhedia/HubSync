@@ -701,3 +701,11 @@
 
 - Compact the default edge-docked shelf grip to 38 × 82 dp; migrate only untouched legacy defaults and preserve custom sizing/position.
 
+## 2026-12-17 — Build 332 candidate CI recovery
+
+- Fixed the missing `withAlpha` helper used by the Floating Shelf preview in `SettingsActivity.kt`.
+- Exact-head Actions run `50075059198` passed resource XML validation (36 files), Debug APK, persistent-signed Release APK, JVM Unit Tests, and both artifact uploads.
+- Release artifact ID `17127650405`, SHA-256 `31ace8cdaf914fad37164de4e6d2f5d510e2cfdac06cec6faf63f569cc8ff0cb`; Debug artifact ID `17125724997`, SHA-256 `562bd66bbc1db06f6e659303508b5cc0fa194c29e13dfe6e858685f902f2daf9`.
+- Signing fingerprint matches the established persistent key. No package/version/signing identity change.
+- Build 332 remains a CI candidate only; instrumentation, physical-device acceptance, and two-device pairing/transfer remain open. PR #4 remains draft and unmerged.
+
