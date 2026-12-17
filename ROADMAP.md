@@ -543,3 +543,16 @@ Before sequential image batches can advance, transport completion must be upgrad
 Recipient semantics are now fixed for the image-batch design: at batch approval, snapshot all currently paired/trusted device IDs. Require a durable ACK from every device in that snapshot before the current image can complete. Deduplicate LAN and Relay receipts by stable device ID; keep offline recipients pending across restarts; never silently shrink the target set. Explicit recipient removal is a user-confirmed partial outcome. See `docs/RECIPIENT_DELIVERY_LEDGER_SPEC.md`.
 
 **Next closed implementation task:** atomic recipient-ledger store + deterministic tests, then integrate per-peer LAN ACK and Relay receipt aggregation. Do not implement/advance the image queue on top of the existing first-ACK terminal behavior.
+
+
+### New blocking gate: canonical device identity — 2026-12-17
+
+The trusted pairing roster currently identifies devices with a 128-bit public-key-derived ID, but the sync transport, DNS-SD advertisement, message IDs, and Relay receipt v1 still use a separate random 32-bit ID. A recipient ledger cannot safely join these identities by name/address or by truncation. The implementation sequence is therefore revised:
+
+1. Add an authenticated, persisted legacy-to-canonical identity bridge through the verified pairing handshake.
+2. Version message IDs and Relay receipts while retaining a safe parser/retry path for already queued legacy messages.
+3. Carry canonical peer identity through LAN send attempts and ACK callbacks.
+4. Add the durable all-recipient ledger and deterministic recovery/idempotency tests.
+5. Only then implement sequential image-batch dispatch, whole-batch preflight, resumable chunking and progress UI.
+
+Design and acceptance criteria: `docs/STABLE_DEVICE_IDENTITY_MIGRATION.md`. Do not advance the image queue until the identity bridge and recipient ACK aggregation are verified.
