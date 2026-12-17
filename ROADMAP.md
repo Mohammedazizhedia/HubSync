@@ -578,3 +578,13 @@ Source tracing of `PairingActivity`, `SyncContent`, `SyncPrefs`, and the scanner
 Existing HUBSYNC2 code is present and must be reused. Do not rebuild it from scratch. The active UI remains HUBSYNC1. Before wiring HUBSYNC2, close the three-message trust asymmetry (final authenticated responder approval acknowledgement or explicit pending/confirmed states), repair replay-window semantics (the current 256-ID journal evicts old IDs without authenticated invitation expiry), add downgrade-separation tests, and run Android instrumentation separately from JVM tests. Then wire the separate v2 UI, persist mutual trust, migrate to canonical transport IDs with legacy compatibility, implement per-recipient ACK aggregation, and only then begin sequential image batches.
 
 Detailed source evidence and acceptance criteria: `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`. No application source implementation or test/device validation is claimed by this documentation checkpoint.
+
+
+### P3 follow-up — persistent replay journal hardening — 2026-12-17
+
+- [x] Remove silent eviction of previously seen HUBSYNC2 session IDs. At the bounded 256-entry limit, reject new IDs and fail closed rather than reopening old invitations.
+- [x] Replace the old eviction test with an Android instrumentation regression test proving the first 256 IDs remain present and the 257th is rejected.
+- [ ] Design an authenticated, bounded lifetime/epoch/reset policy before the 256-invitation ceiling can be removed for production use.
+- [ ] Run Android instrumentation on an emulator/device; JVM test success alone does not cover Android Keystore and AtomicFile behavior.
+
+Source: `ceb0fe1956063e0af6a4cb52d7c1fb5a1fe88007`; test: `a5bdfbf21c19c3ccccfb21741a651766cd556028`. This closes only the replay-eviction defect; HUBSYNC2 UI, mutual-approval acknowledgement, transport identity migration, recipient ACK aggregation, and image batches remain blocked/open.
