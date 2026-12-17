@@ -51,9 +51,13 @@ internal class AndroidPairingSessionReplayJournal(
             decodeAndVerify(bytes, key) ?: return@synchronized false
         } else emptySet()
         if (sessionId in current) return@synchronized false
+        // Never evict a previously seen ID: doing so would make an old,
+        // still-copyable invitation admissible again after the replay window rolls.
+        // When the bounded journal is full, fail closed and require an explicit
+        // identity/replay-state reset workflow rather than silently weakening replay protection.
+        if (current.size >= MAX_SESSIONS) return@synchronized false
         val updated = LinkedHashSet(current)
         updated.add(sessionId)
-        while (updated.size > MAX_SESSIONS) updated.remove(updated.first())
         persist(updated, key)
     }
 
