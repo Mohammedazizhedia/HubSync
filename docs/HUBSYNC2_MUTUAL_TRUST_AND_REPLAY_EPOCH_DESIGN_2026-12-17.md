@@ -1,0 +1,117 @@
+# HUBSYNC2 — Mutual Trust and Replay Epoch Design
+
+Date: 2026-12-17
+Status: DESIGN PROPOSAL — NOT IMPLEMENTED
+
+## Scope
+
+Close two security gaps in the existing HUBSYNC2 foundation before it is connected to UI or transport:
+
+1. The current three-message handshake lets the initiator persist the responder as trusted before the responder user has approved the initiator.
+2. The persistent replay journal now correctly fails closed at 256 IDs, but that is a per-installation lifetime ceiling until a safe epoch policy exists.
+
+This design reuses the existing P-256 Keystore identity, fingerprint review, session registry, authenticated roster, AtomicFile journal, and HUBSYNC2 version separation. HUBSYNC1 remains unchanged and must never be silently upgraded or used as a fallback.
+
+## A. What 256 means today
+
+The replay journal is local to one app installation and records session IDs accepted by that installation, whether it is acting as initiator or responder. It is not a device-count, image-count, transfer-size, or number-of-paired-devices limit.
+
+- IDs 1–256 can be recorded.
+- A new ID after capacity is rejected.
+- Previously recorded IDs are never evicted.
+- The ceiling is currently lifetime-scoped because invitations have no authenticated expiry/epoch.
+- Do not clear the journal, rotate its HMAC key, or raise the cap as a workaround.
+
+The fail-closed behavior is the safe temporary state, not the intended permanent UX.
+
+## B. Authenticated epoch and expiry
+
+### B1. Versioned invitation fields
+
+Introduce a new HUBSYNC2 protocol version (do not reinterpret existing v2 bytes) whose invitation carries:
+
+- protocol version and message type;
+- 128-bit random session ID and 256-bit challenge;
+- initiator canonical device ID, fingerprint, and public key;
+- monotonically increasing initiator epoch;
+- issued-at and expires-at timestamps;
+- initiator signature over the complete canonical invitation transcript, including all fields and a domain-separation label.
+
+The responder verifies key/fingerprint/device-ID binding, signature, timestamp bounds, and expiry before reserving the session ID. Keep the accepted lifetime short and bounded (maximum 15 minutes, consistent with the current session TTL). Reject future-issued invitations outside a small documented clock-skew allowance. Never trust unsigned expiry fields.
+
+### B2. Persistent epoch state
+
+Persist, per initiator canonical identity, the highest authenticated epoch accepted by this installation. Protect the record with the existing Keystore-backed integrity mechanism and atomic persistence.
+
+- Lower epoch: reject.
+- Same epoch: consult the exact-ID replay journal; duplicates reject.
+- Higher epoch: accept only after verifying the initiator signature and all invitation checks, then atomically advance the high-water epoch and begin a fresh bounded replay set for that identity/epoch.
+- The high-water mark must survive process death and ordinary app updates.
+- If the integrity record is missing, corrupt, rolled back, or cannot be authenticated, fail closed and require a separately designed recovery/re-pair flow. Do not silently reset to epoch zero.
+
+The initiator increments its epoch durably before issuing invitations in that epoch. A full 256-ID set triggers a durable epoch increment and new signed invitations; it does not delete or reopen IDs in the prior epoch. A receiver that accepts the new epoch rejects all older-epoch invitations from that identity, including delayed ones. This intentionally expires outstanding invitations from prior epochs.
+
+### B3. Capacity and atomicity
+
+Retain a hard per-identity/per-epoch cap of 256 IDs. Journal update and epoch high-water advancement must be one crash-safe transaction (or a recoverable two-record protocol with an explicit commit marker). Never advance the high-water mark while losing the only durable replay state for the new epoch. Test crashes at every persistence boundary.
+
+The design must also bound the number of tracked initiator identities so an attacker cannot exhaust storage by presenting many valid identities. New identity admission must be tied to explicit fingerprint review and bounded pending state, not merely receipt of an invitation.
+
+## C. Mutual approval state machine
+
+Use a new versioned message type for a responder-signed approval acknowledgement. Keep existing v2 message decoders intact for compatibility, but do not treat old three-message sessions as mutually trusted.
+
+### C1. Exchange
+
+1. Initiator creates signed, expiring invitation.
+2. Responder verifies it, displays the initiator's full fingerprint, and returns its signed response.
+3. Initiator verifies the response, independently compares the responder's full fingerprint, approves, and sends its signed confirmation. The initiator stores the responder as PENDING, not transport-eligible.
+4. Responder verifies confirmation, independently compares the initiator's full fingerprint, approves, persists its local trust decision, and returns a responder-signed approval acknowledgement bound to the session, challenge, both canonical IDs, both fingerprints, and the exact confirmation transcript.
+5. Initiator verifies the acknowledgement and promotes the pending responder record to MUTUALLY_CONFIRMED.
+
+### C2. Durable state and retries
+
+Persist explicit states, not a boolean trusted flag:
+
+- PENDING_LOCAL_APPROVAL / AWAITING_PEER_APPROVAL;
+- MUTUALLY_CONFIRMED;
+- REJECTED, CANCELLED, EXPIRED, or PERSISTENCE_ERROR.
+
+The responder must persist its approval and the exact acknowledgement bytes before reporting the acknowledgement as sent. It must be able to resend the same acknowledgement idempotently after process restart until the pending exchange expires or the initiator's acknowledgement is recorded. The initiator must process duplicate acknowledgements idempotently.
+
+Only MUTUALLY_CONFIRMED entries may be used for HUBSYNC2 transport, recipient snapshots, or canonical identity migration. Pending entries must not be exposed as paired/trusted recipients.
+
+If the acknowledgement is lost, the initiator remains pending and requests/rescans the same acknowledgement; the responder resends its durable acknowledgement. Do not create a second trust record or a new session for a retry. If the bounded session expiry passes, require a fresh handshake and user approvals.
+
+### C3. Failure and downgrade behavior
+
+- Fingerprint mismatch or user rejection: terminate the session; do not create a confirmed roster entry.
+- Persistence failure: do not send a success acknowledgement or enable transport.
+- Invalid signature, wrong role, wrong session/challenge, wrong epoch, expiry, or replay: reject without fallback.
+- HUBSYNC1 codes can never satisfy HUBSYNC2 approval.
+- HUBSYNC2 parse/verification failure must never be retried as HUBSYNC1.
+- Preserve existing HUBSYNC1 pairing and stored secrets untouched.
+
+## D. Required implementation slices
+
+1. Add protocol-v3 models/codecs and cryptographic tests for signed invitations, expiry, epochs, and approval acknowledgement.
+2. Add durable epoch/replay repository with crash-safe atomicity and bounded identity admission.
+3. Extend coordinator/session state to persist pending approval and idempotent acknowledgement retries.
+4. Change tests so initiator roster is not transport eligible before valid acknowledgement; add lost-ACK, duplicate-ACK, process-restart, expiry, clock rollback, journal-full, epoch-advance, and tamper tests.
+5. Add downgrade-separation tests for HUBSYNC1/HUBSYNC2.
+6. Run JVM tests and Android instrumentation separately; then exact-HEAD CI.
+7. Only after those pass, wire a distinct HUBSYNC2 UI. Transport identity migration remains a later gate.
+
+## E. Acceptance criteria
+
+- More than 256 legitimate invitations can be handled over time by authenticated epoch advancement without deleting replay history inside an epoch.
+- Replaying any previously accepted invitation from the current or an older epoch is rejected.
+- An unauthenticated party cannot advance an epoch or reset replay state.
+- Crash, backup/restore, clock rollback, HMAC failure, or storage corruption cannot silently reopen an old invitation.
+- No device becomes transport eligible until both user approvals are cryptographically evidenced and the local record is MUTUALLY_CONFIRMED.
+- Lost/duplicate acknowledgement delivery is recoverable and idempotent.
+- HUBSYNC1 behavior and queued legacy data remain unchanged.
+
+## Verification boundary
+
+This document is a design proposal only. No protocol-v3 source, epoch repository, coordinator changes, tests, build, APK, physical-device verification, release, or merge is claimed.
