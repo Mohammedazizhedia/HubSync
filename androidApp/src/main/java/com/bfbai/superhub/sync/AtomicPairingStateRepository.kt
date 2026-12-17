@@ -155,6 +155,14 @@ internal class AtomicPairingStateRepository(
         readState()?.responderAcks?.get(sessionId)
     }
 
+    /** Deletes only the exact ACK after its signed durable-delivery receipt is verified by the caller. */
+    fun removeResponderAckAfterReceipt(sessionId: String, exactAckCode: String): Boolean = synchronized(LOCK) {
+        if (!validSessionId(sessionId) || !validCode(exactAckCode)) return@synchronized false
+        val state = readStateForMutation() ?: return@synchronized false
+        if (state.responderAcks[sessionId] != exactAckCode) return@synchronized false
+        writeState(state.copy(responderAcks = state.responderAcks - sessionId))
+    }
+
     /**
      * Initiator-side commit: remove its pending transcript and add the verified peer
      * in one authenticated AtomicFile replacement. Duplicate identical ACKs are safe.
