@@ -178,12 +178,14 @@ object Palette {
         val cardA = maxOf(ShelfStyle.cardFillAlpha, 0x40)
         val card = over(withAlpha(ShelfStyle.cardFillColor, cardA), bg)
         val card2 = over(withAlpha(if (dark) Color.WHITE else Color.BLACK, 0x0C), card)
+        val surfaces = listOf(bg, card, card2)
         val stroke = withAlpha(ShelfStyle.cardStrokeColor, maxOf(ShelfStyle.cardStrokeAlpha, 0x33))
-        val accent = withAlpha(ShelfStyle.accent, 0xFF)
-        val onAccent = if (luminance(accent) > 0.6f) Color.parseColor("#0A1730") else Color.WHITE
-        val text = withAlpha(ShelfStyle.textColor, 0xFF)
-        val sub = over(ShelfStyle.subTextColor, bg)
-        val danger = if (dark) Color.parseColor("#FF6B6B") else Color.parseColor("#D93036")
+        val accent = readableForeground(surfaces, ShelfStyle.accent, 3.0).let { opaque(it) }
+        val text = readableForeground(surfaces, ShelfStyle.textColor, 4.5)
+        val sub = readableForeground(surfaces, ShelfStyle.subTextColor, 4.5)
+        val onAccent = readableForeground(listOf(accent), Color.WHITE, 4.5)
+        val dangerPreferred = if (dark) Color.parseColor("#FF6B6B") else Color.parseColor("#D93036")
+        val danger = readableForeground(surfaces, dangerPreferred, 3.0)
         return Pal(bg, card, card2, stroke, text, sub, accent, onAccent, danger, dark)
     }
 }
