@@ -3153,7 +3153,7 @@ class ShelfController(
                     setPadding(px(9), px(9), px(9), px(9))
                     minWidth = px(40)
                     minHeight = px(40)
-                    contentDescription = "WhatsApp"
+                    contentDescription = tr("واتساب", "WhatsApp")
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
