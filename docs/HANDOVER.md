@@ -171,3 +171,12 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 
 - Workflow run `50220164457` was associated with source commit `1d7a2ead0e57070f472f811d07ab7abe9e6aaa65`; both Android build and instrumentation jobs ended as **cancelled** before producing validation results.
 - A targeted job rerun was attempted, but GitHub returned HTTP 403 indicating the workflow run was already running. No successful build/test result is claimed. Re-trigger CI from GitHub Actions/PR after the run queue clears, then review the exact resulting head SHA.
+
+
+## 2026-12-18 — Header and group-title source refinement
+
+- Shelf header remains the existing visual component; no new canopy/arch, palette, or ornament was introduced.
+- Header now follows the active locale, keeps Groups → My Notes → Settings → Close → overflow order, uses relative padding, and gives all five controls a 40dp minimum touch target plus accessibility descriptions.
+- Group header title is now one line with ellipsis; title/count leading/trailing alignment follows locale rather than forcing RTL in English.
+- Source commits: `49370af24e3e53406190fbb0515963d93921da18` and `d391f8ea02c2b1d2cd594f5d45d05ac5da0fed43`.
+- Build, tests and device screenshots are still pending; no UI acceptance is claimed.
