@@ -129,3 +129,8 @@ Verify WhatsApp, URL, image, file, email and phone tiles; multiple tiles in one 
 ## Clarification — content icons, not a new menu
 
 Type icons/marks belong immediately beside their corresponding content entries within the existing item/group card. Do not add a separate icon menu or replace the group-management overflow popup with a nested menu of tiles. Preserve existing card tap behavior, group-management commands, and strict parent-card containment. Use existing project assets for recognizable brand marks (especially WhatsApp) where available; do not approximate a brand logo with an unrelated generic glyph.
+
+
+## Implementation note — inline type actions
+
+The current source adds Call and WhatsApp actions beside phone values, Open link beside URLs, and Email beside email values within the existing item-card content row. This does not create a new menu or remove existing menu callbacks. The implementation remains pending exact-head CI and visual/device verification.
