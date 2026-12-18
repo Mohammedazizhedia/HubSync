@@ -2754,17 +2754,15 @@ class ShelfController(
         val dimFactor = if (dimmed) ShelfStyle.pastedAlpha.coerceIn(0f, 1f) else 1f
         val fillAlpha = (ShelfStyle.cardFillAlpha * dimFactor).toInt().coerceIn(0, 255)
         val fill = withAlpha(fillColor, fillAlpha)
-        return if (ShelfStyle.cardGradient) {
+        val topHighlight = withAlpha(Color.WHITE, (0x18 * dimFactor).toInt().coerceIn(0, 255))
+        val lowerShade = withAlpha(Color.BLACK, (0x22 * dimFactor).toInt().coerceIn(0, 255))
+        val renderedStops = if (ShelfStyle.cardGradient) {
             val endAlpha = (ShelfStyle.cardGradientEndAlpha * dimFactor).toInt().coerceIn(0, 255)
-            under.flatMap { surface ->
-                listOf(
-                    Palette.composite(fill, surface),
-                    Palette.composite(withAlpha(fill, endAlpha), surface)
-                )
-            }
+            listOf(topHighlight, fill, withAlpha(fill, endAlpha), lowerShade)
         } else {
-            under.map { Palette.composite(fill, it) }
+            listOf(Palette.composite(topHighlight, fill), fill, Palette.composite(lowerShade, fill))
         }
+        return under.flatMap { surface -> renderedStops.map { Palette.composite(it, surface) } }
     }
 
     private fun cardForeground(
@@ -2774,8 +2772,18 @@ class ShelfController(
         dimmed: Boolean = false
     ): Int = Palette.readableForeground(cardSurfaces(kindColor, dimmed), preferred, minimumRatio)
 
-    private fun groupSurfaces(groupColor: Int): List<Int> =
-        shelfPanelSurfaces().map { Palette.composite(withAlpha(groupColor, 0x1A), it) }
+    private fun groupSurfaces(groupColor: Int): List<Int> {
+        // Match the four actual gradient stops used by buildGroup's box background.
+        val stops = listOf(
+            withAlpha(Color.WHITE, 0x20),
+            withAlpha(groupColor, 0x32),
+            withAlpha(groupColor, 0x18),
+            withAlpha(Color.BLACK, 0x18)
+        )
+        return shelfPanelSurfaces().flatMap { surface ->
+            stops.map { Palette.composite(it, surface) }
+        }
+    }
 
     private fun groupForeground(
         groupColor: Int,
