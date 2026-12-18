@@ -125,3 +125,15 @@ Do not merge, release, deliver an APK, change application ID/signing key, or cla
 - Subsequent documentation-only roadmap commit: `60d415cc5234c9c64832dcd0e3507dc73b5f7703`.
 
 Do not claim the header/card/group visual work is implemented. Do not merge, issue an APK, alter app identity/signing, or change group/clipboard data behavior.
+
+
+## 2026-12-18 — Corrected shelf visual authority and card-list requirements
+
+- User rejected the suggested matte-black arch/canopy with gold edge. Treat it as an unapproved assistant suggestion; do not implement it.
+- Keep HubSync's existing approved visual identity. Improve hierarchy, alignment, density and responsive layout without inventing a new header silhouette, palette or ornament.
+- User additionally requires every entry in item/group card lists to use a recognizable type-specific icon/mark (WhatsApp, web/link, image, file, email, phone, etc.) and its own compact sub-card/tile.
+- Inner tiles, expanded lists and long URLs must stay strictly within the parent card/list frame; use internal scrolling and safe ellipsis/wrapping. No URL or action label may escape the open list boundary.
+- RTL/LTR mirroring applies to outer cards and inner tiles, while preserving direction-sensitive URL/code text and glyph semantics.
+- ROADMAP.md P4 and docs/SHELF_REDESIGN_SPEC.md now contain this correction/addendum. Latest documentation commits: `f7b0a3c83f72aceca7791908f29a6e8d42a4f9ca` and `49613fe4e8097f48d35d05dac2657bc751adfe14`.
+- Next implementation step: inspect the existing item/group content-list construction and available icon assets before changing UI code. Do not guess which action/list the user meant if source structure does not map unambiguously; preserve all current behaviors. Then implement the contained icon-tile treatment and responsive RTL/LTR tests.
+- PR #5 remains Draft. No merge, APK, release, package ID or signing-key change.
