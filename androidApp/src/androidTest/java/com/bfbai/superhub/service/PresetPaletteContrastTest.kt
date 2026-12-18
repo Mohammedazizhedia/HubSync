@@ -44,7 +44,15 @@ class PresetPaletteContrastTest {
             Color.green(ShelfStyle.cardFillColor),
             Color.blue(ShelfStyle.cardFillColor)
         )
-        val cardSurfaces = panelSurfaces.map { Palette.composite(cardFill, it) }
+        val topHighlight = Color.argb(0x18, 255, 255, 255)
+        val lowerShade = Color.argb(0x22, 0, 0, 0)
+        val cardSurfaces = panelSurfaces.flatMap { surface ->
+            listOf(
+                Palette.composite(topHighlight, Palette.composite(cardFill, surface)),
+                Palette.composite(cardFill, surface),
+                Palette.composite(lowerShade, Palette.composite(cardFill, surface))
+            )
+        }
         val cardText = Palette.readableForeground(cardSurfaces, ShelfStyle.textColor, 4.5)
         val cardMeta = Palette.readableForeground(cardSurfaces, ShelfStyle.subTextColor, 4.5)
         assertReadable("$name card text", cardText, cardSurfaces, 4.5)
@@ -54,8 +62,14 @@ class PresetPaletteContrastTest {
         val menuText = Palette.readableForeground(menuSurfaces, ShelfStyle.textColor, 4.5)
         assertReadable("$name menu text", menuText, menuSurfaces, 4.5)
 
-        val groupSurfaces = panelSurfaces.map {
-            Palette.composite(Color.argb(0x1A, 120, 155, 140), it)
+        val groupStops = listOf(
+            Color.argb(0x20, 255, 255, 255),
+            Color.argb(0x32, 120, 155, 140),
+            Color.argb(0x18, 120, 155, 140),
+            Color.argb(0x18, 0, 0, 0)
+        )
+        val groupSurfaces = panelSurfaces.flatMap { surface ->
+            groupStops.map { Palette.composite(it, surface) }
         }
         val groupText = Palette.readableForeground(groupSurfaces, ShelfStyle.textColor, 4.5)
         assertReadable("$name group text", groupText, groupSurfaces, 4.5)
