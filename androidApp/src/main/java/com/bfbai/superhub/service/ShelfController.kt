@@ -3064,7 +3064,6 @@ class ShelfController(
                 GradientDrawable.Orientation.RIGHT_LEFT
             }
             val params = trash.layoutParams as FrameLayout.LayoutParams
-                val swipeTowardLeft = (dir > 0) xor Lang.isAr()
             val g = Gravity.CENTER_VERTICAL or (if (swipeTowardLeft) Gravity.LEFT else Gravity.RIGHT)
             if (params.gravity != g) {
                 params.gravity = g
