@@ -2773,15 +2773,10 @@ class ShelfController(
     ): Int = Palette.readableForeground(cardSurfaces(kindColor, dimmed), preferred, minimumRatio)
 
     private fun groupSurfaces(groupColor: Int): List<Int> {
-        // Match the four actual gradient stops used by buildGroup's box background.
-        val stops = listOf(
-            withAlpha(Color.WHITE, 0x20),
-            withAlpha(groupColor, 0x32),
-            withAlpha(groupColor, 0x18),
-            withAlpha(Color.BLACK, 0x18)
-        )
-        return shelfPanelSurfaces().flatMap { surface ->
-            stops.map { Palette.composite(it, surface) }
+        // Match buildGroup's actual translucent solid fill, not an imagined gradient.
+        val groupFill = withAlpha(groupColor, 0x1A)
+        return shelfPanelSurfaces().map { surface ->
+            Palette.composite(groupFill, surface)
         }
     }
 
