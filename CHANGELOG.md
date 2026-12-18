@@ -709,3 +709,11 @@
 - Signing fingerprint matches the established persistent key. No package/version/signing identity change.
 - Build 332 remains a CI candidate only; instrumentation, physical-device acceptance, and two-device pairing/transfer remain open. PR #4 remains draft and unmerged.
 
+
+
+## 1.0.4 (build 333) — test candidate
+
+- Reverted experimental card inline actions and group/header presentation changes to the prior shelf layout.
+- Improved preset palette contrast for text, secondary text, accent, on-accent, and danger foregrounds.
+- Added Android instrumentation checks for all built-in presets and day mode.
+- Test candidate only; release readiness depends on exact-head CI and device review.

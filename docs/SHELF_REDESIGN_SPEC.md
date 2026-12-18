@@ -106,3 +106,46 @@ Source changes are now present on `fix/privacy-disclosure-sync-v1`:
 
 The default edge-docked grip is now compact (38 × 82 dp), rather than the previous narrow 24 × 150 dp strip. Existing custom dimensions are preserved. Only the untouched legacy defaults (24 × 150 dp) are migrated, and the saved tile center is adjusted to avoid an apparent position jump. The free-position square remains independently configurable.
 
+
+
+## User-approved card content presentation addendum — 2026-12-18
+
+### Visual direction boundary
+The proposed matte-black arch/canopy with a gold edge was explicitly rejected by the user. It is not an approved design element. Keep the existing HubSync visual identity and refine spacing, hierarchy, shape consistency, readability and responsive behavior only. Do not invent a new header silhouette, palette or ornament.
+
+### Item and group content lists
+- Each entry in a card's content/action list is rendered as a separate compact tile/card, not a bare bullet row.
+- Use a recognizable type-specific icon/mark: WhatsApp for WhatsApp, web/link for URLs, image for images, document for files, envelope for email, phone for phone actions. Prefer existing project assets and preserve licensing/brand-asset constraints.
+- Keep icon, label/preview and action affordance aligned consistently. Do not let the icon replace a readable label where ambiguity is possible.
+- Every tile and its contents remain clipped within the parent card/list bounds. Expanded content must not draw outside the card; use internal scrolling where content exceeds available height.
+- Long URLs and mixed-direction text must remain inside their tile, use safe bidi handling and ellipsis/wrapping; tapping the tile performs the existing open action.
+- Mirror the complete layout correctly for RTL/LTR, including icon/text order and action placement, without reversing direction-sensitive glyphs or URL/code content.
+- Preserve existing item/group behavior and all current gestures/actions. These are presentation-only requirements.
+
+### Acceptance additions
+Verify WhatsApp, URL, image, file, email and phone tiles; multiple tiles in one card; expanded list clipping; long URL containment; Arabic/English/mixed-direction content; narrow phone and tablet widths; touch targets and existing actions. No overflow, clipping of essential controls, overlap or layout escape is acceptable.
+
+
+## Clarification — content icons, not a new menu
+
+Type icons/marks belong immediately beside their corresponding content entries within the existing item/group card. Do not add a separate icon menu or replace the group-management overflow popup with a nested menu of tiles. Preserve existing card tap behavior, group-management commands, and strict parent-card containment. Use existing project assets for recognizable brand marks (especially WhatsApp) where available; do not approximate a brand logo with an unrelated generic glyph.
+
+
+## Implementation note — inline type actions
+
+The current source adds Call and WhatsApp actions beside phone values, Open link beside URLs, and Email beside email values within the existing item-card content row. This does not create a new menu or remove existing menu callbacks. The implementation remains pending exact-head CI and visual/device verification.
+
+
+Collapsed group previews must use the same adjacent type-mark principle as expanded item cards. The preview row follows the active locale direction while phone, URL and email values retain LTR text direction.
+
+Phone previews use a neutral telephone type mark. The WhatsApp brand mark is reserved for the explicit WhatsApp action, not used as a generic phone-type marker.
+
+
+## Header and group title implementation details
+
+Keep the existing header silhouette and visual identity. Controls follow locale direction in the order Groups, My Notes, Settings, Close, then overflow; each has a minimum 40dp target and an accessible description. Group titles remain a single line with ellipsis, and the group header follows locale leading/trailing alignment.
+
+
+## Experimental header trial — 2026-12-18
+
+**Status: EXPERIMENTAL — awaiting user review; not approved/final.** The recent header/group-header changes are a reversible trial only: control order/placement, relative padding, minimum 40dp hit targets, accessibility descriptions, locale-aware direction/alignment, and one-line title ellipsis. Keep the trial isolated from unrelated shelf behavior. If the user rejects the result or device review exposes layout/interaction problems, revert this header trial without undoing unrelated work. Do not treat this section as approval of a new header design. The black arch/canopy proposal remains explicitly rejected.

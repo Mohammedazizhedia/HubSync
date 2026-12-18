@@ -44,10 +44,12 @@ internal class AndroidKeystoreDeviceIdentityStore(
             val refreshed = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
             val certificate = refreshed.getCertificate(alias) ?: return null
             val publicKey = certificate.publicKey as? ECPublicKey ?: return null
-            val privateKey = refreshed.getKey(alias, null) as? ECPrivateKey ?: return null
-
-            if (publicKey.params.curve.field.fieldSize != P256_FIELD_BITS ||
-                privateKey.params.curve.field.fieldSize != P256_FIELD_BITS
+            // Android Keystore private-key handles may intentionally omit EC parameters.
+            // The certificate's public key is authoritative for curve validation; signing
+            // below verifies that the opaque private-key handle is usable.
+            val privateKey = refreshed.getKey(alias, null) as? PrivateKey ?: return null
+            if (!privateKey.algorithm.equals("EC", ignoreCase = true) ||
+                publicKey.params.curve.field.fieldSize != P256_FIELD_BITS
             ) return null
 
             val encoded = publicKey.encoded ?: return null

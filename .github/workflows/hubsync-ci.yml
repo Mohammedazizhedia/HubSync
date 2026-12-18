@@ -13,7 +13,7 @@ permissions:
 # Avoid duplicate builds when several commits are pushed to the same PR branch.
 concurrency:
   group: hubsync-android-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -39,8 +39,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The action defaults to the obsolete "tools" package, which
-          # sdkmanager no longer provides. Install only current tools here.
           packages: platform-tools
 
       - name: Install required Android SDK packages
@@ -150,7 +148,6 @@ jobs:
           path: androidApp/build/outputs/apk/release/HubSync-v${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}-release.apk
           if-no-files-found: error
 
-
   instrumentation:
     name: Android Keystore and AtomicFile Tests
     runs-on: ubuntu-latest
@@ -182,13 +179,13 @@ jobs:
       - name: Run Android instrumentation tests on API 34 emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          # GitHub Linux runners may not expose KVM; explicitly allow the
-          # emulator's supported TCG software CPU fallback.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-boot-timeout: 900
           disable-animations: true
           script: ./gradlew :androidApp:connectedDebugAndroidTest

@@ -45,6 +45,7 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.bfbai.superhub.R
 import com.bfbai.superhub.ui.GroupNameActivity
 import com.bfbai.superhub.ui.HistoryActivity
 import com.bfbai.superhub.ui.PairingActivity
@@ -211,6 +212,10 @@ object ShelfStyle {
         cardStrokeC: String, cardStrokeA: Int, bold: Boolean, blur: Float, neutral: String
     ) {
         panelColor = Color.parseColor(panel)
+        // Keep optional gradient endpoints in sync with the selected preset.
+        // Otherwise enabling the gradient after switching presets can resurrect stale colors.
+        panelTop = panelColor
+        panelBottom = panelColor
         handleColor = Color.parseColor(handle)
         panelStroke = Color.parseColor(stroke)
         accent = Color.parseColor(accentC)
@@ -239,33 +244,33 @@ object ShelfStyle {
         when (name.lowercase()) {
             "ocean", "glass" -> p(
                 "#C90B2038", "#C9152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
-                "#A9BBCB", "#9BCBD2", "#D91A2B40", "#8299AD", 0x25,
-                "#91B8C7", 0x38, false, 22f, "#B4C4D2"
+                "#A9BBCB", "#9BCBD2", "#D91A2B40", "#8299AD", 0x4A,
+                "#91B8C7", 0x55, false, 22f, "#B4C4D2"
             )
             "graphite", "amoled" -> p(
                 "#D0121720", "#D91B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
-                "#A5AFBA", "#C0CAD4", "#E5161D27", "#8995A3", 0x22,
-                "#AAB6C3", 0x35, false, 16f, "#AAB4C0"
+                "#A5AFBA", "#C0CAD4", "#E5161D27", "#8995A3", 0x48,
+                "#AAB6C3", 0x55, false, 16f, "#AAB4C0"
             )
             "aurora" -> p(
                 "#C9121428", "#D41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
-                "#C0B9D1", "#B8B0D9", "#DF1B2038", "#8D83A8", 0x25,
-                "#B5A5D9", 0x3A, false, 24f, "#D0C9DD"
+                "#C0B9D1", "#B8B0D9", "#DF1B2038", "#8D83A8", 0x4A,
+                "#B5A5D9", 0x55, false, 24f, "#D0C9DD"
             )
             "frost" -> p(
                 "#C91B2A38", "#D4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
-                "#B1C2CB", "#A7C5CF", "#E51B2A38", "#91AAB5", 0x20,
-                "#B4CDD5", 0x35, false, 26f, "#C3D1D8"
+                "#B1C2CB", "#A7C5CF", "#E51B2A38", "#91AAB5", 0x48,
+                "#B4CDD5", 0x55, false, 26f, "#C3D1D8"
             )
             "emerald" -> p(
                 "#C9102925", "#D51A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
-                "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x22,
-                "#9CC8B4", 0x38, false, 21f, "#B7D0C3"
+                "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x48,
+                "#9CC8B4", 0x55, false, 21f, "#B7D0C3"
             )
             "professional" -> p(
                 "#D51B2733", "#E0253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
-                "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x20,
-                "#A9BBC8", 0x35, false, 20f, "#C3CFD8"
+                "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x48,
+                "#A9BBC8", 0x55, false, 20f, "#C3CFD8"
             )
             "day" -> {
                 p("#F2F5F9", "#FFFFFFFF", "#B8C7D8", "#1769AA", "#172B40",
@@ -274,7 +279,7 @@ object ShelfStyle {
                 panelTop = Color.parseColor("#F8FAFC")
                 panelBottom = Color.parseColor("#EAF0F6")
                 panelGradient = true
-                cardFillAlpha = 0x42
+                cardFillAlpha = 0x58
                 cardGradient = false
                 cardTintByKind = false
                 rotateTextColors = false
@@ -714,11 +719,12 @@ class ShelfController(
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
         topBar.addView(titleBox)
-        topBar.addView(menuBtn)
+        // Keep the approved header sequence together; overflow remains a separate final control.
         topBar.addView(groupsBtn)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
         topBar.addView(closeBtn)
+        topBar.addView(menuBtn)
 
         closedTile.orientation = LinearLayout.VERTICAL
         closedTile.gravity = Gravity.CENTER
@@ -3256,15 +3262,34 @@ class ShelfController(
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(px(6), px(2), px(6), px(2))
 
-        val dot = View(ctx)
-        val dotBg = GradientDrawable()
-        dotBg.shape = GradientDrawable.OVAL
-        dotBg.setColor(withAlpha(color, 0xCC))
-        dot.background = dotBg
-        val dp1 = LinearLayout.LayoutParams(px(6), px(6))
-        dp1.marginEnd = px(8)
-        dot.layoutParams = dp1
-        row.addView(dot)
+        val kind = if (mem.imagePath == null) detectOf(mem.text).kind else null
+        if (kind == ItemKind.PHONE) {
+            val whatsappMark = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_whatsapp)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = tr("واتساب", "WhatsApp")
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(whatsappMark, iconParams)
+        } else {
+            val glyph = when {
+                mem.imagePath != null -> "▧"
+                kind == ItemKind.LINK -> "↗"
+                kind == ItemKind.EMAIL -> "✉"
+                kind == ItemKind.OTP -> "⌁"
+                else -> "•"
+            }
+            val mark = TextView(ctx).apply {
+                text = glyph
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(groupForeground(color, color, 3.0))
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(mark, iconParams)
+        }
 
         val tv = TextView(ctx)
         val base = if (mem.imagePath != null) tr("[صورة]", "[image]") else mem.text.replace('\n', ' ').trim()
@@ -3348,7 +3373,6 @@ class ShelfController(
             true
         }
         titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         topLine.addView(titleView)
         topLine.addView(chev)
 

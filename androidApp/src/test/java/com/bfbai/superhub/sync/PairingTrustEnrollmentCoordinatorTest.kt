@@ -2,13 +2,20 @@ package com.bfbai.superhub.sync
 
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * JVM-only tests for the cryptographic handshake primitives.
+ *
+ * Durable enrollment requires Android Keystore + AtomicFile and is covered by
+ * PairingTrustEnrollmentCoordinatorTest under androidTest. Keeping coordinator
+ * lifecycle tests here would bypass the required persistent repository and
+ * test an obsolete, non-durable construction path.
+ */
 class PairingTrustEnrollmentCoordinatorTest {
     private fun identity(): PairingLocalIdentity {
         val pair = KeyPairGenerator.getInstance("EC").run {
@@ -25,144 +32,72 @@ class PairingTrustEnrollmentCoordinatorTest {
     }
 
     @Test
-    fun bothSidesMustConfirmExactFingerprintBeforeTrustIsPersisted() {
-        val initiatorIdentity = identity()
-        val responderIdentity = identity()
-        val initiatorTrusted = mutableListOf<TrustedDeviceRecord>()
-        val responderTrusted = mutableListOf<TrustedDeviceRecord>()
-        val initiatorSessions = PairingHandshakeSessionRegistry({ 10_000L })
-        val responderSessions = PairingHandshakeSessionRegistry({ 10_000L })
-        val initiator = PairingTrustEnrollmentCoordinator(
-            initiatorSessions, { initiatorTrusted += it; true }, { 11_000L }
-        )
-        val responder = PairingTrustEnrollmentCoordinator(
-            responderSessions, { responderTrusted += it; true }, { 12_000L }
-        )
+    fun signedResponseAndConfirmationVerifyAcrossEncodedTransport() {
+        val initiator = identity()
+        val responder = identity()
+        val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
+        val encodedInvitation = PairingHandshakeProtocol.encodeInvitation(invitation)!!
+        val receivedInvitation = PairingHandshakeProtocol.decodeInvitation(encodedInvitation)!!
+        val response = PairingHandshakeProtocol.createResponse(receivedInvitation, responder)!!
 
-        val invitation = initiator.createInvitation(initiatorIdentity)!!
-        val response = responder.respondToInvitation(invitation, responderIdentity)!!
-        val initiatorReview = initiator.inspectResponse(response)!!
-        assertEquals(responderIdentity.fingerprint, initiatorReview.remoteIdentity.fingerprint)
+        assertTrue(PairingHandshakeProtocol.verifyResponse(invitation, response))
+        val receivedResponse = PairingHandshakeProtocol.decodeResponse(
+            PairingHandshakeProtocol.encodeResponse(response)!!
+        )!!
+        val confirmation = PairingHandshakeProtocol.createConfirmation(
+            invitation, receivedResponse, initiator
+        )!!
+        val receivedConfirmation = PairingHandshakeProtocol.decodeConfirmation(
+            PairingHandshakeProtocol.encodeConfirmation(confirmation)!!
+        )!!
+
+        assertTrue(
+            PairingHandshakeProtocol.verifyConfirmation(
+                invitation, receivedResponse, receivedConfirmation
+            )
+        )
+    }
+
+    @Test
+    fun wrongLocalInitiatorKeyCannotCreateConfirmation() {
+        val initiator = identity()
+        val responder = identity()
+        val impostor = identity()
+        val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
+        val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
 
         assertNull(
-            initiator.approveInitiatorPeer(
-                invitation.sessionId, "0".repeat(64), initiatorIdentity
-            )
+            PairingHandshakeProtocol.createConfirmation(invitation, response, impostor)
         )
-        assertTrue(initiatorTrusted.isEmpty())
-        assertEquals(1, initiatorSessions.pendingCount())
+    }
 
-        val confirmation = initiator.approveInitiatorPeer(
-            invitation.sessionId, responderIdentity.fingerprint, initiatorIdentity
+    @Test
+    fun mismatchedConfirmationCannotBeVerified() {
+        val initiator = identity()
+        val responder = identity()
+        val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
+        val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
+        val confirmation = PairingHandshakeProtocol.createConfirmation(
+            invitation, response, initiator
         )!!
-        assertTrue(initiatorTrusted.isEmpty())
-        assertEquals(1, initiatorSessions.pendingCount())
-
-        val responderReview = responder.inspectConfirmation(invitation.sessionId, confirmation)!!
-        assertEquals(initiatorIdentity.fingerprint, responderReview.remoteIdentity.fingerprint)
-        assertFalse(
-            responder.approveResponderPeer(
-                invitation.sessionId, confirmation, "f".repeat(64)
-            )
-        )
-        assertTrue(responderTrusted.isEmpty())
-        assertEquals(1, responderSessions.pendingCount())
+        val altered = confirmation.copy(challenge = ByteArray(32) { 7 })
 
         assertFalse(
-            responder.approveResponderPeer(
-                invitation.sessionId, confirmation, initiatorIdentity.fingerprint
-            )
+            PairingHandshakeProtocol.verifyConfirmation(invitation, response, altered)
         )
-        assertTrue(initiatorTrusted.isEmpty())
-        assertTrue(responderTrusted.isEmpty())
-        assertEquals(1, initiatorSessions.pendingCount())
-        assertEquals(1, responderSessions.pendingCount())
     }
 
     @Test
-    fun threeMessageHandshakeNeverEnrollsEitherPeerBeforeFinalAck() {
-        val initiatorIdentity = identity()
-        val responderIdentity = identity()
-        val initiatorTrusted = mutableListOf<TrustedDeviceRecord>()
-        val responderTrusted = mutableListOf<TrustedDeviceRecord>()
-        val initiatorSessions = PairingHandshakeSessionRegistry({ 20_000L })
-        val responderSessions = PairingHandshakeSessionRegistry({ 20_000L })
-        val initiator = PairingTrustEnrollmentCoordinator(
-            initiatorSessions, { initiatorTrusted += it; true }, { 21_000L }
-        )
-        val responder = PairingTrustEnrollmentCoordinator(
-            responderSessions, { responderTrusted += it; true }, { 22_000L }
-        )
+    fun alteredResponderSignatureCannotBeVerified() {
+        val initiator = identity()
+        val responder = identity()
+        val invitation = PairingHandshakeProtocol.createInvitation(initiator)!!
+        val response = PairingHandshakeProtocol.createResponse(invitation, responder)!!
+        val altered = response.copy(signature = response.signature.copyOf().also {
+            it[it.lastIndex] = (it.last().toInt() xor 0x01).toByte()
+        })
 
-        val invitation = initiator.createInvitation(initiatorIdentity)!!
-        val response = responder.respondToInvitation(invitation, responderIdentity)!!
-        assertNotNull(initiator.inspectResponse(response))
-
-        val confirmation = initiator.approveInitiatorPeer(
-            invitation.sessionId, responderIdentity.fingerprint, initiatorIdentity
-        )!!
-        assertNotNull(responder.inspectConfirmation(invitation.sessionId, confirmation))
-        assertTrue(initiatorTrusted.isEmpty())
-        assertTrue(responderTrusted.isEmpty())
-        assertEquals(1, initiatorSessions.pendingCount())
-        assertEquals(1, responderSessions.pendingCount())
-
-        assertFalse(
-            responder.approveResponderPeer(
-                invitation.sessionId, confirmation, initiatorIdentity.fingerprint
-            )
-        )
-        assertTrue(initiatorTrusted.isEmpty())
-        assertTrue(responderTrusted.isEmpty())
-        assertEquals(1, initiatorSessions.pendingCount())
-        assertEquals(1, responderSessions.pendingCount())
-    }
-
-    @Test
-    fun wrongLocalInitiatorKeyCannotApproveAnotherInstallationsSession() {
-        val initiatorIdentity = identity()
-        val responderIdentity = identity()
-        val impostorIdentity = identity()
-        val sessions = PairingHandshakeSessionRegistry({ 30_000L })
-        val coordinator = PairingTrustEnrollmentCoordinator(
-            sessions, { true }, { 31_000L }
-        )
-        val invitation = coordinator.createInvitation(initiatorIdentity)!!
-        val response = PairingHandshakeProtocol.createResponse(invitation, responderIdentity)!!
-        assertNotNull(coordinator.inspectResponse(response))
-
-        assertNull(
-            coordinator.approveInitiatorPeer(
-                invitation.sessionId, responderIdentity.fingerprint, impostorIdentity
-            )
-        )
-        assertEquals(1, sessions.pendingCount())
-    }
-
-    @Test
-    fun mismatchedConfirmationCannotBeInspectedOrEnrolled() {
-        val initiatorIdentity = identity()
-        val responderIdentity = identity()
-        val trusted = mutableListOf<TrustedDeviceRecord>()
-        val sessions = PairingHandshakeSessionRegistry({ 40_000L })
-        val coordinator = PairingTrustEnrollmentCoordinator(
-            sessions, { trusted += it; true }, { 41_000L }
-        )
-        val invitation = PairingHandshakeProtocol.createInvitation(initiatorIdentity)!!
-        val response = coordinator.respondToInvitation(invitation, responderIdentity)!!
-        val altered = PairingHandshakeProtocol.createConfirmation(
-            invitation,
-            response,
-            initiatorIdentity
-        )!!.copy(challenge = ByteArray(32) { 7 })
-
-        assertNull(coordinator.inspectConfirmation(invitation.sessionId, altered))
-        assertFalse(
-            coordinator.approveResponderPeer(
-                invitation.sessionId, altered, initiatorIdentity.fingerprint
-            )
-        )
-        assertTrue(trusted.isEmpty())
-        assertEquals(1, sessions.pendingCount())
+        assertNotNull(PairingHandshakeProtocol.encodeResponse(response))
+        assertFalse(PairingHandshakeProtocol.verifyResponse(invitation, altered))
     }
 }

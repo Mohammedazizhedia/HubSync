@@ -678,3 +678,125 @@ Source inspection only; no implementation or test result is claimed.
 
 Run: `https://github.com/Mohammedazizhedia/HubSync/actions/runs/50075059198`. Release artifact ID `17127650405`; Debug artifact ID `17125724997`. This is a CI-passing build candidate, not device acceptance or a release.
 
+
+
+## HUBSYNC2 trust track — 2026-12-17 follow-up
+
+Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md` and `docs/HUBSYNC2_MUTUAL_TRUST_AND_REPLAY_EPOCH_DESIGN_2026-12-17.md` on branch `fix/atomic-mutual-trust-store-2026-12-17`.
+
+- [x] Existing HUBSYNC2 identity, handshake codec/session registry, Keystore identity, trusted roster, and HMAC replay journal audited and reused (not rebuilt).
+- [x] PR #5 adds authenticated AtomicFile mutual-trust state, durable pending transcripts, exact responder-signed ACK persistence/retry, initiator promotion only after ACK verification, and signed ACK-delivery receipt validation.
+- [x] Source gap audit refreshed to distinguish implemented signed ACK receipt from still-missing expiry/retention policy.
+- [ ] Exact-source Android Keystore/AtomicFile instrumentation: Release build passed; previous instrumentation attempt was cancelled during emulator setup; targeted retry is in progress. Do not mark passed yet.
+- [ ] Add a rollback-resistant epoch/high-water mechanism. Current HMAC journal authenticates bytes but cannot distinguish an older valid restored snapshot. Do not clear journal or raise the fixed capacity.
+- [ ] Wire a separate HUBSYNC2 UI flow; current QR/manual flow accepts HUBSYNC1 only.
+- [ ] Bind HUBSYNC2 canonical identity and mutually confirmed roster to LAN discovery/session authentication and Relay addressing/receipt attribution. Existing HUBSYNC1 transport must remain intact.
+- [ ] Define explicit HUBSYNC1 pairing migration/coexistence. Existing legacy content backfill ledger is not pairing identity migration.
+- [ ] Complete physical two-device pairing, restart/lost-ACK/replay/revoke, LAN/Relay, and mixed-version acceptance.
+
+**Gate:** PR #4/#5 remain Draft. No merge or release until the security, integration, CI, and device gates close. No package ID or signing-key changes.
+
+### HUBSYNC2 trust track — 2026-12-18 verification refresh
+
+- [x] Reconfirm PR #5 current head and compare source checkpoint: six later commits are documentation-only; CI-tested application source remains unchanged.
+- [x] Re-audit current pairing UI and transport call sites: QR/manual flow and SyncManager are still HUBSYNC1; HUBSYNC2 remains isolated and not transport-enabled.
+- [x] Re-run Android instrumentation job after prior cancellation.
+- [ ] Complete API 34 emulator installation and run Android Keystore/AtomicFile instrumentation. Current retry job `154862211750` is in progress at Android SDK setup; no instrumentation result yet.
+- [ ] Define and independently review an actual rollback-freshness anchor and recovery policy. HMAC + AtomicFile alone cannot distinguish an older valid snapshot; do not implement a fake local epoch counter or clear the replay journal.
+- [ ] Implement bounded ACK outbox expiry/retention with versioned migration and crash/restart tests; retain receipt-driven exact ACK deletion.
+- [ ] Only after the above security gates, implement isolated HUBSYNC2 pairing UI, then bind confirmed canonical identity to LAN/Relay and revocation/receipt attribution.
+- [ ] Define explicit user-visible HUBSYNC1 pairing migration/coexistence; preserve legacy pairing and queued data.
+- [ ] Complete physical two-device pairing, restart/lost-ACK/replay/revoke, LAN/Relay and mixed-version acceptance.
+
+**Current CI evidence:** run `50142848511` build job passed Debug, persistent-signed Release, XML validation and JVM Unit Tests. Instrumentation remains pending. PR #4/#5 remain Draft; no merge or APK handoff.
+
+
+
+## P4 — Floating Shelf visual closure: header, item card, group card — 2026-12-18
+
+**Status: OPEN — source audit completed; implementation not yet started.** The settings preview/preset patch is separate and does not close this work.
+
+### Confirmed current-source gaps
+- Open shelf header in `ShelfController.kt` is still a plain horizontal row: HubSync title/count plus Groups, Notes, Settings, Close and overflow glyphs. Improve its hierarchy and spacing within the existing HubSync visual identity; no new silhouette, palette or ornament is approved.
+- Item-card top row currently combines kind chip, pasted state, pin, delete and overflow actions. It lacks the approved distinct, visually tiered card-header treatment and spacing hierarchy.
+- Group card currently combines a two-line title, chevron, optional code-file chip, pin/menu/delete actions, count chip, then a separate progress line and optional two-line note. This is crowded on narrow widths and does not yet match the compact first-approved grouping.
+- Generic unnamed groups fall back to the same localized word ("مجموعة"/"Group"), so several unnamed groups can look duplicated. This must not be "fixed" by inventing unstable Group 1/2 labels.
+- Category chips ("All"/"Links") are intentionally built in the category filter bar. The reported stray ALL/Links/garbled text beneath cards/groups must be traced to its actual view source; do not remove valid category filtering merely to hide a rendering artifact.
+
+### Closed execution order and acceptance
+1. **Header pass (first):** preserve the approved order Groups → My Notes → Settings → Close; retain overflow separately. Refine the current header's RTL alignment, spacing, title/count hierarchy and touch targets without introducing a new silhouette, palette or ornament. Maintain phone/tablet responsiveness and current actions; do not consume unnecessary workspace height.
+2. **Item-card header pass (second):** give each card a clear title/action band with predictable RTL alignment; keep type/status metadata visually secondary; group pin/delete/more controls without overlap; keep the content preview and source/time metadata each on their own intentional single line where appropriate. All existing tap, long-press, pin, delete, paste, swipe and drag actions must remain unchanged.
+3. **Group-card pass (third):** return to the first-approved compact hierarchy. One-line group title with ellipsis; one compact count/progress indicator; a restrained chevron; actions in a single non-overlapping action cluster; optional note preview one line only. Avoid a second metadata/footer line. Unnamed groups receive a neutral non-numbered fallback with a stable visual distinction; no generated Group 1/2 labels. Child cards remain independently interactive.
+4. **Artifact cleanup (same visual pass):** trace and remove stray ALL/Links labels and malformed glyph/text fragments from card/group surfaces and footers while retaining the actual category filter controls. Ensure no raw IDs, debug strings, duplicated group labels or unintended footer text is rendered.
+5. **Verification:** add deterministic view/policy tests for title truncation, one-line metadata, unnamed-group identity, action visibility/touch targets and child-card interaction; run exact-head Debug/Release + JVM CI; then inspect emulator screenshots/layout at compact phone and tablet widths. Physical target-device acceptance remains a separate evidence gate.
+
+### Delivery sequencing
+- The next UI implementation batch is the **header**, followed by item-card header, then group-card cleanup; these are sequential because they share layout and RTL width constraints.
+- The three passes form one visual closure milestone and will be reported as complete only after exact-head CI and screenshot/layout review. No date-based promise is made before those gates; progress is tracked by these bounded passes.
+- Keep PR #5 Draft. Do not merge, release, issue APK, change application ID/signing identity, or alter clipboard/group data behavior as part of the visual work.
+
+
+### P4 — user correction and expanded card-content requirements — 2026-12-18
+
+**Visual authority correction:** the user explicitly rejected the proposed black matte arch/canopy and gold edge. That treatment is NOT approved and must not be implemented. P4 is limited to improving the existing HubSync visual language and card hierarchy; do not invent a new header silhouette, palette, frame, or ornament.
+
+**Additional item/group requirements:**
+- Keep item-card content/action lists inside the card's own clipped bounds, including while expanded; no URL, label, icon, or action may paint outside the card/list frame.
+- Render recognizable type-specific imagery/icons for actions and content (e.g. WhatsApp uses its WhatsApp mark; website/link uses a link/web mark; image, file, email and phone each use their matching visual). Use existing licensed/project assets where present; do not substitute a generic bullet for every type.
+- Present each list entry as its own compact sub-card/tile so the overall card reads as an orderly collection, with consistent spacing, corner treatment, contrast and touch target.
+- Long URLs must be constrained to the tile width and ellipsized/wrapped safely; opening happens through the tile action. Expanded lists must remain clipped/scroll within their parent card.
+- Apply the same RTL/LTR and mirrored-layout rules to the outer card, inner tiles, icon/text order, action clusters and overflow handling. Test Arabic, English, mixed text, long URLs, narrow phone and tablet widths.
+- Preserve all existing clipboard, group, paste, drag, swipe, pin, delete, privacy and sync behavior. UI-only change unless a separate reviewed requirement is raised.
+
+**Closed sequence:** header hierarchy (without unapproved canopy) → item-card header and inner content tiles → group-card header and contained child/list tiles → artifact cleanup → exact-head CI and visual layout evidence. Do not mark complete from source edits alone.
+
+
+### P4 implementation checkpoint — inline content actions
+
+- [x] Add direct Call / WhatsApp actions beside detected phone values, plus Open link and Email actions beside their values in item cards.
+- [x] Add a dedicated WhatsApp vector drawable from the Simple Icons project; localize its accessibility label.
+- [x] Keep the action targets inside the existing clipped card content row; preserve the card's existing tap/long-press/drag behavior and all current menu callbacks.
+- [ ] Exact-head Debug/Release + JVM CI and XML validation.
+- [ ] Android instrumentation and compact-phone/tablet screenshot review; confirm RTL/LTR, long URLs, and action hit targets.
+
+**Checkpoint:** source commits `7acf01e8669b428f8bfcf05f9b094ad84a3e00d6` (WhatsApp vector), `de835852f66f262155cbb8f29581816694cc307e` (inline actions), and `48627f51acae4c8906a17c4fcd5d79a2962c08fa` (localized accessibility label). This is source implementation only; no build/test/device pass is claimed yet.
+
+- [x] Extend the same type marks to collapsed group preview rows; keep URL/phone/email values LTR while the row follows locale RTL/LTR.
+- [ ] Re-run exact-head CI after the latest source changes; the earlier documentation-only workflow run was cancelled before build/tests and does not validate this source.
+
+- [x] Keep the collapsed preview's phone glyph semantically neutral (telephone mark); the WhatsApp brand mark remains on the explicit WhatsApp action in the full item card.
+
+- [x] Refine existing shelf header without adding a new visual silhouette: locale-aware control order (Groups, My Notes, Settings, Close, overflow), relative padding, and 40dp minimum touch targets.
+- [x] Make group titles one line with ellipsis and use locale-aware leading/trailing alignment for group header content.
+- [ ] Exact-head CI and visual verification remain required before P4 closure.
+
+
+## 2026-12-18 — Header changes are experimental
+
+All recent code changes that affect the shelf header or group header are **EXPERIMENTAL / NOT APPROVED** until the user reviews them on the target phone and tablet. This includes control ordering/placement, relative padding, minimum touch targets, accessibility descriptions, locale-driven direction/alignment, and the one-line group-title ellipsis behavior. Keep these changes isolated and easy to revert. If the visual or interaction result is not satisfactory, remove/revert this experimental header batch without disturbing unrelated shelf/content changes. Do not describe these header changes as approved or finalized. The existing header silhouette and visual identity remain unchanged; the rejected black arch/canopy concept remains prohibited.
+
+
+### Exact-head CI failure and compile correction — 2026-12-18
+
+- Workflow run `50220329963` failed in `:androidApp:compileDebugKotlin` at `ShelfController.kt` around lines 3161–3165: unresolved `R`, `minWidth`, and `minHeight`. XML validation had passed (37 resource XML files); signed Release build and JVM tests were skipped because Debug compilation failed. The instrumentation job was cancelled, so it provides no pass/fail evidence.
+- Corrected source in commit `0d5e8289a371572cfb47932e2fcc723bad54a77c`: imported the app `R` class for the WhatsApp vector and replaced unsupported Kotlin view properties with `setMinimumWidth` / `setMinimumHeight`.
+- The correction is source-only until a new workflow validates this exact commit. Do not claim build/test success or distribute an APK. Header refinements remain explicitly experimental.
+
+
+### 2026-12-18 — User-requested shelf rollback and preset contrast
+
+- [x] Remove the experimental inline action row from item cards; restore the original content layout.
+- [x] Restore the previous collapsed-group preview marks and group header behavior; restore the pre-experiment shelf header layout. Grouping, storage, and existing interactions are unchanged.
+- [x] Make preset-derived settings foreground colors contrast-safe against background, card, and secondary-card surfaces (WCAG targets: 4.5:1 text, 3:1 accent).
+- [x] Add emulator instrumentation coverage for classic/ocean/graphite/aurora/frost/emerald/professional plus day mode.
+- [ ] Exact-head CI completion and artifact verification for build 333.
+- [ ] User visual confirmation on target phone/tablet; automated contrast tests do not replace device review.
+
+
+## 2026-12-18 — Header order correction checkpoint
+
+- [x] Re-read the approved shelf specification and current source before editing.
+- [x] Confirmed the black arch/canopy proposal is rejected and absent from the implementation.
+- [x] Corrected the open-shelf control insertion order to Groups → My Notes → Settings → Close → overflow; overflow remains a separate final control.
+- [ ] Exact-head CI for source commit `d593f1c76209f372e5fc9cb0cad006a34b03c8d9`.
+- [ ] Visual review at compact phone and tablet widths. This small order correction does not close the header visual pass or approve any new visual treatment.

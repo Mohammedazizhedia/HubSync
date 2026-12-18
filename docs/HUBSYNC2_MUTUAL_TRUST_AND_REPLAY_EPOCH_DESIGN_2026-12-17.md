@@ -1,7 +1,7 @@
 # HUBSYNC2 — Mutual Trust and Replay Epoch Design
 
 Date: 2026-12-17
-Status: DESIGN PROPOSAL — NOT IMPLEMENTED
+Status: PARTIALLY IMPLEMENTED — mutual-trust persistence/coordinator code added; exact-head CI pending; replay epochs and transport remain unimplemented
 
 ## Scope
 
@@ -165,3 +165,49 @@ Bound total file size, peer count, pending sessions, ACK outbox entries, string 
 - Existing HUBSYNC1 secrets, roster data, and transport remain untouched.
 
 This refinement is design-only. It deliberately precedes code changes because independent roster and ACK files cannot provide the required single-transaction responder guarantee without a recovery protocol.
+
+
+## G. Implementation checkpoint — 2026-12-17 (code added; verification pending)
+
+The following implementation has been added on branch `fix/atomic-mutual-trust-store-2026-12-17`:
+
+- `AtomicPairingStateRepository.kt`: one HMAC-authenticated `AtomicFile` envelope for confirmed peers, pending invitation/response/confirmation transcripts, and exact responder ACK retry data. Existing `HSTRUST1` bytes are read with the original Keystore alias and are upgraded to `HSTRUST2` only on a successful state write. Missing keys or failed authentication remain fail-closed.
+- `TrustedDeviceStore.kt`: compatibility facade now reads/writes confirmed peers through that shared repository.
+- `PairingTrustEnrollmentCoordinator.kt`: responder transcripts are persisted before response handoff; initiator transcripts are persisted before fingerprint approval is completed; confirmation is attached durably; responder approval stores the peer and exact signed ACK in one transaction; initiator promotes only after verifying the ACK. A restarted coordinator can resume from the authenticated transcript, and the responder can retrieve the exact ACK for retry.
+- Instrumentation coverage added/updated for authentic HSTRUST1 migration, atomic responder peer+ACK persistence, restart recovery on both sides, duplicate ACK idempotency, tampered ACK rejection, and fingerprint mismatch.
+
+### Not yet accepted / remaining gates
+
+- The newest CI run must pass on the exact current branch head. Earlier runs were cancelled while a stale emulator instrumentation job remained active; no success is claimed for the new code.
+- ACK outbox expiry/retention and cleanup policy still needs implementation so the bounded outbox does not become a permanent pairing ceiling.
+- The replay journal's 256-session lifetime ceiling still has no authenticated epoch/high-water implementation. Do not clear it or increase the cap as a workaround.
+- Signed expiring invitations, epoch transition atomicity, rollback handling, full failure-injection tests, and HUBSYNC1 downgrade-separation tests remain open.
+- The coordinator is not yet wired to the pairing UI or LAN/Relay transport. No peer is authorized for transport from this code alone.
+- No merge, release, APK delivery, or physical two-device validation is claimed.
+
+
+## H. Follow-up audit — 2026-12-17 (after PR #5 implementation)
+
+This section supersedes earlier statements above where the implementation status has since changed.
+
+- The responder-signed approval acknowledgement is implemented in the coordinator/protocol. The responder stores the exact ACK atomically with its confirmed peer; the initiator promotes only after validating the ACK.
+- A signed ACK-delivery receipt protocol is also present. The responder deletes the exact persisted ACK only after validating the receipt against the trusted initiator identity. This is not an ACK-expiry policy: bounded retention/expiry and cleanup remain to be specified and implemented.
+- The exact PR #5 Release build succeeded. The exact-head Android instrumentation job is still in progress; the API 34 emulator installation step has not completed, so no instrumentation pass is claimed yet. An earlier attempt was rate-limited by Maven Central HTTP 429 before tests started.
+- The replay journal remains HMAC-authenticated and no-eviction, but no rollback-resistant epoch/high-water anchor is implemented. An older valid authenticated file can still be restored; integrity authentication alone does not establish freshness.
+- The active UI and `SyncManager` remain HUBSYNC1-only. The legacy backfill ledger covers explicitly selected content/history items, not migration of HUBSYNC1 pairing secrets or short transport identities into HUBSYNC2 canonical identities.
+- HUBSYNC2 transport integration, explicit legacy pairing migration, and physical two-device acceptance remain blocked.
+
+The current consolidated gap list and execution order are maintained in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
+
+## Operational decision checkpoint — 2026-12-18
+
+The source audit and CI state were rechecked against PR #5 head `62dc24fe0d50b9980c4214086f43c655929981f1`. Six commits after source checkpoint `c7d6f9e8832a6558997167d83b7b722ccda6851c` change documentation only.
+
+- Build job in run `50142848511`: Debug, persistent-signed Release, XML validation, and JVM Unit Tests passed.
+- Android instrumentation retry job `154862211750`: currently in progress at Android SDK setup; emulator installation and instrumentation have not started. No Android instrumentation pass is claimed.
+- No Android Keystore API in this implementation supplies a general-purpose monotonic counter. A local HMAC-protected epoch file remains rollbackable with an older valid snapshot. Do not ship a claimed anti-rollback guarantee based on it.
+- Before implementation, choose and threat-model one of: (a) a trusted external/online witness that stores the latest epoch, including offline availability and privacy implications; or (b) an explicit user-confirmed re-pair/recovery policy that discards old trust and requires fresh fingerprints after loss/rollback suspicion. If offline use is mandatory, explicitly accept that fully privileged restoration of both app-private state and the corresponding device security state cannot be cryptographically excluded by this software design.
+- Keep the current replay journal fail-closed at 256 until that decision is reviewed. Do not clear IDs, rotate its key, or add a plain local counter.
+- ACK outbox expiry/retention is a separate required change. Implement it only with versioned authenticated persistence migration, bounded cleanup semantics, restart/lost-receipt tests, and no premature ACK deletion.
+
+The pairing UI and LAN/Relay transport remain HUBSYNC1. No HUBSYNC2 UI or transport should be enabled until the trust and identity integration gates are complete.
