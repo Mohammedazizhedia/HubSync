@@ -124,3 +124,8 @@ The proposed matte-black arch/canopy with a gold edge was explicitly rejected by
 
 ### Acceptance additions
 Verify WhatsApp, URL, image, file, email and phone tiles; multiple tiles in one card; expanded list clipping; long URL containment; Arabic/English/mixed-direction content; narrow phone and tablet widths; touch targets and existing actions. No overflow, clipping of essential controls, overlap or layout escape is acceptable.
+
+
+## Clarification — content icons, not a new menu
+
+Type icons/marks belong immediately beside their corresponding content entries within the existing item/group card. Do not add a separate icon menu or replace the group-management overflow popup with a nested menu of tiles. Preserve existing card tap behavior, group-management commands, and strict parent-card containment. Use existing project assets for recognizable brand marks (especially WhatsApp) where available; do not approximate a brand logo with an unrelated generic glyph.
