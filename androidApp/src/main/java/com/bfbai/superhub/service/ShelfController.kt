@@ -3316,6 +3316,7 @@ class ShelfController(
     private fun previewLine(mem: ShelfItem, color: Int): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(px(6), px(2), px(6), px(2))
 
@@ -3353,6 +3354,9 @@ class ShelfController(
         val clipped = if (base.length > 44) base.substring(0, 44) + "…" else base
         tv.text = (if (mem.pastedAt > 0L) "✓ " else "") + clipped
         tv.textSize = sz(13f)
+        if (kind == ItemKind.LINK || kind == ItemKind.PHONE || kind == ItemKind.EMAIL) {
+            tv.textDirection = View.TEXT_DIRECTION_LTR
+        }
         tv.maxLines = 1
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         tv.setTextColor(cardForeground(color, if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor))
