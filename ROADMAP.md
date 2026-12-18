@@ -800,3 +800,14 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [x] Corrected the open-shelf control insertion order to Groups → My Notes → Settings → Close → overflow; overflow remains a separate final control.
 - [ ] Exact-head CI for source commit `d593f1c76209f372e5fc9cb0cad006a34b03c8d9`.
 - [ ] Visual review at compact phone and tablet widths. This small order correction does not close the header visual pass or approve any new visual treatment.
+
+### P4 — shelf management UX implementation checkpoint — 2026-12-18
+
+- [x] Preserve locale-aware RTL/LTR direction in the in-frame management menu, its search field, menu rows, and naming dialog input/actions.
+- [x] Convert item and group management from system PopupMenu overlays to the shelf's bounded in-frame menu surface so actions remain contained by the open shelf frame.
+- [x] Expose Rename card and Rename group in their respective action menus; retain existing long-press rename affordances on the card-name/title surface and group title.
+- [x] Add compact icon+label rows with 48dp minimum action height, icon tinting, two-line safe labels, and menu width capped to the shelf frame.
+- [ ] Verify Android compilation, JVM tests, XML validation, and instrumentation on this exact branch head.
+- [ ] Review screenshots on narrow RTL phone, LTR phone, and tablet; verify long labels/URLs, menu scrolling, and touch-target placement.
+
+**Evidence boundary:** source changes are committed on `feat/shelf-ux-rtl-management-2026-12-18`. No CI run, emulator screenshot, or physical-device validation is claimed yet. The existing card/group long-press gestures remain intact; long-press rename is on the dedicated card title/name surface and group title to avoid stealing the card-wide long-press drag gesture.
