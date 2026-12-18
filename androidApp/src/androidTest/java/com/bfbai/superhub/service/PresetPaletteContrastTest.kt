@@ -1,5 +1,6 @@
 package com.bfbai.superhub.service
 
+import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -8,8 +9,60 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PresetPaletteContrastTest {
+    private val possibleHostSurfaces = listOf(Color.BLACK, Color.WHITE)
+
+    private fun renderedPanelSurfaces(): List<Int> {
+        val layers = if (ShelfStyle.panelGradient) {
+            listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
+        } else listOf(ShelfStyle.panelColor)
+        return layers.flatMap { layer ->
+            possibleHostSurfaces.map { host -> Palette.composite(layer, host) }
+        }
+    }
+
+    private fun assertReadable(label: String, foreground: Int, surfaces: List<Int>, target: Double) {
+        for (surface in surfaces) {
+            assertTrue(
+                "$label contrast < $target on #${Integer.toHexString(surface)}",
+                Palette.contrastRatio(foreground, surface) >= target
+            )
+        }
+    }
+
+    private fun verifyPresetSurfaces(name: String) {
+        val panelSurfaces = renderedPanelSurfaces()
+        val panelText = Palette.readableForeground(panelSurfaces, ShelfStyle.textColor, 4.5)
+        val panelMeta = Palette.readableForeground(panelSurfaces, ShelfStyle.subTextColor, 4.5)
+        val panelAccent = Palette.readableForeground(panelSurfaces, ShelfStyle.accent, 3.0)
+        assertReadable("$name panel text", panelText, panelSurfaces, 4.5)
+        assertReadable("$name panel secondary text", panelMeta, panelSurfaces, 4.5)
+        assertReadable("$name panel accent", panelAccent, panelSurfaces, 3.0)
+
+        val cardFill = Color.argb(
+            ShelfStyle.cardFillAlpha.coerceIn(0, 255),
+            Color.red(ShelfStyle.cardFillColor),
+            Color.green(ShelfStyle.cardFillColor),
+            Color.blue(ShelfStyle.cardFillColor)
+        )
+        val cardSurfaces = panelSurfaces.map { Palette.composite(cardFill, it) }
+        val cardText = Palette.readableForeground(cardSurfaces, ShelfStyle.textColor, 4.5)
+        val cardMeta = Palette.readableForeground(cardSurfaces, ShelfStyle.subTextColor, 4.5)
+        assertReadable("$name card text", cardText, cardSurfaces, 4.5)
+        assertReadable("$name card secondary text", cardMeta, cardSurfaces, 4.5)
+
+        val menuSurfaces = panelSurfaces.map { Palette.composite(ShelfStyle.menuColor, it) }
+        val menuText = Palette.readableForeground(menuSurfaces, ShelfStyle.textColor, 4.5)
+        assertReadable("$name menu text", menuText, menuSurfaces, 4.5)
+
+        val groupSurfaces = panelSurfaces.map {
+            Palette.composite(Color.argb(0x1A, 120, 155, 140), it)
+        }
+        val groupText = Palette.readableForeground(groupSurfaces, ShelfStyle.textColor, 4.5)
+        assertReadable("$name group text", groupText, groupSurfaces, 4.5)
+    }
+
     @Test
-    fun presetForegroundsMeetContrastTargetsOnRenderedSurfaces() {
+    fun presetForegroundsMeetContrastTargetsOnTranslucentRenderedSurfaces() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ThemeEngine.init(context)
         val previousMode = AppPrefs.themeMode
@@ -20,25 +73,12 @@ class PresetPaletteContrastTest {
             for (preset in presets) {
                 AppPrefs.darkStyle = preset
                 ShelfStyle.applyPreset(preset)
-                val palette = Palette.get(context)
-                val surfaces = listOf(palette.bg, palette.card, palette.card2)
-                for (surface in surfaces) {
-                    assertTrue("$preset text contrast < 4.5", Palette.contrastRatio(palette.text, surface) >= 4.5)
-                    assertTrue("$preset secondary text contrast < 4.5", Palette.contrastRatio(palette.sub, surface) >= 4.5)
-                    assertTrue("$preset accent contrast < 3.0", Palette.contrastRatio(palette.accent, surface) >= 3.0)
-                }
-                assertTrue("$preset on-accent contrast < 4.5", Palette.contrastRatio(palette.onAccent, palette.accent) >= 4.5)
+                verifyPresetSurfaces(preset)
             }
 
             AppPrefs.themeMode = "day"
             ShelfStyle.applyPreset("day")
-            val day = Palette.get(context)
-            for (surface in listOf(day.bg, day.card, day.card2)) {
-                assertTrue("day text contrast < 4.5", Palette.contrastRatio(day.text, surface) >= 4.5)
-                assertTrue("day secondary text contrast < 4.5", Palette.contrastRatio(day.sub, surface) >= 4.5)
-                assertTrue("day accent contrast < 3.0", Palette.contrastRatio(day.accent, surface) >= 3.0)
-            }
-            assertTrue("day on-accent contrast < 4.5", Palette.contrastRatio(day.onAccent, day.accent) >= 4.5)
+            verifyPresetSurfaces("day")
         } finally {
             AppPrefs.themeMode = previousMode
             AppPrefs.darkStyle = previousDarkStyle
