@@ -760,3 +760,6 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - [ ] Android instrumentation and compact-phone/tablet screenshot review; confirm RTL/LTR, long URLs, and action hit targets.
 
 **Checkpoint:** source commits `7acf01e8669b428f8bfcf05f9b094ad84a3e00d6` (WhatsApp vector), `de835852f66f262155cbb8f29581816694cc307e` (inline actions), and `48627f51acae4c8906a17c4fcd5d79a2962c08fa` (localized accessibility label). This is source implementation only; no build/test/device pass is claimed yet.
+
+- [x] Extend the same type marks to collapsed group preview rows; keep URL/phone/email values LTR while the row follows locale RTL/LTR.
+- [ ] Re-run exact-head CI after the latest source changes; the earlier documentation-only workflow run was cancelled before build/tests and does not validate this source.
