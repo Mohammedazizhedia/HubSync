@@ -769,3 +769,8 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - [x] Refine existing shelf header without adding a new visual silhouette: locale-aware control order (Groups, My Notes, Settings, Close, overflow), relative padding, and 40dp minimum touch targets.
 - [x] Make group titles one line with ellipsis and use locale-aware leading/trailing alignment for group header content.
 - [ ] Exact-head CI and visual verification remain required before P4 closure.
+
+
+## 2026-12-18 — Header changes are experimental
+
+All recent code changes that affect the shelf header or group header are **EXPERIMENTAL / NOT APPROVED** until the user reviews them on the target phone and tablet. This includes control ordering/placement, relative padding, minimum touch targets, accessibility descriptions, locale-driven direction/alignment, and the one-line group-title ellipsis behavior. Keep these changes isolated and easy to revert. If the visual or interaction result is not satisfactory, remove/revert this experimental header batch without disturbing unrelated shelf/content changes. Do not describe these header changes as approved or finalized. The existing header silhouette and visual identity remain unchanged; the rejected black arch/canopy concept remains prohibited.
