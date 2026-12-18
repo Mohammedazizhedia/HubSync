@@ -164,3 +164,5 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - Collapsed group preview rows now show a type mark beside each preview: WhatsApp for phone values, link/email marks for those detected types, image mark for images, and a neutral mark for ordinary text/OTP.
 - Preview row direction follows locale; phone/link/email values are explicitly LTR. Latest source commit: `0783f64abd31e3a43d7071123a86ed7c71bd0ce3`.
 - No exact-head workflow run is currently available for this source commit. Build, tests, emulator screenshots and physical-device checks remain open.
+
+- Preview refinement: collapsed phone entries now use a telephone type glyph rather than implying WhatsApp is the content type; the WhatsApp brand mark remains an explicit action on the full phone card. Latest source commit: `1d7a2ead0e57070f472f811d07ab7abe9e6aaa65`.
