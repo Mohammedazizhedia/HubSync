@@ -45,6 +45,7 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.bfbai.superhub.R
 import com.bfbai.superhub.ui.GroupNameActivity
 import com.bfbai.superhub.ui.HistoryActivity
 import com.bfbai.superhub.ui.PairingActivity
@@ -3161,8 +3162,8 @@ class ShelfController(
                     setImageResource(R.drawable.ic_whatsapp)
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                     setPadding(px(9), px(9), px(9), px(9))
-                    minWidth = px(40)
-                    minHeight = px(40)
+                    setMinimumWidth(px(40))
+                    setMinimumHeight(px(40))
                     contentDescription = tr("واتساب", "WhatsApp")
                     isClickable = true
                     isFocusable = true
