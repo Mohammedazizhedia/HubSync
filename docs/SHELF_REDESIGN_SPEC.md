@@ -144,3 +144,8 @@ Phone previews use a neutral telephone type mark. The WhatsApp brand mark is res
 ## Header and group title implementation details
 
 Keep the existing header silhouette and visual identity. Controls follow locale direction in the order Groups, My Notes, Settings, Close, then overflow; each has a minimum 40dp target and an accessible description. Group titles remain a single line with ellipsis, and the group header follows locale leading/trailing alignment.
+
+
+## Experimental header trial — 2026-12-18
+
+**Status: EXPERIMENTAL — awaiting user review; not approved/final.** The recent header/group-header changes are a reversible trial only: control order/placement, relative padding, minimum 40dp hit targets, accessibility descriptions, locale-aware direction/alignment, and one-line title ellipsis. Keep the trial isolated from unrelated shelf behavior. If the user rejects the result or device review exposes layout/interaction problems, revert this header trial without undoing unrelated work. Do not treat this section as approval of a new header design. The black arch/canopy proposal remains explicitly rejected.
