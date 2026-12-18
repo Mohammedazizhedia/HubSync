@@ -137,3 +137,9 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - ROADMAP.md P4 and docs/SHELF_REDESIGN_SPEC.md now contain this correction/addendum. Latest documentation commits: `f7b0a3c83f72aceca7791908f29a6e8d42a4f9ca` and `49613fe4e8097f48d35d05dac2657bc751adfe14`.
 - Next implementation step: inspect the existing item/group content-list construction and available icon assets before changing UI code. Do not guess which action/list the user meant if source structure does not map unambiguously; preserve all current behaviors. Then implement the contained icon-tile treatment and responsive RTL/LTR tests.
 - PR #5 remains Draft. No merge, APK, release, package ID or signing-key change.
+
+### Source-level pinpoint — group-card action list
+- In `ShelfController.kt`, `buildGroup()` currently builds the group's overflow actions with Android `PopupMenu`. Detected phone entries add Call + WhatsApp; links add Open link; email adds Email. These actions are text-only menu rows today, not separate icon tiles.
+- This is the concrete source location to replace with a bounded in-card action surface: each action as its own compact tile, recognizable type icon, safe long-value rendering, and internal clipping/scrolling. Keep Paste next, Group note and Ungroup actions available and preserve their callbacks.
+- Do not change the group card's click-to-collapse behavior while adding the action surface; action taps must not bubble into group collapse. Verify URL/phone/email intent payloads remain exact.
+- The outer group card currently clips to its outline, but that alone is not proof the popup/list is contained; the replacement must be attached to and measured within the card's available bounds.
