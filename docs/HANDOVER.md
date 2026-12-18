@@ -149,3 +149,12 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - The user clarified that icons should sit directly beside their corresponding item/value inside the existing card content. Do not create a separate icon menu, nested popup, or extra action-list surface.
 - Keep the card content itself as the interaction surface already defined by the existing behavior. Add only the appropriate type mark beside each entry (WhatsApp, web/link, email, phone, file, image, etc.), using existing project assets where available.
 - This supersedes the earlier mistaken handover wording that proposed replacing the group overflow `PopupMenu` with a new bounded action surface. The popup's management actions remain intact unless a separate requirement explicitly changes them.
+
+
+## 2026-12-18 — Inline card actions implementation checkpoint
+
+- **Active branch:** `fix/atomic-mutual-trust-store-2026-12-17` (PR #5 remains Draft).
+- Added in-card direct actions beside detected content values in `ShelfController.buildItem()`: Call + WhatsApp for phone values, Open link for URLs, and Email for email values. The WhatsApp action uses a dedicated vector drawable and localized accessibility description.
+- These actions are part of the existing content row, not a new popup/menu/card collection. Existing card click, selection, long-press drag, swipe, and existing overflow callbacks are retained.
+- Source commits: `7acf01e8669b428f8bfcf05f9b094ad84a3e00d6`, `de835852f66f262155cbb8f29581816694cc307e`, `48627f51acae4c8906a17c4fcd5d79a2962c08fa`.
+- **Not yet verified:** exact-head build, JVM tests, resource XML validation, Android instrumentation, RTL/LTR layout, long URL clipping, and physical device review. Do not mark P4 complete or issue an APK.
