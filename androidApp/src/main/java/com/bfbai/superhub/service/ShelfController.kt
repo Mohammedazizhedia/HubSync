@@ -3117,7 +3117,66 @@ class ShelfController(
             content.ellipsize = TextUtils.TruncateAt.END
         }
         content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
-        card.addView(content)
+        if (det.kind == ItemKind.LINK || det.kind == ItemKind.PHONE || det.kind == ItemKind.EMAIL) {
+            content.textDirection = View.TEXT_DIRECTION_LTR
+        }
+
+        // Keep direct type actions beside the value, inside the card; the card itself
+        // remains the paste/select surface and the action targets consume their own taps.
+        val contentRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = true
+            clipToPadding = true
+        }
+        fun addInlineAction(glyph: String, description: String, action: () -> Unit) {
+            val actionView = TextView(ctx).apply {
+                text = glyph
+                textSize = 18f
+                setTextColor(cardForeground(color, dimmed = dimmed))
+                configureActionTarget(this, description)
+                setOnClickListener { action() }
+            }
+            val actionParams = LinearLayout.LayoutParams(px(40), px(40))
+            actionParams.marginEnd = px(2)
+            contentRow.addView(actionView, actionParams)
+        }
+        when (det.kind) {
+            ItemKind.PHONE -> {
+                addInlineAction("☎", tr("اتصال", "Call")) {
+                    startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
+                }
+                val whatsappAction = ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_whatsapp)
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setPadding(px(9), px(9), px(9), px(9))
+                    minWidth = px(40)
+                    minHeight = px(40)
+                    contentDescription = "WhatsApp"
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
+                    }
+                }
+                val whatsappParams = LinearLayout.LayoutParams(px(40), px(40))
+                whatsappParams.marginEnd = px(2)
+                contentRow.addView(whatsappAction, whatsappParams)
+            }
+            ItemKind.LINK -> addInlineAction("↗", tr("فتح الرابط", "Open link")) {
+                startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(det.value)))
+            }
+            ItemKind.EMAIL -> addInlineAction("✉", tr("إرسال بريد", "Send email")) {
+                startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + det.value)))
+            }
+            else -> Unit
+        }
+        contentRow.addView(
+            content,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        card.addView(contentRow)
         card.addView(buildMeta(item, color, dimmed))
 
         card.isClickable = true
