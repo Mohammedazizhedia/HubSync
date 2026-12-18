@@ -3319,15 +3319,34 @@ class ShelfController(
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(px(6), px(2), px(6), px(2))
 
-        val dot = View(ctx)
-        val dotBg = GradientDrawable()
-        dotBg.shape = GradientDrawable.OVAL
-        dotBg.setColor(withAlpha(color, 0xCC))
-        dot.background = dotBg
-        val dp1 = LinearLayout.LayoutParams(px(6), px(6))
-        dp1.marginEnd = px(8)
-        dot.layoutParams = dp1
-        row.addView(dot)
+        val kind = if (mem.imagePath == null) detectOf(mem.text).kind else null
+        if (kind == ItemKind.PHONE) {
+            val whatsappMark = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_whatsapp)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = tr("واتساب", "WhatsApp")
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(whatsappMark, iconParams)
+        } else {
+            val glyph = when {
+                mem.imagePath != null -> "▧"
+                kind == ItemKind.LINK -> "↗"
+                kind == ItemKind.EMAIL -> "✉"
+                kind == ItemKind.OTP -> "⌁"
+                else -> "•"
+            }
+            val mark = TextView(ctx).apply {
+                text = glyph
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(groupForeground(color, color, 3.0))
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(mark, iconParams)
+        }
 
         val tv = TextView(ctx)
         val base = if (mem.imagePath != null) tr("[صورة]", "[image]") else mem.text.replace('\n', ' ').trim()
