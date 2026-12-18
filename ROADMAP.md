@@ -853,3 +853,14 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Visual review of all six prepared presets plus Day on phone/tablet; confirm the increased opacity still matches the intended appearance.
 
 **Evidence boundary:** source commits are on PR #6. Contrast tests are authored but not yet reported as executed; visual approval is still pending.
+
+
+### P4 — Contrast surface-model refinement — 2026-12-18
+
+- [x] Card contrast now evaluates the actual card gradient stops (highlight, fill, end fill, and lower shade) over both host extremes.
+- [x] Group contrast now evaluates the same four gradient stops used by the rendered group container instead of a stale flat-fill approximation.
+- [x] Instrumentation assertions now cover those rendered card/group stops in addition to panel and menu surfaces.
+- [ ] CI must execute against the final PR head; the available run for the earlier contrast commit was cancelled by a later branch update, and no run is currently associated with the final head.
+- [ ] Visual review remains open.
+
+**Latest implementation commits:** `24d686c` (contrast surface calculation and preset opacity), `4453f01` (preview label target), `f66635c` (contrast tests), `07ceb48` (rendered card/group surface alignment), `101c490` (expanded rendered-stop assertions). The current branch head may include the subsequent roadmap checkpoint. No build/test success is claimed.
