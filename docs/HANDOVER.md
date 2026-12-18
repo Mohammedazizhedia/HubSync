@@ -82,3 +82,17 @@
 5. Define explicit legacy pairing migration/coexistence and complete two-device acceptance.
 
 Do not merge, release, deliver an APK, change application ID/signing key, or claim device verification without explicit approval/evidence.
+
+## 2026-12-18 — Current HUBSYNC2 continuation point
+
+**Active branch:** `fix/atomic-mutual-trust-store-2026-12-17`  
+**PR #5 head:** `62dc24fe0d50b9980c4214086f43c655929981f1`  
+**CI run:** https://github.com/Mohammedazizhedia/HubSync/actions/runs/50142848511
+
+- Debug + persistent-signed Release build, resource XML validation, and JVM Unit Tests passed.
+- Instrumentation retry job `154862211750` is currently in progress at Android SDK setup. API 34 emulator installation and tests have not started; previous attempt was cancelled before tests. Do not call this a pass.
+- Six commits after source checkpoint `c7d6f9e8832a6558997167d83b7b722ccda6851c` are documentation-only; the source tested by CI is unchanged.
+- Re-audit confirms the visible QR/manual pairing screen and SyncManager remain HUBSYNC1. HUBSYNC2 trust coordinator and persistence are not yet wired to transport.
+- Do not rebuild the existing atomic trust repository, coordinator, signed ACK, receipt, or replay journal.
+- Next safe order: finish instrumentation; agree a real anti-rollback witness/recovery strategy (offline fully privileged rollback cannot be ruled out by HMAC); implement bounded ACK expiry/retention with migration/tests; then isolated HUBSYNC2 UI and full LAN/Relay canonical identity integration; then explicit legacy pairing coexistence and two-device acceptance.
+- Preserve HUBSYNC1, application ID, signing key, and user data. PR #4/#5 remain Draft. No merge, APK delivery, release, or device-validation claim.
