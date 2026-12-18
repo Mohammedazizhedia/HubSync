@@ -455,7 +455,8 @@ private data class ShelfMenuEntry(
     val label: String,
     val action: (() -> Unit)? = null,
     val color: Int? = null,
-    val section: Boolean = false
+    val section: Boolean = false,
+    val iconRes: Int? = null
 )
 
 class ShelfController(
@@ -2256,6 +2257,7 @@ class ShelfController(
 
         val menu = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setPadding(px(8), px(8), px(8), px(8))
         }
         val heading = TextView(ctx).apply {
@@ -2273,6 +2275,9 @@ class ShelfController(
         menu.addView(dividerTop)
 
         val searchBox = EditText(ctx).apply {
+            layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
             hint = tr("بحث في القائمة", "Search menu")
             textSize = 13f
             setSingleLine(true)
@@ -2314,19 +2319,42 @@ class ShelfController(
                 }
                 menu.addView(section)
             } else {
-                val row = TextView(ctx).apply {
-                    text = entry.label
-                    typeface = ShelfStyle.tf(Typeface.NORMAL)
-                    textSize = 14.5f
-                    setTextColor(menuForeground(entry.color ?: ShelfStyle.textColor))
-                    setPadding(px(14), px(13), px(14), px(13))
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = px(48)
+                    setPadding(px(12), px(5), px(12), px(5))
                     isClickable = true
                     isFocusable = true
+                    contentDescription = entry.label
                     setOnClickListener {
                         hideCustomMenu()
                         entry.action?.invoke()
                     }
                 }
+                entry.iconRes?.let { iconId ->
+                    val icon = ImageView(ctx).apply {
+                        setImageResource(iconId)
+                        setColorFilter(menuForeground(entry.color ?: ShelfStyle.subTextColor))
+                        contentDescription = null
+                        scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    }
+                    val iconParams = LinearLayout.LayoutParams(px(20), px(20))
+                    iconParams.marginEnd = px(12)
+                    row.addView(icon, iconParams)
+                }
+                val label = TextView(ctx).apply {
+                    text = entry.label
+                    typeface = ShelfStyle.tf(Typeface.NORMAL)
+                    textSize = 14f
+                    setTextColor(menuForeground(entry.color ?: ShelfStyle.textColor))
+                    gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(label)
                 menu.addView(row)
                 filterableRows.add(row to entry.label)
             }
@@ -2372,8 +2400,11 @@ class ShelfController(
             setStroke(px(1), ShelfStyle.panelStroke)
         }
         sv.background = bg
+        val availableMenuWidth = (lp.width - px(16)).coerceAtLeast(px(180))
         sv.layoutParams = FrameLayout.LayoutParams(
-            px(ShelfStyle.menuWidthDp), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+            minOf(px(ShelfStyle.menuWidthDp), availableMenuWidth),
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.END
         ).apply {
             topMargin = px(50)
             marginEnd = px(8)
@@ -2795,31 +2826,35 @@ class ShelfController(
     }
 
     private fun showCardMenu(item: ShelfItem, anchor: View) {
-        val popup = PopupMenu(ctx, anchor)
-        val paste = popup.menu.add(tr("لصق التالي", "Paste next"))
-        val copy = popup.menu.add(tr("نسخ", "Copy"))
         val detected = if (item.imagePath == null) detectOf(item.text) else null
-        val open = if (detected?.kind == ItemKind.LINK) popup.menu.add(tr("فتح الرابط", "Open link")) else null
-        val call = if (detected?.kind == ItemKind.PHONE) popup.menu.add(tr("اتصال", "Call")) else null
-        val whatsapp = if (detected?.kind == ItemKind.PHONE) popup.menu.add("WhatsApp") else null
-        val email = if (detected?.kind == ItemKind.EMAIL) popup.menu.add(tr("مراسلة", "Email")) else null
-        val share = if (item.imagePath != null) popup.menu.add(tr("مشاركة الصورة", "Share image")) else null
-        popup.setOnMenuItemClickListener { selected ->
-            when (selected) {
-                paste -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else pasteNext(listOf(item))
-                copy -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else {
-                    val value = detected?.value ?: item.text
-                    copyText(value)
-                }
-                open -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
-                call -> detected?.value?.let { startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it)))) }
-                whatsapp -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(it))) }
-                email -> detected?.value?.let { startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it))) }
-                share -> item.imagePath?.let { startExternal(ImageStore.shareIntent(ctx, it)) }
-            }
-            true
+        val entries = ArrayList<ShelfMenuEntry>()
+        entries += ShelfMenuEntry(tr("تعديل اسم الكارت", "Rename card"), {
+            openCardNameDialog(item, cardLabel(item))
+        }, iconRes = android.R.drawable.ic_menu_edit)
+        entries += ShelfMenuEntry(tr("لصق التالي", "Paste next"), {
+            if (item.imagePath != null) copyImage(item, item.imagePath!!) else pasteNext(listOf(item))
+        }, iconRes = android.R.drawable.ic_menu_upload)
+        entries += ShelfMenuEntry(tr("نسخ", "Copy"), {
+            if (item.imagePath != null) copyImage(item, item.imagePath!!) else copyText(detected?.value ?: item.text)
+        }, iconRes = android.R.drawable.ic_menu_save)
+        if (detected?.kind == ItemKind.LINK) entries += ShelfMenuEntry(tr("فتح الرابط", "Open link"), {
+            detected.value.let { startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+        }, iconRes = android.R.drawable.ic_menu_view)
+        if (detected?.kind == ItemKind.PHONE) {
+            entries += ShelfMenuEntry(tr("اتصال", "Call"), {
+                detected.value.let { startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it)))) }
+            }, iconRes = android.R.drawable.ic_menu_call)
+            entries += ShelfMenuEntry("WhatsApp", {
+                detected.value.let { startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(it))) }
+            }, iconRes = android.R.drawable.ic_menu_send)
         }
-        popup.show()
+        if (detected?.kind == ItemKind.EMAIL) entries += ShelfMenuEntry(tr("مراسلة", "Email"), {
+            detected.value.let { startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it))) }
+        }, iconRes = android.R.drawable.ic_dialog_email)
+        if (item.imagePath != null) entries += ShelfMenuEntry(tr("مشاركة الصورة", "Share image"), {
+            item.imagePath?.let { startExternal(ImageStore.shareIntent(ctx, it)) }
+        }, iconRes = android.R.drawable.ic_menu_share)
+        showMenuPanel(tr("إدارة الكارت", "Card actions"), entries)
     }
 
     private fun buildTopRow(
@@ -3416,41 +3451,42 @@ class ShelfController(
         ungroup.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
         configureActionTarget(ungroup, tr("خيارات المجموعة", "Group options"))
         ungroup.setOnClickListener {
-            val popup = PopupMenu(ctx, ungroup)
-            val pasteAction = popup.menu.add(tr("لصق التالي", "Paste next"))
-            val noteAction = popup.menu.add(tr("ملاحظة المجموعة", "Group note"))
+            val entries = ArrayList<ShelfMenuEntry>()
+            entries += ShelfMenuEntry(tr("تعديل اسم المجموعة", "Rename group"), {
+                openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
+            }, iconRes = android.R.drawable.ic_menu_edit)
+            entries += ShelfMenuEntry(tr("لصق عناصر المجموعة", "Paste group items"), {
+                pasteNext(members)
+            }, iconRes = android.R.drawable.ic_menu_upload)
+            entries += ShelfMenuEntry(tr("ملاحظة المجموعة", "Group note"), {
+                openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
+            }, iconRes = android.R.drawable.ic_menu_edit)
             val actionItems = members.map { detectOf(it.text) }.filter {
                 it.kind == ItemKind.PHONE || it.kind == ItemKind.LINK || it.kind == ItemKind.EMAIL
-            }.distinctBy { it.value }
+            }.distinctBy { it.kind to it.value }
             actionItems.forEach { detected ->
                 when (detected.kind) {
                     ItemKind.PHONE -> {
-                        popup.menu.add(tr("اتصال: ", "Call: ") + detected.value).setOnMenuItemClickListener {
-                            startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(detected.value)))); true
-                        }
-                        popup.menu.add("WhatsApp: " + detected.value).setOnMenuItemClickListener {
-                            startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(detected.value))); true
-                        }
+                        entries += ShelfMenuEntry(tr("اتصال: ", "Call: ") + detected.value, {
+                            startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(detected.value))))
+                        }, iconRes = android.R.drawable.ic_menu_call)
+                        entries += ShelfMenuEntry("WhatsApp: " + detected.value, {
+                            startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(detected.value)))
+                        }, iconRes = android.R.drawable.ic_menu_send)
                     }
-                    ItemKind.LINK -> popup.menu.add(tr("فتح الرابط: ", "Open link: ") + detected.value.take(32)).setOnMenuItemClickListener {
-                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(detected.value))); true
-                    }
-                    ItemKind.EMAIL -> popup.menu.add(tr("مراسلة: ", "Email: ") + detected.value).setOnMenuItemClickListener {
-                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + detected.value))); true
-                    }
+                    ItemKind.LINK -> entries += ShelfMenuEntry(tr("فتح الرابط: ", "Open link: ") + detected.value.take(36), {
+                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(detected.value)))
+                    }, iconRes = android.R.drawable.ic_menu_view)
+                    ItemKind.EMAIL -> entries += ShelfMenuEntry(tr("مراسلة: ", "Email: ") + detected.value, {
+                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + detected.value)))
+                    }, iconRes = android.R.drawable.ic_dialog_email)
                     else -> Unit
                 }
             }
-            val ungroupAction = popup.menu.add(tr("فك المجموعة", "Ungroup"))
-            popup.setOnMenuItemClickListener { item ->
-                when (item) {
-                    pasteAction -> pasteNext(members)
-                    noteAction -> openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
-                    ungroupAction -> HistoryRepository.ungroup(id)
-                }
-                true
-            }
-            popup.show()
+            entries += ShelfMenuEntry(tr("فك المجموعة", "Ungroup"), {
+                HistoryRepository.ungroup(id)
+            }, ShelfStyle.deleteColorStart, iconRes = android.R.drawable.ic_menu_close_clear_cancel)
+            showMenuPanel(tr("إدارة المجموعة", "Group actions"), entries)
         }
         ungroup.setPadding(px(3), 0, px(3), 0)
         topLine.addView(ungroup)
