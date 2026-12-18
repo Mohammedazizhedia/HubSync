@@ -770,9 +770,9 @@ class ShelfController(
         selectBar.orientation = LinearLayout.HORIZONTAL
         selectBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         selectBar.gravity = Gravity.CENTER_VERTICAL
-        selectBar.setPadding(px(12), px(4), px(8), px(4))
+        selectBar.setPaddingRelative(px(12), px(4), px(8), px(4))
         selectCountTv.textSize = 13f
-        selectCountTv.setPadding(0, 0, px(8), 0)
+        selectCountTv.setPaddingRelative(0, 0, px(8), 0)
         selectScroll.isHorizontalScrollBarEnabled = false
         selectRow.orientation = LinearLayout.HORIZONTAL
         selectRow.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -3160,8 +3160,13 @@ class ShelfController(
             content.textSize = sz(14f)
             content.maxLines = 3
             content.ellipsize = TextUtils.TruncateAt.END
+            content.textDirection = if (det.kind == ItemKind.LINK || det.kind == ItemKind.EMAIL || det.kind == ItemKind.PHONE) {
+                View.TEXT_DIRECTION_LTR
+            } else {
+                View.TEXT_DIRECTION_FIRST_STRONG
+            }
         }
-        content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
+        content.setPaddingRelative(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
         card.addView(buildMeta(item, color, dimmed))
 
@@ -3276,8 +3281,9 @@ class ShelfController(
         val count = items.count { it.groupId == m.id }
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(12), px(8), px(8), px(8))
+        row.setPaddingRelative(px(12), px(8), px(8), px(8))
         val bg = GradientDrawable()
         bg.cornerRadius = px(12).toFloat()
         bg.setColor(withAlpha(MANUAL_COLOR, 0x26))
@@ -3302,8 +3308,9 @@ class ShelfController(
     private fun previewLine(mem: ShelfItem, color: Int): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(6), px(2), px(6), px(2))
+        row.setPaddingRelative(px(6), px(2), px(6), px(2))
 
         val kind = if (mem.imagePath == null) detectOf(mem.text).kind else null
         if (kind == ItemKind.PHONE) {
@@ -3343,6 +3350,11 @@ class ShelfController(
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         tv.setTextColor(cardForeground(color, if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor))
         tv.ellipsize = TextUtils.TruncateAt.END
+        tv.textDirection = if (kind == ItemKind.LINK || kind == ItemKind.EMAIL || kind == ItemKind.PHONE) {
+            View.TEXT_DIRECTION_LTR
+        } else {
+            View.TEXT_DIRECTION_FIRST_STRONG
+        }
         row.addView(tv)
         return row
     }
@@ -3365,7 +3377,8 @@ class ShelfController(
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(px(6), px(6), px(6), px(2))
+        box.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        box.setPaddingRelative(px(6), px(6), px(6), px(2))
         val boxBg = GradientDrawable()
         boxBg.cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
         boxBg.setColor(withAlpha(color, 0x1A))
