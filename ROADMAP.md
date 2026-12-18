@@ -864,3 +864,13 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Visual review remains open.
 
 **Latest implementation commits:** `24d686c` (contrast surface calculation and preset opacity), `4453f01` (preview label target), `f66635c` (contrast tests), `07ceb48` (rendered card/group surface alignment), `101c490` (expanded rendered-stop assertions). The current branch head may include the subsequent roadmap checkpoint. No build/test success is claimed.
+
+
+### P4 — Group contrast model correction — 2026-12-18
+
+- [x] Correct group foreground resolution to composite text against the actual translucent solid group fill rendered by `buildGroup` (`0x1A` alpha), not a gradient that is not present in the UI.
+- [x] Expand instrumentation coverage across seven representative group hues for every prepared preset and Day, over light and dark host backdrops.
+- [ ] Exact-head CI, including Android instrumentation, must complete successfully.
+- [ ] Visual review of group cards and all prepared presets remains open.
+
+**Evidence boundary:** source commits `0b60905a7aecfece7d80865393e2f4e62a12bd8f` and `07b22f4284d389ea45e130efc747042d0a93d9d1`. Previous CI run was started before these commits and cannot validate them.
