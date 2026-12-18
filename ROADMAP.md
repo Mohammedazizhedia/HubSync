@@ -874,3 +874,15 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Visual review of group cards and all prepared presets remains open.
 
 **Evidence boundary:** source commits `0b60905a7aecfece7d80865393e2f4e62a12bd8f` and `07b22f4284d389ea45e130efc747042d0a93d9d1`. Previous CI run was started before these commits and cannot validate them.
+
+
+### P4 — Exact-head CI checkpoint — 2026-12-18
+
+- [x] Exact PR-head commit `4d0e6c6e82b9daeba1357f639a6a80b93579ec08`: Android Debug build passed.
+- [x] Exact PR-head commit: persistent-signed Release build passed.
+- [x] Exact PR-head commit: JVM Unit Tests passed.
+- [x] Exact PR-head commit: Android resource XML validation passed.
+- [x] Build 333 Debug and Release artifacts uploaded by workflow run `50293449296`.
+- [ ] Android API 34 instrumentation job remains in progress; do not close this gate until its final conclusion is successful.
+- [ ] Visual review remains open: compact RTL phone, LTR phone, tablet; all presets plus Day.
+- [ ] PR #6 remains Draft/Open; no merge or release approval implied.
