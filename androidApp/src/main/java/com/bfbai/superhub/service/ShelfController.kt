@@ -719,11 +719,12 @@ class ShelfController(
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
         topBar.addView(titleBox)
-        topBar.addView(menuBtn)
+        // Keep the approved header sequence together; overflow remains a separate final control.
         topBar.addView(groupsBtn)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
         topBar.addView(closeBtn)
+        topBar.addView(menuBtn)
 
         closedTile.orientation = LinearLayout.VERTICAL
         closedTile.gravity = Gravity.CENTER
