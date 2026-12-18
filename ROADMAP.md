@@ -841,3 +841,15 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Complete RTL/LTR phone and tablet screenshot review.
 
 **Evidence boundary:** correction committed as `8af1a9e23fc2576543c51e8564aec4b427a2b4f6` on PR #6. The prior workflow run was cancelled and predates this correction; no validation result is claimed for this commit.
+
+
+### P4 — Prepared preset contrast correction — 2026-12-18
+
+- [x] Raise the six dark preset panel/handle/menu opacity defaults so the intended dark surfaces remain stable over both light and dark host apps while retaining each preset's own hue and accent.
+- [x] Resolve shelf, card, group, drop-state, and menu foregrounds against composited light and dark host backdrops instead of treating translucent colors as opaque RGB values.
+- [x] Raise the small preset-preview card label target from 3:1 to 4.5:1.
+- [x] Expand `PresetPaletteContrastTest` to check panel, card, menu, group, and secondary text across light/dark host backdrops for Classic, Ocean, Graphite, Aurora, Frost, Emerald, Professional, and Day.
+- [ ] Exact-head CI and instrumentation result.
+- [ ] Visual review of all six prepared presets plus Day on phone/tablet; confirm the increased opacity still matches the intended appearance.
+
+**Evidence boundary:** source commits are on PR #6. Contrast tests are authored but not yet reported as executed; visual approval is still pending.
