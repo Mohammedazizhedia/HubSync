@@ -190,3 +190,13 @@ The latest shelf-header and group-header source refinements are **EXPERIMENTAL**
 ## 2026-12-18 — CI compile failure and correction
 
 Run `50220329963` failed at `:androidApp:compileDebugKotlin`: `ShelfController.kt` had an unresolved app `R` reference and unsupported `minWidth` / `minHeight` properties on the WhatsApp action view. Resource XML validation passed; Release build and JVM tests were skipped; instrumentation was cancelled. Corrected in source commit `0d5e8289a371572cfb47932e2fcc723bad54a77c` by importing `com.bfbai.superhub.R` and using `setMinimumWidth` / `setMinimumHeight`. Exact-commit CI remains pending; no APK or test pass is claimed. Header changes remain experimental and reversible.
+
+
+## 2026-12-18 — Shelf rollback and preset contrast repair
+
+- Reverted the experimental inline Call / WhatsApp / Open link / Email actions from content cards. Cards again render the original content block; existing tap, paste, selection, long-press drag, swipe, pin, delete, and overflow behavior remains unchanged.
+- Restored the prior collapsed-group preview treatment and original group-header behavior: phone preview uses the existing WhatsApp mark; row direction follows the original layout; group title returns to two lines and RTL ordering. Reverted the experimental top-header direction/order/touch-target batch to its previous arrangement. No group storage or grouping logic was changed.
+- Fixed preset-derived settings palette foregrounds by resolving text, secondary text, accent, on-accent, and danger colors against the rendered background/card surfaces using WCAG contrast calculations. This is palette-level only; it does not redesign cards or groups.
+- Added `PresetPaletteContrastTest` to exercise all seven dark presets plus day mode on an Android emulator (text/secondary text ≥ 4.5:1, accent ≥ 3:1, on-accent ≥ 4.5:1).
+- Bumped test build to versionCode/build 333; package ID and persistent signing configuration unchanged.
+- Exact-head workflow is queued/running after these changes. Do not hand out an APK until Debug + Release + JVM + Android instrumentation results are all checked for the final head SHA.
