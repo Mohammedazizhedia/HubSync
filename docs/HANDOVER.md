@@ -185,3 +185,8 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 ## 2026-12-18 — Explicit experimental status: header batch
 
 The latest shelf-header and group-header source refinements are **EXPERIMENTAL** and are not user-approved design decisions. Treat the following as one reversible trial batch: header control order/placement, relative padding, 40dp minimum control targets, accessibility labels, locale-aware header direction/alignment, and one-line group-title ellipsis. Retain the prior behavior as the rollback reference. If review on phone/tablet shows clipping, awkward spacing, poor hierarchy, or interaction regressions, revert this batch only; do not rewrite unrelated card, group, clipboard, or sync work. No approval is implied by committing or documenting the experiment.
+
+
+## 2026-12-18 — CI compile failure and correction
+
+Run `50220329963` failed at `:androidApp:compileDebugKotlin`: `ShelfController.kt` had an unresolved app `R` reference and unsupported `minWidth` / `minHeight` properties on the WhatsApp action view. Resource XML validation passed; Release build and JVM tests were skipped; instrumentation was cancelled. Corrected in source commit `0d5e8289a371572cfb47932e2fcc723bad54a77c` by importing `com.bfbai.superhub.R` and using `setMinimumWidth` / `setMinimumHeight`. Exact-commit CI remains pending; no APK or test pass is claimed. Header changes remain experimental and reversible.
