@@ -820,3 +820,15 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Verify both directions at compact phone and tablet widths, including drag handles, overflow/menu anchoring, expand/collapse, rename, and action hit targets.
 
 **Acceptance rule:** Arabic and English layouts must be spatial mirrors of the same component hierarchy, while content semantics and interaction behavior remain unchanged. Locale-aware text alignment alone does not satisfy Mirror. This requirement is now part of the P4 UX scope; implementation and visual verification remain open.
+
+
+### P4 — Mirror implementation checkpoint — 2026-12-18
+
+- [x] Mirror the open shelf header, category strip, selection controls, undo bar, and group-header ordering from the app locale direction.
+- [x] Mirror swipe-to-dismiss reveal placement and animation direction for RTL/LTR while preserving the same dismiss gesture and callback.
+- [x] Mirror group containers and collapsed preview rows; keep URLs, email addresses, phone numbers, OTP values, and Latin identifiers readable LTR.
+- [x] Use relative start/end padding in the mirrored shelf surfaces touched by this pass.
+- [ ] Exact-head Android Debug/Release build, JVM tests, XML validation, and instrumentation.
+- [ ] Screenshot review on compact RTL phone, LTR phone, and tablet; verify header/menu anchoring, card/group hierarchy, drag, expand/collapse, and action hit targets.
+
+**Evidence boundary:** implementation commits b4d67b244819d8bef8cd7a8729839edfaf53f117 and 368562748568300b6f4a7d92cf9f0b8a8a495849 are on the PR #6 branch. This is not a verified visual or build pass. The floating-window screen gravity remains physical so saved edge docking/drag coordinates do not unexpectedly jump when locale changes; only the in-shelf layout and swipe affordance mirror.
