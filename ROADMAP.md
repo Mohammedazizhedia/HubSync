@@ -832,3 +832,12 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Screenshot review on compact RTL phone, LTR phone, and tablet; verify header/menu anchoring, card/group hierarchy, drag, expand/collapse, and action hit targets.
 
 **Evidence boundary:** implementation commits b4d67b244819d8bef8cd7a8729839edfaf53f117 and 368562748568300b6f4a7d92cf9f0b8a8a495849 are on the PR #6 branch. This is not a verified visual or build pass. The floating-window screen gravity remains physical so saved edge docking/drag coordinates do not unexpectedly jump when locale changes; only the in-shelf layout and swipe affordance mirror.
+
+
+### P4 — Mirror swipe callback compile correction — 2026-12-18
+
+- [x] Remove a duplicate local `swipeTowardLeft` declaration in the swipe progress callback; the callback now uses the single locale-aware direction value calculated before configuring the reveal gradient and trash placement.
+- [ ] Re-run exact-head Debug/Release, JVM tests, XML validation, and instrumentation.
+- [ ] Complete RTL/LTR phone and tablet screenshot review.
+
+**Evidence boundary:** correction committed as `8af1a9e23fc2576543c51e8564aec4b427a2b4f6` on PR #6. The prior workflow run was cancelled and predates this correction; no validation result is claimed for this commit.
