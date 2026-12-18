@@ -889,7 +889,7 @@ private fun MainSettings(onBack: () -> Unit, openApps: () -> Unit) {
         Header(t("الإعدادات", "Settings"), onBack)
 
         // معاينة الرف ثابتة أعلى الشاشة: بتشوف نتيجة التعديل وإنت بتسكرول الإعدادات تحتها
-        Box(Modifier.fillMaxWidth().height(164.dp).padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxWidth().height(236.dp).padding(horizontal = 16.dp)) {
             ShelfPreview()
         }
 
