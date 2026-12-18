@@ -763,3 +763,5 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 
 - [x] Extend the same type marks to collapsed group preview rows; keep URL/phone/email values LTR while the row follows locale RTL/LTR.
 - [ ] Re-run exact-head CI after the latest source changes; the earlier documentation-only workflow run was cancelled before build/tests and does not validate this source.
+
+- [x] Keep the collapsed preview's phone glyph semantically neutral (telephone mark); the WhatsApp brand mark remains on the explicit WhatsApp action in the full item card.
