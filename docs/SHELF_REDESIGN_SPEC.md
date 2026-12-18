@@ -139,3 +139,8 @@ The current source adds Call and WhatsApp actions beside phone values, Open link
 Collapsed group previews must use the same adjacent type-mark principle as expanded item cards. The preview row follows the active locale direction while phone, URL and email values retain LTR text direction.
 
 Phone previews use a neutral telephone type mark. The WhatsApp brand mark is reserved for the explicit WhatsApp action, not used as a generic phone-type marker.
+
+
+## Header and group title implementation details
+
+Keep the existing header silhouette and visual identity. Controls follow locale direction in the order Groups, My Notes, Settings, Close, then overflow; each has a minimum 40dp target and an accessible description. Group titles remain a single line with ellipsis, and the group header follows locale leading/trailing alignment.
