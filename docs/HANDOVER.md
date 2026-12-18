@@ -158,3 +158,9 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - These actions are part of the existing content row, not a new popup/menu/card collection. Existing card click, selection, long-press drag, swipe, and existing overflow callbacks are retained.
 - Source commits: `7acf01e8669b428f8bfcf05f9b094ad84a3e00d6`, `de835852f66f262155cbb8f29581816694cc307e`, `48627f51acae4c8906a17c4fcd5d79a2962c08fa`.
 - **Not yet verified:** exact-head build, JVM tests, resource XML validation, Android instrumentation, RTL/LTR layout, long URL clipping, and physical device review. Do not mark P4 complete or issue an APK.
+
+### Follow-up — collapsed group previews
+
+- Collapsed group preview rows now show a type mark beside each preview: WhatsApp for phone values, link/email marks for those detected types, image mark for images, and a neutral mark for ordinary text/OTP.
+- Preview row direction follows locale; phone/link/email values are explicitly LTR. Latest source commit: `0783f64abd31e3a43d7071123a86ed7c71bd0ce3`.
+- No exact-head workflow run is currently available for this source commit. Build, tests, emulator screenshots and physical-device checks remain open.
