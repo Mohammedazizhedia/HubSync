@@ -134,3 +134,6 @@ Type icons/marks belong immediately beside their corresponding content entries w
 ## Implementation note — inline type actions
 
 The current source adds Call and WhatsApp actions beside phone values, Open link beside URLs, and Email beside email values within the existing item-card content row. This does not create a new menu or remove existing menu callbacks. The implementation remains pending exact-head CI and visual/device verification.
+
+
+Collapsed group previews must use the same adjacent type-mark principle as expanded item cards. The preview row follows the active locale direction while phone, URL and email values retain LTR text direction.
