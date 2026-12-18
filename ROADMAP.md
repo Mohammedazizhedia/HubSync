@@ -774,3 +774,10 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 ## 2026-12-18 — Header changes are experimental
 
 All recent code changes that affect the shelf header or group header are **EXPERIMENTAL / NOT APPROVED** until the user reviews them on the target phone and tablet. This includes control ordering/placement, relative padding, minimum touch targets, accessibility descriptions, locale-driven direction/alignment, and the one-line group-title ellipsis behavior. Keep these changes isolated and easy to revert. If the visual or interaction result is not satisfactory, remove/revert this experimental header batch without disturbing unrelated shelf/content changes. Do not describe these header changes as approved or finalized. The existing header silhouette and visual identity remain unchanged; the rejected black arch/canopy concept remains prohibited.
+
+
+### Exact-head CI failure and compile correction — 2026-12-18
+
+- Workflow run `50220329963` failed in `:androidApp:compileDebugKotlin` at `ShelfController.kt` around lines 3161–3165: unresolved `R`, `minWidth`, and `minHeight`. XML validation had passed (37 resource XML files); signed Release build and JVM tests were skipped because Debug compilation failed. The instrumentation job was cancelled, so it provides no pass/fail evidence.
+- Corrected source in commit `0d5e8289a371572cfb47932e2fcc723bad54a77c`: imported the app `R` class for the WhatsApp vector and replaced unsupported Kotlin view properties with `setMinimumWidth` / `setMinimumHeight`.
+- The correction is source-only until a new workflow validates this exact commit. Do not claim build/test success or distribute an APK. Header refinements remain explicitly experimental.
