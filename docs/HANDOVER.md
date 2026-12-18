@@ -200,3 +200,14 @@ Run `50220329963` failed at `:androidApp:compileDebugKotlin`: `ShelfController.k
 - Added `PresetPaletteContrastTest` to exercise all seven dark presets plus day mode on an Android emulator (text/secondary text ≥ 4.5:1, accent ≥ 3:1, on-accent ≥ 4.5:1).
 - Bumped test build to versionCode/build 333; package ID and persistent signing configuration unchanged.
 - Exact-head workflow is queued/running after these changes. Do not hand out an APK until Debug + Release + JVM + Android instrumentation results are all checked for the final head SHA.
+
+
+## 2026-12-18 — Header continuation checkpoint
+
+- Re-read `docs/SHELF_REDESIGN_SPEC.md` and the active `ShelfController.kt` before changing code.
+- Confirmed the rejected matte-black arch/canopy with gold edge is not in the source and is not approved.
+- On the active PR #5 branch, corrected the header's child insertion order so the approved controls are grouped in this sequence: Groups → My Notes → Settings → Close, with overflow after them as a separate control.
+- Source commit: `d593f1c76209f372e5fc9cb0cad006a34b03c8d9`.
+- Prior exact-head PR workflow at `32da0c91ac0741fc7935a6fb5fb1bfae9f2760b4` passed Android Debug + persistent-signed Release, JVM Unit Tests, XML validation, and API 34 Android instrumentation. This prior pass does not validate the new source commit.
+- Exact-head CI for `d593f1c76209f372e5fc9cb0cad006a34b03c8d9` is pending/not yet visible. Do not claim it passed.
+- Header order correction only; no new silhouette, palette, ornament, or header redesign. Phone/tablet visual review remains open. PR #5 stays Draft; no merge, APK handoff, release, app ID, or signing-key changes.
