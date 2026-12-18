@@ -62,17 +62,26 @@ class PresetPaletteContrastTest {
         val menuText = Palette.readableForeground(menuSurfaces, ShelfStyle.textColor, 4.5)
         assertReadable("$name menu text", menuText, menuSurfaces, 4.5)
 
-        val groupStops = listOf(
-            Color.argb(0x20, 255, 255, 255),
-            Color.argb(0x32, 120, 155, 140),
-            Color.argb(0x18, 120, 155, 140),
-            Color.argb(0x18, 0, 0, 0)
+        val groupColors = listOf(
+            Color.parseColor("#4DE1E1"),
+            Color.parseColor("#4DA3FF"),
+            Color.parseColor("#3DDC97"),
+            Color.parseColor("#C792FF"),
+            Color.parseColor("#FFB020"),
+            Color.parseColor("#F28B82"),
+            Color.parseColor("#789B8C")
         )
-        val groupSurfaces = panelSurfaces.flatMap { surface ->
-            groupStops.map { Palette.composite(it, surface) }
+        for (groupColor in groupColors) {
+            val groupFill = Color.argb(
+                0x1A,
+                Color.red(groupColor),
+                Color.green(groupColor),
+                Color.blue(groupColor)
+            )
+            val groupSurfaces = panelSurfaces.map { Palette.composite(groupFill, it) }
+            val groupText = Palette.readableForeground(groupSurfaces, ShelfStyle.textColor, 4.5)
+            assertReadable("$name group text #${Integer.toHexString(groupColor)}", groupText, groupSurfaces, 4.5)
         }
-        val groupText = Palette.readableForeground(groupSurfaces, ShelfStyle.textColor, 4.5)
-        assertReadable("$name group text", groupText, groupSurfaces, 4.5)
     }
 
     @Test
