@@ -106,3 +106,21 @@ Source changes are now present on `fix/privacy-disclosure-sync-v1`:
 
 The default edge-docked grip is now compact (38 × 82 dp), rather than the previous narrow 24 × 150 dp strip. Existing custom dimensions are preserved. Only the untouched legacy defaults (24 × 150 dp) are migrated, and the saved tile center is adjusted to avoid an apparent position jump. The free-position square remains independently configurable.
 
+
+
+## User-approved card content presentation addendum — 2026-12-18
+
+### Visual direction boundary
+The proposed matte-black arch/canopy with a gold edge was explicitly rejected by the user. It is not an approved design element. Keep the existing HubSync visual identity and refine spacing, hierarchy, shape consistency, readability and responsive behavior only. Do not invent a new header silhouette, palette or ornament.
+
+### Item and group content lists
+- Each entry in a card's content/action list is rendered as a separate compact tile/card, not a bare bullet row.
+- Use a recognizable type-specific icon/mark: WhatsApp for WhatsApp, web/link for URLs, image for images, document for files, envelope for email, phone for phone actions. Prefer existing project assets and preserve licensing/brand-asset constraints.
+- Keep icon, label/preview and action affordance aligned consistently. Do not let the icon replace a readable label where ambiguity is possible.
+- Every tile and its contents remain clipped within the parent card/list bounds. Expanded content must not draw outside the card; use internal scrolling where content exceeds available height.
+- Long URLs and mixed-direction text must remain inside their tile, use safe bidi handling and ellipsis/wrapping; tapping the tile performs the existing open action.
+- Mirror the complete layout correctly for RTL/LTR, including icon/text order and action placement, without reversing direction-sensitive glyphs or URL/code content.
+- Preserve existing item/group behavior and all current gestures/actions. These are presentation-only requirements.
+
+### Acceptance additions
+Verify WhatsApp, URL, image, file, email and phone tiles; multiple tiles in one card; expanded list clipping; long URL containment; Arabic/English/mixed-direction content; narrow phone and tablet widths; touch targets and existing actions. No overflow, clipping of essential controls, overlap or layout escape is acceptable.
