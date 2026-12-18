@@ -137,3 +137,5 @@ The current source adds Call and WhatsApp actions beside phone values, Open link
 
 
 Collapsed group previews must use the same adjacent type-mark principle as expanded item cards. The preview row follows the active locale direction while phone, URL and email values retain LTR text direction.
+
+Phone previews use a neutral telephone type mark. The WhatsApp brand mark is reserved for the explicit WhatsApp action, not used as a generic phone-type marker.
