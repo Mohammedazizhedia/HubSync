@@ -243,33 +243,33 @@ object ShelfStyle {
         cardGradientEndAlpha = 0x18
         when (name.lowercase()) {
             "ocean", "glass" -> p(
-                "#C90B2038", "#C9152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
-                "#A9BBCB", "#9BCBD2", "#D91A2B40", "#8299AD", 0x4A,
+                "#F20B2038", "#F2152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
+                "#A9BBCB", "#9BCBD2", "#F21A2B40", "#8299AD", 0x4A,
                 "#91B8C7", 0x55, false, 22f, "#B4C4D2"
             )
             "graphite", "amoled" -> p(
-                "#D0121720", "#D91B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
-                "#A5AFBA", "#C0CAD4", "#E5161D27", "#8995A3", 0x48,
+                "#F2121720", "#F21B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
+                "#A5AFBA", "#C0CAD4", "#F4161D27", "#8995A3", 0x48,
                 "#AAB6C3", 0x55, false, 16f, "#AAB4C0"
             )
             "aurora" -> p(
-                "#C9121428", "#D41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
-                "#C0B9D1", "#B8B0D9", "#DF1B2038", "#8D83A8", 0x4A,
+                "#F2121428", "#F41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
+                "#C0B9D1", "#B8B0D9", "#F41B2038", "#8D83A8", 0x4A,
                 "#B5A5D9", 0x55, false, 24f, "#D0C9DD"
             )
             "frost" -> p(
-                "#C91B2A38", "#D4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
-                "#B1C2CB", "#A7C5CF", "#E51B2A38", "#91AAB5", 0x48,
+                "#F21B2A38", "#F4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
+                "#B1C2CB", "#A7C5CF", "#F41B2A38", "#91AAB5", 0x48,
                 "#B4CDD5", 0x55, false, 26f, "#C3D1D8"
             )
             "emerald" -> p(
-                "#C9102925", "#D51A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
-                "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x48,
+                "#F2102925", "#F41A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
+                "#ADC4B8", "#A3CDB8", "#F412302A", "#789B8C", 0x48,
                 "#9CC8B4", 0x55, false, 21f, "#B7D0C3"
             )
             "professional" -> p(
-                "#D51B2733", "#E0253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
-                "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x48,
+                "#F51B2733", "#F5253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
+                "#B3C0CB", "#AFC6D5", "#F51B2733", "#8799A8", 0x48,
                 "#A9BBC8", 0x55, false, 20f, "#C3CFD8"
             )
             "day" -> {
@@ -2711,17 +2711,28 @@ class ShelfController(
      * This accounts for translucent fills and both ends of a card gradient.
      */
     /** Rendered solid/gradient surfaces behind the shelf's own foreground elements. */
-    private fun panelSurfaces(): List<Int> = when (mode) {
-        Mode.BAR -> listOf(Palette.composite(ShelfStyle.handleColor, Color.TRANSPARENT))
-        Mode.DROP -> {
-            val dropFill = withAlpha(ShelfStyle.accent, if (dropActive) 0x70 else 0x14)
-            val under = if (ShelfStyle.panelGradient) listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
-                else listOf(ShelfStyle.panelColor)
-            under.map { Palette.composite(dropFill, it) }
-        }
-        else -> if (mode == Mode.OPEN && ShelfStyle.panelGradient) {
+    /**
+     * The shelf is translucent above arbitrary app content. Evaluate both black and
+     * white underlays so foreground selection remains safe over light and dark hosts.
+     */
+    private fun shelfPanelSurfaces(): List<Int> {
+        val layers = if (ShelfStyle.panelGradient) {
             listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
         } else listOf(ShelfStyle.panelColor)
+        return layers.flatMap { layer ->
+            listOf(Color.BLACK, Color.WHITE).map { backdrop -> Palette.composite(layer, backdrop) }
+        }
+    }
+
+    private fun panelSurfaces(): List<Int> = when (mode) {
+        Mode.BAR -> listOf(Color.BLACK, Color.WHITE).map {
+            Palette.composite(ShelfStyle.handleColor, it)
+        }
+        Mode.DROP -> {
+            val dropFill = withAlpha(ShelfStyle.accent, if (dropActive) 0x70 else 0x14)
+            shelfPanelSurfaces().map { Palette.composite(dropFill, it) }
+        }
+        else -> shelfPanelSurfaces()
     }
 
     private fun panelForeground(
@@ -2738,19 +2749,21 @@ class ShelfController(
         Palette.readableForeground(menuSurfaces(), preferred, minimumRatio)
 
     private fun cardSurfaces(kindColor: Int, dimmed: Boolean = false): List<Int> {
-        val under = Palette.get(ctx).bg
+        val under = shelfPanelSurfaces()
         val fillColor = if (ShelfStyle.cardTintByKind) kindColor else ShelfStyle.cardFillColor
         val dimFactor = if (dimmed) ShelfStyle.pastedAlpha.coerceIn(0f, 1f) else 1f
         val fillAlpha = (ShelfStyle.cardFillAlpha * dimFactor).toInt().coerceIn(0, 255)
         val fill = withAlpha(fillColor, fillAlpha)
         return if (ShelfStyle.cardGradient) {
             val endAlpha = (ShelfStyle.cardGradientEndAlpha * dimFactor).toInt().coerceIn(0, 255)
-            listOf(
-                Palette.composite(fill, under),
-                Palette.composite(withAlpha(fill, endAlpha), under)
-            )
+            under.flatMap { surface ->
+                listOf(
+                    Palette.composite(fill, surface),
+                    Palette.composite(withAlpha(fill, endAlpha), surface)
+                )
+            }
         } else {
-            listOf(Palette.composite(fill, under))
+            under.map { Palette.composite(fill, it) }
         }
     }
 
@@ -2762,7 +2775,7 @@ class ShelfController(
     ): Int = Palette.readableForeground(cardSurfaces(kindColor, dimmed), preferred, minimumRatio)
 
     private fun groupSurfaces(groupColor: Int): List<Int> =
-        listOf(Palette.composite(withAlpha(groupColor, 0x1A), Palette.get(ctx).bg))
+        shelfPanelSurfaces().map { Palette.composite(withAlpha(groupColor, 0x1A), it) }
 
     private fun groupForeground(
         groupColor: Int,
