@@ -180,3 +180,8 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - Group header title is now one line with ellipsis; title/count leading/trailing alignment follows locale rather than forcing RTL in English.
 - Source commits: `49370af24e3e53406190fbb0515963d93921da18` and `d391f8ea02c2b1d2cd594f5d45d05ac5da0fed43`.
 - Build, tests and device screenshots are still pending; no UI acceptance is claimed.
+
+
+## 2026-12-18 — Explicit experimental status: header batch
+
+The latest shelf-header and group-header source refinements are **EXPERIMENTAL** and are not user-approved design decisions. Treat the following as one reversible trial batch: header control order/placement, relative padding, 40dp minimum control targets, accessibility labels, locale-aware header direction/alignment, and one-line group-title ellipsis. Retain the prior behavior as the rollback reference. If review on phone/tablet shows clipping, awkward spacing, poor hierarchy, or interaction regressions, revert this batch only; do not rewrite unrelated card, group, clipboard, or sync work. No approval is implied by committing or documenting the experiment.
