@@ -791,3 +791,12 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [x] Add emulator instrumentation coverage for classic/ocean/graphite/aurora/frost/emerald/professional plus day mode.
 - [ ] Exact-head CI completion and artifact verification for build 333.
 - [ ] User visual confirmation on target phone/tablet; automated contrast tests do not replace device review.
+
+
+## 2026-12-18 — Header order correction checkpoint
+
+- [x] Re-read the approved shelf specification and current source before editing.
+- [x] Confirmed the black arch/canopy proposal is rejected and absent from the implementation.
+- [x] Corrected the open-shelf control insertion order to Groups → My Notes → Settings → Close → overflow; overflow remains a separate final control.
+- [ ] Exact-head CI for source commit `d593f1c76209f372e5fc9cb0cad006a34b03c8d9`.
+- [ ] Visual review at compact phone and tablet widths. This small order correction does not close the header visual pass or approve any new visual treatment.
