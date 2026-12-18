@@ -91,6 +91,9 @@ class GroupNameActivity : Activity() {
         root.addView(hint)
 
         val input = EditText(this)
+        input.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        input.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        input.gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
         input.hint = when (mode) {
             MODE_NOTE -> tr("اكتب ملاحظة للمجموعة…", "Write a group note…")
             MODE_CARD_NAME -> tr("اسم الكارت (اختياري)", "Card name (optional)")
@@ -120,6 +123,7 @@ class GroupNameActivity : Activity() {
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         row.gravity = Gravity.END
         val rp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
