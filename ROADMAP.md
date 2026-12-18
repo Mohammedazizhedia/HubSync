@@ -781,3 +781,13 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - Workflow run `50220329963` failed in `:androidApp:compileDebugKotlin` at `ShelfController.kt` around lines 3161–3165: unresolved `R`, `minWidth`, and `minHeight`. XML validation had passed (37 resource XML files); signed Release build and JVM tests were skipped because Debug compilation failed. The instrumentation job was cancelled, so it provides no pass/fail evidence.
 - Corrected source in commit `0d5e8289a371572cfb47932e2fcc723bad54a77c`: imported the app `R` class for the WhatsApp vector and replaced unsupported Kotlin view properties with `setMinimumWidth` / `setMinimumHeight`.
 - The correction is source-only until a new workflow validates this exact commit. Do not claim build/test success or distribute an APK. Header refinements remain explicitly experimental.
+
+
+### 2026-12-18 — User-requested shelf rollback and preset contrast
+
+- [x] Remove the experimental inline action row from item cards; restore the original content layout.
+- [x] Restore the previous collapsed-group preview marks and group header behavior; restore the pre-experiment shelf header layout. Grouping, storage, and existing interactions are unchanged.
+- [x] Make preset-derived settings foreground colors contrast-safe against background, card, and secondary-card surfaces (WCAG targets: 4.5:1 text, 3:1 accent).
+- [x] Add emulator instrumentation coverage for classic/ocean/graphite/aurora/frost/emerald/professional plus day mode.
+- [ ] Exact-head CI completion and artifact verification for build 333.
+- [ ] User visual confirmation on target phone/tablet; automated contrast tests do not replace device review.
