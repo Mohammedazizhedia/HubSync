@@ -695,3 +695,17 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - [ ] Complete physical two-device pairing, restart/lost-ACK/replay/revoke, LAN/Relay, and mixed-version acceptance.
 
 **Gate:** PR #4/#5 remain Draft. No merge or release until the security, integration, CI, and device gates close. No package ID or signing-key changes.
+
+### HUBSYNC2 trust track — 2026-12-18 verification refresh
+
+- [x] Reconfirm PR #5 current head and compare source checkpoint: six later commits are documentation-only; CI-tested application source remains unchanged.
+- [x] Re-audit current pairing UI and transport call sites: QR/manual flow and SyncManager are still HUBSYNC1; HUBSYNC2 remains isolated and not transport-enabled.
+- [x] Re-run Android instrumentation job after prior cancellation.
+- [ ] Complete API 34 emulator installation and run Android Keystore/AtomicFile instrumentation. Current retry job `154862211750` is in progress at Android SDK setup; no instrumentation result yet.
+- [ ] Define and independently review an actual rollback-freshness anchor and recovery policy. HMAC + AtomicFile alone cannot distinguish an older valid snapshot; do not implement a fake local epoch counter or clear the replay journal.
+- [ ] Implement bounded ACK outbox expiry/retention with versioned migration and crash/restart tests; retain receipt-driven exact ACK deletion.
+- [ ] Only after the above security gates, implement isolated HUBSYNC2 pairing UI, then bind confirmed canonical identity to LAN/Relay and revocation/receipt attribution.
+- [ ] Define explicit user-visible HUBSYNC1 pairing migration/coexistence; preserve legacy pairing and queued data.
+- [ ] Complete physical two-device pairing, restart/lost-ACK/replay/revoke, LAN/Relay and mixed-version acceptance.
+
+**Current CI evidence:** run `50142848511` build job passed Debug, persistent-signed Release, XML validation and JVM Unit Tests. Instrumentation remains pending. PR #4/#5 remain Draft; no merge or APK handoff.
