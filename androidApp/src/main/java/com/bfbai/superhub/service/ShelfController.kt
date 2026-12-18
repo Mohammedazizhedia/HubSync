@@ -670,11 +670,13 @@ class ShelfController(
         }
 
         topBar.orientation = LinearLayout.HORIZONTAL
+        topBar.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         topBar.gravity = Gravity.CENTER_VERTICAL
-        topBar.setPadding(px(14), px(6), px(6), 0)
+        topBar.setPaddingRelative(px(14), px(6), px(6), 0)
 
         val titleBox = LinearLayout(ctx)
         titleBox.orientation = LinearLayout.VERTICAL
+        titleBox.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         titleBox.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         titleTv.text = "HubSync"
         titleTv.textSize = 16f
@@ -714,15 +716,23 @@ class ShelfController(
         menuBtn.textSize = 22f
         menuBtn.gravity = Gravity.CENTER
         menuBtn.setPadding(px(12), px(6), px(12), px(6))
+        menuBtn.contentDescription = tr("المزيد من الخيارات", "More options")
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
+        listOf(
+            groupsBtn to tr("المجموعات", "Groups"),
+            notesBtn to tr("ملاحظاتي", "My Notes"),
+            settingsBtn to tr("الإعدادات", "Settings"),
+            closeBtn to tr("إغلاق الرف", "Close shelf"),
+            menuBtn to tr("المزيد من الخيارات", "More options")
+        ).forEach { (control, description) -> configureActionTarget(control, description) }
         topBar.addView(titleBox)
-        topBar.addView(menuBtn)
         topBar.addView(groupsBtn)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
         topBar.addView(closeBtn)
+        topBar.addView(menuBtn)
 
         closedTile.orientation = LinearLayout.VERTICAL
         closedTile.gravity = Gravity.CENTER
@@ -3395,7 +3405,7 @@ class ShelfController(
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
         // RTL places the group title at the far right and the count at the far left.
-        topLine.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        topLine.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
@@ -3409,7 +3419,7 @@ class ShelfController(
         titleView.textSize = sz(16f)
         titleView.setTextColor(groupForeground(color))
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
-        titleView.maxLines = 2
+        titleView.maxLines = 1
         titleView.minHeight = px(44)
         titleView.gravity = Gravity.CENTER_VERTICAL
         titleView.setPadding(px(4), px(2), px(4), px(2))
@@ -3423,7 +3433,7 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
-        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        titleView.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         topLine.addView(titleView)
         topLine.addView(chev)
