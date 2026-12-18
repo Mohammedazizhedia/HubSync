@@ -811,3 +811,12 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [ ] Review screenshots on narrow RTL phone, LTR phone, and tablet; verify long labels/URLs, menu scrolling, and touch-target placement.
 
 **Evidence boundary:** source changes are committed on `feat/shelf-ux-rtl-management-2026-12-18`. No CI run, emulator screenshot, or physical-device validation is claimed yet. The existing card/group long-press gestures remain intact; long-press rename is on the dedicated card title/name surface and group title to avoid stealing the card-wide long-press drag gesture.
+
+### P4 — Mirror layout requirement — 2026-12-18
+
+- [ ] Implement a true mirrored layout across Arabic RTL and English LTR for the shelf header, item cards, group cards, action clusters, menus, and naming dialog; changing locale must mirror spatial order/alignment, not only text gravity.
+- [ ] Replace hard-coded physical LEFT/RIGHT and forced RTL placements in affected shelf surfaces with direction-aware START/END behavior where mirroring is intended.
+- [ ] Preserve semantic direction for user content that must not mirror (URLs, email addresses, phone numbers, and Latin identifiers); keep those values readable LTR while their containing controls mirror.
+- [ ] Verify both directions at compact phone and tablet widths, including drag handles, overflow/menu anchoring, expand/collapse, rename, and action hit targets.
+
+**Acceptance rule:** Arabic and English layouts must be spatial mirrors of the same component hierarchy, while content semantics and interaction behavior remain unchanged. Locale-aware text alignment alone does not satisfy Mirror. This requirement is now part of the P4 UX scope; implementation and visual verification remain open.
