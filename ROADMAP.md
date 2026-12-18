@@ -749,3 +749,14 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - Preserve all existing clipboard, group, paste, drag, swipe, pin, delete, privacy and sync behavior. UI-only change unless a separate reviewed requirement is raised.
 
 **Closed sequence:** header hierarchy (without unapproved canopy) → item-card header and inner content tiles → group-card header and contained child/list tiles → artifact cleanup → exact-head CI and visual layout evidence. Do not mark complete from source edits alone.
+
+
+### P4 implementation checkpoint — inline content actions
+
+- [x] Add direct Call / WhatsApp actions beside detected phone values, plus Open link and Email actions beside their values in item cards.
+- [x] Add a dedicated WhatsApp vector drawable from the Simple Icons project; localize its accessibility label.
+- [x] Keep the action targets inside the existing clipped card content row; preserve the card's existing tap/long-press/drag behavior and all current menu callbacks.
+- [ ] Exact-head Debug/Release + JVM CI and XML validation.
+- [ ] Android instrumentation and compact-phone/tablet screenshot review; confirm RTL/LTR, long URLs, and action hit targets.
+
+**Checkpoint:** source commits `7acf01e8669b428f8bfcf05f9b094ad84a3e00d6` (WhatsApp vector), `de835852f66f262155cbb8f29581816694cc307e` (inline actions), and `48627f51acae4c8906a17c4fcd5d79a2962c08fa` (localized accessibility label). This is source implementation only; no build/test/device pass is claimed yet.
