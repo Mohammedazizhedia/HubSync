@@ -96,3 +96,32 @@ Do not merge, release, deliver an APK, change application ID/signing key, or cla
 - Do not rebuild the existing atomic trust repository, coordinator, signed ACK, receipt, or replay journal.
 - Next safe order: finish instrumentation; agree a real anti-rollback witness/recovery strategy (offline fully privileged rollback cannot be ruled out by HMAC); implement bounded ACK expiry/retention with migration/tests; then isolated HUBSYNC2 UI and full LAN/Relay canonical identity integration; then explicit legacy pairing coexistence and two-device acceptance.
 - Preserve HUBSYNC1, application ID, signing key, and user data. PR #4/#5 remain Draft. No merge, APK delivery, release, or device-validation claim.
+
+
+## 2026-12-18 — Shelf header/card/group work queued after source audit
+
+- **Active branch:** `fix/atomic-mutual-trust-store-2026-12-17`
+- **PR #5:** Draft; do not merge.
+- **Visual baseline:** `docs/SHELF_REDESIGN_SPEC.md` and the approved 2026-12-14 user feedback.
+- **Roadmap:** the new P4 visual-closure section in `ROADMAP.md` defines the three sequential implementation passes and acceptance gates.
+
+### Source audit (not implementation)
+- `ShelfController.kt` open header is still a plain horizontal HubSync title/count row with Groups, Notes, Settings, Close and overflow controls; approved arch/canopy Obsidian + restrained metallic-gold treatment is not implemented.
+- Item-card header is currently kind/status chip plus pin/delete/overflow actions; approved distinct card-header hierarchy remains open.
+- Group header currently combines a two-line title, optional code-file chip, chevron, pin/menu/delete, count chip, separate progress line and optional two-line note. This remains visually crowded.
+- Unnamed groups share the generic localized fallback "مجموعة"/"Group"; do not replace it with unstable generated Group 1/2 numbering.
+- "All"/"Links" are legitimate category-filter chips in `buildCategoryBar`; separately trace and remove only the stray card/group/footer artifacts reported by the user.
+
+### Execution order
+1. Header redesign, preserving Groups → My Notes → Settings → Close and existing actions.
+2. Item-card header hierarchy, preserving all existing card interactions.
+3. Group-card compact redesign: one-line title, compact count/progress, one action cluster, one-line optional note; no duplicate footer.
+4. Regression tests, exact-head CI, emulator screenshot/layout review at phone and tablet widths. Physical target-device review is still separate.
+
+### Latest CI evidence for prior visual patch
+- Source changes: settings preview height commit `5b231d0772a02d8d96d847bd759f1880303d1774`; preset contrast/gradient commit `7ca6b667319e54f272e4c6696f7178227fe72086`.
+- Push build job in run `50215031428`: Debug and persistent-signed Release build + JVM unit tests completed successfully.
+- Android instrumentation job `154868583193` failed in emulator-runner setup/teardown: emulator booted, but adb returned exit code 224 / "Broken pipe" while setting system screen timeout. The log contains no Gradle `:androidApp:connectedDebugAndroidTest` execution or test report. This is an infrastructure/setup failure, not a test assertion result; instrumentation remains unverified.
+- Subsequent documentation-only roadmap commit: `60d415cc5234c9c64832dcd0e3507dc73b5f7703`.
+
+Do not claim the header/card/group visual work is implemented. Do not merge, issue an APK, alter app identity/signing, or change group/clipboard data behavior.
