@@ -765,3 +765,7 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - [ ] Re-run exact-head CI after the latest source changes; the earlier documentation-only workflow run was cancelled before build/tests and does not validate this source.
 
 - [x] Keep the collapsed preview's phone glyph semantically neutral (telephone mark); the WhatsApp brand mark remains on the explicit WhatsApp action in the full item card.
+
+- [x] Refine existing shelf header without adding a new visual silhouette: locale-aware control order (Groups, My Notes, Settings, Close, overflow), relative padding, and 40dp minimum touch targets.
+- [x] Make group titles one line with ellipsis and use locale-aware leading/trailing alignment for group header content.
+- [ ] Exact-head CI and visual verification remain required before P4 closure.
