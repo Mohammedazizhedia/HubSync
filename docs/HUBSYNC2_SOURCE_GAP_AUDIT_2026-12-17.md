@@ -71,3 +71,15 @@ No physical two-device HUBSYNC2 pairing, restart recovery, LAN delivery, Relay d
 6. Run automated and two-device acceptance, including restart, lost ACK, replay, expired invitation, revoke, and mixed-version cases.
 
 PR #4 and PR #5 remain Draft. No merge, release, APK handoff, package-ID change, or signing-key change is authorized by this audit.
+
+## Verification refresh — 2026-12-18
+
+- Current PR #5 head: `62dc24fe0d50b9980c4214086f43c655929981f1`.
+- Compared with source checkpoint `c7d6f9e8832a6558997167d83b7b722ccda6851c`: six commits ahead, all changes documentation-only. No application source changed after the tested source checkpoint.
+- CI run `50142848511`: Debug and persistent-signed Release builds passed; resource XML validation and JVM Unit Tests passed. The latest Android instrumentation retry job `154862211750` is in progress at Android SDK setup. Emulator installation and test execution remain pending. The prior retry was cancelled before Gradle/instrumentation; this is not a test failure and not a pass.
+- Re-inspected `SyncUi.kt` and `SyncManager.kt` at the current PR branch: QR/manual pairing remains HUBSYNC1-only, and LAN/Relay transport still uses the legacy short device identity. HUBSYNC2 is not end-to-end active.
+- Re-confirmed that existing trust persistence, coordinator, exact signed ACK, signed receipt, and no-eviction replay journal are already implemented. Do not recreate those components.
+- Open security/implementation gates: replay rollback freshness and recovery; ACK outbox bounded expiry/retention; HUBSYNC2 UI; canonical identity binding across LAN/Relay and revocation/receipt attribution; explicit HUBSYNC1 pairing migration/coexistence; physical two-device acceptance.
+- Security boundary: Android Keystore HMAC authenticates a journal but supplies no monotonic freshness counter. An older valid snapshot can be restored. Do not claim otherwise or implement an ordinary local counter as anti-rollback. A future design must use a trusted external witness/authority or an explicit user-confirmed re-pair/recovery policy and clearly state offline limitations.
+
+PR #4/#5 remain Draft. No merge, release, APK handoff, package ID/signing-key change, or physical-device validation is authorized or claimed.
