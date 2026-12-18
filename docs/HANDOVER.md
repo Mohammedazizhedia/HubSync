@@ -106,7 +106,7 @@ Do not merge, release, deliver an APK, change application ID/signing key, or cla
 - **Roadmap:** the new P4 visual-closure section in `ROADMAP.md` defines the three sequential implementation passes and acceptance gates.
 
 ### Source audit (not implementation)
-- `ShelfController.kt` open header is still a plain horizontal HubSync title/count row with Groups, Notes, Settings, Close and overflow controls; approved arch/canopy Obsidian + restrained metallic-gold treatment is not implemented.
+- `ShelfController.kt` open header is still a plain horizontal HubSync title/count row with Groups, Notes, Settings, Close and overflow controls; its hierarchy/spacing pass remains open. No new arch/canopy, palette or ornament is approved.
 - Item-card header is currently kind/status chip plus pin/delete/overflow actions; approved distinct card-header hierarchy remains open.
 - Group header currently combines a two-line title, optional code-file chip, chevron, pin/menu/delete, count chip, separate progress line and optional two-line note. This remains visually crowded.
 - Unnamed groups share the generic localized fallback "مجموعة"/"Group"; do not replace it with unstable generated Group 1/2 numbering.
@@ -139,7 +139,13 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - PR #5 remains Draft. No merge, APK, release, package ID or signing-key change.
 
 ### Source-level pinpoint — group-card action list
-- In `ShelfController.kt`, `buildGroup()` currently builds the group's overflow actions with Android `PopupMenu`. Detected phone entries add Call + WhatsApp; links add Open link; email adds Email. These actions are text-only menu rows today, not separate icon tiles.
-- This is the concrete source location to replace with a bounded in-card action surface: each action as its own compact tile, recognizable type icon, safe long-value rendering, and internal clipping/scrolling. Keep Paste next, Group note and Ungroup actions available and preserve their callbacks.
-- Do not change the group card's click-to-collapse behavior while adding the action surface; action taps must not bubble into group collapse. Verify URL/phone/email intent payloads remain exact.
+- `buildGroup()` contains an overflow `PopupMenu` for group-management commands (Paste next, Group note, Ungroup) plus type-derived shortcuts. Do not treat that popup as the user's requested content list, and do not replace it with another nested menu or menu-of-cards.
+- The requested visual change is attached to the actual content entries rendered in the card: show the recognizable type icon beside each item's own value/preview. Keep the existing item tap behavior and keep every entry within the parent card bounds. First inspect available project icon assets and the item-type rendering path (`buildItem()` / `previewLine()`); preserve all current group-management callbacks.
 - The outer group card currently clips to its outline, but that alone is not proof the popup/list is contained; the replacement must be attached to and measured within the card's available bounds.
+
+
+## 2026-12-18 — Clarification: icons belong beside content entries
+
+- The user clarified that icons should sit directly beside their corresponding item/value inside the existing card content. Do not create a separate icon menu, nested popup, or extra action-list surface.
+- Keep the card content itself as the interaction surface already defined by the existing behavior. Add only the appropriate type mark beside each entry (WhatsApp, web/link, email, phone, file, image, etc.), using existing project assets where available.
+- This supersedes the earlier mistaken handover wording that proposed replacing the group overflow `PopupMenu` with a new bounded action surface. The popup's management actions remain intact unless a separate requirement explicitly changes them.
