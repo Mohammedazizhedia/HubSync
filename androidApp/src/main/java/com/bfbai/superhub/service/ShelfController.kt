@@ -3404,7 +3404,7 @@ class ShelfController(
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
-        // RTL places the group title at the far right and the count at the far left.
+        // Follow the active locale: group title starts at the leading edge, count at the trailing edge.
         topLine.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         topLine.gravity = Gravity.CENTER_VERTICAL
 
