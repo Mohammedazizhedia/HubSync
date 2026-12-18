@@ -166,3 +166,8 @@ Do not claim the header/card/group visual work is implemented. Do not merge, iss
 - No exact-head workflow run is currently available for this source commit. Build, tests, emulator screenshots and physical-device checks remain open.
 
 - Preview refinement: collapsed phone entries now use a telephone type glyph rather than implying WhatsApp is the content type; the WhatsApp brand mark remains an explicit action on the full phone card. Latest source commit: `1d7a2ead0e57070f472f811d07ab7abe9e6aaa65`.
+
+### Exact-head CI attempt — 2026-12-18
+
+- Workflow run `50220164457` was associated with source commit `1d7a2ead0e57070f472f811d07ab7abe9e6aaa65`; both Android build and instrumentation jobs ended as **cancelled** before producing validation results.
+- A targeted job rerun was attempted, but GitHub returned HTTP 403 indicating the workflow run was already running. No successful build/test result is claimed. Re-trigger CI from GitHub Actions/PR after the run queue clears, then review the exact resulting head SHA.
