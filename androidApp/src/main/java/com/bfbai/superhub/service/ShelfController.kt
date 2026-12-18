@@ -243,33 +243,33 @@ object ShelfStyle {
         cardGradientEndAlpha = 0x18
         when (name.lowercase()) {
             "ocean", "glass" -> p(
-                "#C90B2038", "#C9152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
-                "#A9BBCB", "#9BCBD2", "#D91A2B40", "#8299AD", 0x4A,
+                "#F20B2038", "#F2152D49", "#35FFFFFF", "#76BFCB", "#F1F6FA",
+                "#A9BBCB", "#9BCBD2", "#F21A2B40", "#8299AD", 0x4A,
                 "#91B8C7", 0x55, false, 22f, "#B4C4D2"
             )
             "graphite", "amoled" -> p(
-                "#D0121720", "#D91B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
-                "#A5AFBA", "#C0CAD4", "#E5161D27", "#8995A3", 0x48,
+                "#F2121720", "#F21B222D", "#32FFFFFF", "#AAB7C6", "#F0F3F6",
+                "#A5AFBA", "#C0CAD4", "#F4161D27", "#8995A3", 0x48,
                 "#AAB6C3", 0x55, false, 16f, "#AAB4C0"
             )
             "aurora" -> p(
-                "#C9121428", "#D41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
-                "#C0B9D1", "#B8B0D9", "#DF1B2038", "#8D83A8", 0x4A,
+                "#F2121428", "#F41A2038", "#3B9A91C8", "#B5A5D9", "#F5F3FA",
+                "#C0B9D1", "#B8B0D9", "#F41B2038", "#8D83A8", 0x4A,
                 "#B5A5D9", 0x55, false, 24f, "#D0C9DD"
             )
             "frost" -> p(
-                "#C91B2A38", "#D4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
-                "#B1C2CB", "#A7C5CF", "#E51B2A38", "#91AAB5", 0x48,
+                "#F21B2A38", "#F4263A4A", "#3CFFFFFF", "#9CBAC8", "#F1F6F8",
+                "#B1C2CB", "#A7C5CF", "#F41B2A38", "#91AAB5", 0x48,
                 "#B4CDD5", 0x55, false, 26f, "#C3D1D8"
             )
             "emerald" -> p(
-                "#C9102925", "#D51A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
-                "#ADC4B8", "#A3CDB8", "#E512302A", "#789B8C", 0x48,
+                "#F2102925", "#F41A3932", "#3986B9A5", "#8CC4AE", "#F0F6F2",
+                "#ADC4B8", "#A3CDB8", "#F412302A", "#789B8C", 0x48,
                 "#9CC8B4", 0x55, false, 21f, "#B7D0C3"
             )
             "professional" -> p(
-                "#D51B2733", "#E0253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
-                "#B3C0CB", "#AFC6D5", "#E51B2733", "#8799A8", 0x48,
+                "#F51B2733", "#F5253544", "#3DFFFFFF", "#9DB8CC", "#F2F5F8",
+                "#B3C0CB", "#AFC6D5", "#F51B2733", "#8799A8", 0x48,
                 "#A9BBC8", 0x55, false, 20f, "#C3CFD8"
             )
             "day" -> {
@@ -455,7 +455,8 @@ private data class ShelfMenuEntry(
     val label: String,
     val action: (() -> Unit)? = null,
     val color: Int? = null,
-    val section: Boolean = false
+    val section: Boolean = false,
+    val iconRes: Int? = null
 )
 
 class ShelfController(
@@ -671,8 +672,9 @@ class ShelfController(
         }
 
         topBar.orientation = LinearLayout.HORIZONTAL
+        topBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         topBar.gravity = Gravity.CENTER_VERTICAL
-        topBar.setPadding(px(14), px(6), px(6), 0)
+        topBar.setPaddingRelative(px(14), px(6), px(6), 0)
 
         val titleBox = LinearLayout(ctx)
         titleBox.orientation = LinearLayout.VERTICAL
@@ -760,21 +762,25 @@ class ShelfController(
         categoryBar.isHorizontalScrollBarEnabled = false
         categoryBar.overScrollMode = View.OVER_SCROLL_NEVER
         categoryRow.orientation = LinearLayout.HORIZONTAL
+        categoryRow.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         categoryRow.gravity = Gravity.CENTER_VERTICAL
         categoryRow.setPadding(px(10), px(2), px(10), px(2))
         categoryBar.addView(categoryRow)
 
         selectBar.orientation = LinearLayout.HORIZONTAL
+        selectBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         selectBar.gravity = Gravity.CENTER_VERTICAL
-        selectBar.setPadding(px(12), px(4), px(8), px(4))
+        selectBar.setPaddingRelative(px(12), px(4), px(8), px(4))
         selectCountTv.textSize = 13f
-        selectCountTv.setPadding(0, 0, px(8), 0)
+        selectCountTv.setPaddingRelative(0, 0, px(8), 0)
         selectScroll.isHorizontalScrollBarEnabled = false
         selectRow.orientation = LinearLayout.HORIZONTAL
+        selectRow.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 
         undoBar.orientation = LinearLayout.HORIZONTAL
+        undoBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         undoBar.gravity = Gravity.CENTER_VERTICAL
-        undoBar.setPadding(px(14), px(8), px(8), px(8))
+        undoBar.setPaddingRelative(px(14), px(8), px(8), px(8))
         undoBar.visibility = View.GONE
 
         dropTv.gravity = Gravity.CENTER
@@ -2256,6 +2262,7 @@ class ShelfController(
 
         val menu = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setPadding(px(8), px(8), px(8), px(8))
         }
         val heading = TextView(ctx).apply {
@@ -2273,6 +2280,9 @@ class ShelfController(
         menu.addView(dividerTop)
 
         val searchBox = EditText(ctx).apply {
+            layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
             hint = tr("بحث في القائمة", "Search menu")
             textSize = 13f
             setSingleLine(true)
@@ -2314,19 +2324,42 @@ class ShelfController(
                 }
                 menu.addView(section)
             } else {
-                val row = TextView(ctx).apply {
-                    text = entry.label
-                    typeface = ShelfStyle.tf(Typeface.NORMAL)
-                    textSize = 14.5f
-                    setTextColor(menuForeground(entry.color ?: ShelfStyle.textColor))
-                    setPadding(px(14), px(13), px(14), px(13))
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = px(48)
+                    setPadding(px(12), px(5), px(12), px(5))
                     isClickable = true
                     isFocusable = true
+                    contentDescription = entry.label
                     setOnClickListener {
                         hideCustomMenu()
                         entry.action?.invoke()
                     }
                 }
+                entry.iconRes?.let { iconId ->
+                    val icon = ImageView(ctx).apply {
+                        setImageResource(iconId)
+                        setColorFilter(menuForeground(entry.color ?: ShelfStyle.subTextColor))
+                        contentDescription = null
+                        scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    }
+                    val iconParams = LinearLayout.LayoutParams(px(20), px(20))
+                    iconParams.marginEnd = px(12)
+                    row.addView(icon, iconParams)
+                }
+                val label = TextView(ctx).apply {
+                    text = entry.label
+                    typeface = ShelfStyle.tf(Typeface.NORMAL)
+                    textSize = 14f
+                    setTextColor(menuForeground(entry.color ?: ShelfStyle.textColor))
+                    gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(label)
                 menu.addView(row)
                 filterableRows.add(row to entry.label)
             }
@@ -2372,8 +2405,11 @@ class ShelfController(
             setStroke(px(1), ShelfStyle.panelStroke)
         }
         sv.background = bg
+        val availableMenuWidth = (lp.width - px(16)).coerceAtLeast(px(180))
         sv.layoutParams = FrameLayout.LayoutParams(
-            px(ShelfStyle.menuWidthDp), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END
+            minOf(px(ShelfStyle.menuWidthDp), availableMenuWidth),
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.END
         ).apply {
             topMargin = px(50)
             marginEnd = px(8)
@@ -2675,17 +2711,28 @@ class ShelfController(
      * This accounts for translucent fills and both ends of a card gradient.
      */
     /** Rendered solid/gradient surfaces behind the shelf's own foreground elements. */
-    private fun panelSurfaces(): List<Int> = when (mode) {
-        Mode.BAR -> listOf(Palette.composite(ShelfStyle.handleColor, Color.TRANSPARENT))
-        Mode.DROP -> {
-            val dropFill = withAlpha(ShelfStyle.accent, if (dropActive) 0x70 else 0x14)
-            val under = if (ShelfStyle.panelGradient) listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
-                else listOf(ShelfStyle.panelColor)
-            under.map { Palette.composite(dropFill, it) }
-        }
-        else -> if (mode == Mode.OPEN && ShelfStyle.panelGradient) {
+    /**
+     * The shelf is translucent above arbitrary app content. Evaluate both black and
+     * white underlays so foreground selection remains safe over light and dark hosts.
+     */
+    private fun shelfPanelSurfaces(): List<Int> {
+        val layers = if (ShelfStyle.panelGradient) {
             listOf(ShelfStyle.panelTop, ShelfStyle.panelBottom)
         } else listOf(ShelfStyle.panelColor)
+        return layers.flatMap { layer ->
+            listOf(Color.BLACK, Color.WHITE).map { backdrop -> Palette.composite(layer, backdrop) }
+        }
+    }
+
+    private fun panelSurfaces(): List<Int> = when (mode) {
+        Mode.BAR -> listOf(Color.BLACK, Color.WHITE).map {
+            Palette.composite(ShelfStyle.handleColor, it)
+        }
+        Mode.DROP -> {
+            val dropFill = withAlpha(ShelfStyle.accent, if (dropActive) 0x70 else 0x14)
+            shelfPanelSurfaces().map { Palette.composite(dropFill, it) }
+        }
+        else -> shelfPanelSurfaces()
     }
 
     private fun panelForeground(
@@ -2702,20 +2749,20 @@ class ShelfController(
         Palette.readableForeground(menuSurfaces(), preferred, minimumRatio)
 
     private fun cardSurfaces(kindColor: Int, dimmed: Boolean = false): List<Int> {
-        val under = Palette.get(ctx).bg
+        val under = shelfPanelSurfaces()
         val fillColor = if (ShelfStyle.cardTintByKind) kindColor else ShelfStyle.cardFillColor
         val dimFactor = if (dimmed) ShelfStyle.pastedAlpha.coerceIn(0f, 1f) else 1f
         val fillAlpha = (ShelfStyle.cardFillAlpha * dimFactor).toInt().coerceIn(0, 255)
         val fill = withAlpha(fillColor, fillAlpha)
-        return if (ShelfStyle.cardGradient) {
+        val topHighlight = withAlpha(Color.WHITE, (0x18 * dimFactor).toInt().coerceIn(0, 255))
+        val lowerShade = withAlpha(Color.BLACK, (0x22 * dimFactor).toInt().coerceIn(0, 255))
+        val renderedStops = if (ShelfStyle.cardGradient) {
             val endAlpha = (ShelfStyle.cardGradientEndAlpha * dimFactor).toInt().coerceIn(0, 255)
-            listOf(
-                Palette.composite(fill, under),
-                Palette.composite(withAlpha(fill, endAlpha), under)
-            )
+            listOf(topHighlight, fill, withAlpha(fill, endAlpha), lowerShade)
         } else {
-            listOf(Palette.composite(fill, under))
+            listOf(Palette.composite(topHighlight, fill), fill, Palette.composite(lowerShade, fill))
         }
+        return under.flatMap { surface -> renderedStops.map { Palette.composite(it, surface) } }
     }
 
     private fun cardForeground(
@@ -2725,8 +2772,13 @@ class ShelfController(
         dimmed: Boolean = false
     ): Int = Palette.readableForeground(cardSurfaces(kindColor, dimmed), preferred, minimumRatio)
 
-    private fun groupSurfaces(groupColor: Int): List<Int> =
-        listOf(Palette.composite(withAlpha(groupColor, 0x1A), Palette.get(ctx).bg))
+    private fun groupSurfaces(groupColor: Int): List<Int> {
+        // Match buildGroup's actual translucent solid fill, not an imagined gradient.
+        val groupFill = withAlpha(groupColor, 0x1A)
+        return shelfPanelSurfaces().map { surface ->
+            Palette.composite(groupFill, surface)
+        }
+    }
 
     private fun groupForeground(
         groupColor: Int,
@@ -2795,31 +2847,35 @@ class ShelfController(
     }
 
     private fun showCardMenu(item: ShelfItem, anchor: View) {
-        val popup = PopupMenu(ctx, anchor)
-        val paste = popup.menu.add(tr("لصق التالي", "Paste next"))
-        val copy = popup.menu.add(tr("نسخ", "Copy"))
         val detected = if (item.imagePath == null) detectOf(item.text) else null
-        val open = if (detected?.kind == ItemKind.LINK) popup.menu.add(tr("فتح الرابط", "Open link")) else null
-        val call = if (detected?.kind == ItemKind.PHONE) popup.menu.add(tr("اتصال", "Call")) else null
-        val whatsapp = if (detected?.kind == ItemKind.PHONE) popup.menu.add("WhatsApp") else null
-        val email = if (detected?.kind == ItemKind.EMAIL) popup.menu.add(tr("مراسلة", "Email")) else null
-        val share = if (item.imagePath != null) popup.menu.add(tr("مشاركة الصورة", "Share image")) else null
-        popup.setOnMenuItemClickListener { selected ->
-            when (selected) {
-                paste -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else pasteNext(listOf(item))
-                copy -> if (item.imagePath != null) copyImage(item, item.imagePath!!) else {
-                    val value = detected?.value ?: item.text
-                    copyText(value)
-                }
-                open -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
-                call -> detected?.value?.let { startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it)))) }
-                whatsapp -> detected?.value?.let { startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(it))) }
-                email -> detected?.value?.let { startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it))) }
-                share -> item.imagePath?.let { startExternal(ImageStore.shareIntent(ctx, it)) }
-            }
-            true
+        val entries = ArrayList<ShelfMenuEntry>()
+        entries += ShelfMenuEntry(tr("تعديل اسم الكارت", "Rename card"), {
+            openCardNameDialog(item, cardLabel(item))
+        }, iconRes = android.R.drawable.ic_menu_edit)
+        entries += ShelfMenuEntry(tr("لصق التالي", "Paste next"), {
+            if (item.imagePath != null) copyImage(item, item.imagePath!!) else pasteNext(listOf(item))
+        }, iconRes = android.R.drawable.ic_menu_upload)
+        entries += ShelfMenuEntry(tr("نسخ", "Copy"), {
+            if (item.imagePath != null) copyImage(item, item.imagePath!!) else copyText(detected?.value ?: item.text)
+        }, iconRes = android.R.drawable.ic_menu_save)
+        if (detected?.kind == ItemKind.LINK) entries += ShelfMenuEntry(tr("فتح الرابط", "Open link"), {
+            detected.value.let { startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+        }, iconRes = android.R.drawable.ic_menu_view)
+        if (detected?.kind == ItemKind.PHONE) {
+            entries += ShelfMenuEntry(tr("اتصال", "Call"), {
+                detected.value.let { startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it)))) }
+            }, iconRes = android.R.drawable.ic_menu_call)
+            entries += ShelfMenuEntry("WhatsApp", {
+                detected.value.let { startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(it))) }
+            }, iconRes = android.R.drawable.ic_menu_send)
         }
-        popup.show()
+        if (detected?.kind == ItemKind.EMAIL) entries += ShelfMenuEntry(tr("مراسلة", "Email"), {
+            detected.value.let { startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it))) }
+        }, iconRes = android.R.drawable.ic_dialog_email)
+        if (item.imagePath != null) entries += ShelfMenuEntry(tr("مشاركة الصورة", "Share image"), {
+            item.imagePath?.let { startExternal(ImageStore.shareIntent(ctx, it)) }
+        }, iconRes = android.R.drawable.ic_menu_share)
+        showMenuPanel(tr("إدارة الكارت", "Card actions"), entries)
     }
 
     private fun buildTopRow(
@@ -3000,9 +3056,10 @@ class ShelfController(
 
         val trash = TrashView(ctx)
         val size = px(30)
-        val tp = FrameLayout.LayoutParams(size, size, Gravity.CENTER_VERTICAL or Gravity.LEFT)
-        tp.leftMargin = px(20)
-        tp.rightMargin = px(20)
+        val initialTrashGravity = if (Lang.isAr()) Gravity.RIGHT else Gravity.LEFT
+        val tp = FrameLayout.LayoutParams(size, size, Gravity.CENTER_VERTICAL or initialTrashGravity)
+        tp.marginStart = px(20)
+        tp.marginEnd = px(20)
         trash.layoutParams = tp
         trash.progress = 0f
         frame.addView(trash)
@@ -3016,13 +3073,14 @@ class ShelfController(
         frame.onProgress = { p, dir ->
             redBg.alpha = p * 0.95f
             trash.progress = p
-            redDrawable.orientation = if (dir > 0) {
+            val swipeTowardLeft = (dir > 0) xor Lang.isAr()
+            redDrawable.orientation = if (swipeTowardLeft) {
                 GradientDrawable.Orientation.LEFT_RIGHT
             } else {
                 GradientDrawable.Orientation.RIGHT_LEFT
             }
             val params = trash.layoutParams as FrameLayout.LayoutParams
-            val g = Gravity.CENTER_VERTICAL or (if (dir > 0) Gravity.LEFT else Gravity.RIGHT)
+            val g = Gravity.CENTER_VERTICAL or (if (swipeTowardLeft) Gravity.LEFT else Gravity.RIGHT)
             if (params.gravity != g) {
                 params.gravity = g
                 trash.layoutParams = params
@@ -3117,8 +3175,13 @@ class ShelfController(
             content.textSize = sz(14f)
             content.maxLines = 3
             content.ellipsize = TextUtils.TruncateAt.END
+            content.textDirection = if (det.kind == ItemKind.LINK || det.kind == ItemKind.EMAIL || det.kind == ItemKind.PHONE) {
+                View.TEXT_DIRECTION_LTR
+            } else {
+                View.TEXT_DIRECTION_FIRST_STRONG
+            }
         }
-        content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
+        content.setPaddingRelative(0, px(if (compact) 4 else 6), 0, px(2))
         card.addView(content)
         card.addView(buildMeta(item, color, dimmed))
 
@@ -3233,8 +3296,9 @@ class ShelfController(
         val count = items.count { it.groupId == m.id }
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(12), px(8), px(8), px(8))
+        row.setPaddingRelative(px(12), px(8), px(8), px(8))
         val bg = GradientDrawable()
         bg.cornerRadius = px(12).toFloat()
         bg.setColor(withAlpha(MANUAL_COLOR, 0x26))
@@ -3259,8 +3323,9 @@ class ShelfController(
     private fun previewLine(mem: ShelfItem, color: Int): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
+        row.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(px(6), px(2), px(6), px(2))
+        row.setPaddingRelative(px(6), px(2), px(6), px(2))
 
         val kind = if (mem.imagePath == null) detectOf(mem.text).kind else null
         if (kind == ItemKind.PHONE) {
@@ -3300,6 +3365,11 @@ class ShelfController(
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         tv.setTextColor(cardForeground(color, if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor))
         tv.ellipsize = TextUtils.TruncateAt.END
+        tv.textDirection = if (kind == ItemKind.LINK || kind == ItemKind.EMAIL || kind == ItemKind.PHONE) {
+            View.TEXT_DIRECTION_LTR
+        } else {
+            View.TEXT_DIRECTION_FIRST_STRONG
+        }
         row.addView(tv)
         return row
     }
@@ -3322,7 +3392,8 @@ class ShelfController(
 
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(px(6), px(6), px(6), px(2))
+        box.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        box.setPaddingRelative(px(6), px(6), px(6), px(2))
         val boxBg = GradientDrawable()
         boxBg.cornerRadius = ShelfStyle.cardCornerDp * dp + px(2)
         boxBg.setColor(withAlpha(color, 0x1A))
@@ -3343,8 +3414,8 @@ class ShelfController(
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
-        // RTL places the group title at the far right and the count at the far left.
-        topLine.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        // Mirror the complete group header with the active app locale.
+        topLine.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
@@ -3372,7 +3443,9 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
-        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        titleView.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        titleView.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        titleView.gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
         topLine.addView(titleView)
         topLine.addView(chev)
 
@@ -3416,41 +3489,42 @@ class ShelfController(
         ungroup.setTextColor(groupForeground(color, ShelfStyle.subTextColor, 3.0))
         configureActionTarget(ungroup, tr("خيارات المجموعة", "Group options"))
         ungroup.setOnClickListener {
-            val popup = PopupMenu(ctx, ungroup)
-            val pasteAction = popup.menu.add(tr("لصق التالي", "Paste next"))
-            val noteAction = popup.menu.add(tr("ملاحظة المجموعة", "Group note"))
+            val entries = ArrayList<ShelfMenuEntry>()
+            entries += ShelfMenuEntry(tr("تعديل اسم المجموعة", "Rename group"), {
+                openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
+            }, iconRes = android.R.drawable.ic_menu_edit)
+            entries += ShelfMenuEntry(tr("لصق عناصر المجموعة", "Paste group items"), {
+                pasteNext(members)
+            }, iconRes = android.R.drawable.ic_menu_upload)
+            entries += ShelfMenuEntry(tr("ملاحظة المجموعة", "Group note"), {
+                openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
+            }, iconRes = android.R.drawable.ic_menu_edit)
             val actionItems = members.map { detectOf(it.text) }.filter {
                 it.kind == ItemKind.PHONE || it.kind == ItemKind.LINK || it.kind == ItemKind.EMAIL
-            }.distinctBy { it.value }
+            }.distinctBy { it.kind to it.value }
             actionItems.forEach { detected ->
                 when (detected.kind) {
                     ItemKind.PHONE -> {
-                        popup.menu.add(tr("اتصال: ", "Call: ") + detected.value).setOnMenuItemClickListener {
-                            startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(detected.value)))); true
-                        }
-                        popup.menu.add("WhatsApp: " + detected.value).setOnMenuItemClickListener {
-                            startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(detected.value))); true
-                        }
+                        entries += ShelfMenuEntry(tr("اتصال: ", "Call: ") + detected.value, {
+                            startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(detected.value))))
+                        }, iconRes = android.R.drawable.ic_menu_call)
+                        entries += ShelfMenuEntry("WhatsApp: " + detected.value, {
+                            startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(detected.value)))
+                        }, iconRes = android.R.drawable.ic_menu_send)
                     }
-                    ItemKind.LINK -> popup.menu.add(tr("فتح الرابط: ", "Open link: ") + detected.value.take(32)).setOnMenuItemClickListener {
-                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(detected.value))); true
-                    }
-                    ItemKind.EMAIL -> popup.menu.add(tr("مراسلة: ", "Email: ") + detected.value).setOnMenuItemClickListener {
-                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + detected.value))); true
-                    }
+                    ItemKind.LINK -> entries += ShelfMenuEntry(tr("فتح الرابط: ", "Open link: ") + detected.value.take(36), {
+                        startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(detected.value)))
+                    }, iconRes = android.R.drawable.ic_menu_view)
+                    ItemKind.EMAIL -> entries += ShelfMenuEntry(tr("مراسلة: ", "Email: ") + detected.value, {
+                        startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + detected.value)))
+                    }, iconRes = android.R.drawable.ic_dialog_email)
                     else -> Unit
                 }
             }
-            val ungroupAction = popup.menu.add(tr("فك المجموعة", "Ungroup"))
-            popup.setOnMenuItemClickListener { item ->
-                when (item) {
-                    pasteAction -> pasteNext(members)
-                    noteAction -> openNameDialog(GroupNameActivity.MODE_NOTE, id, groupNote)
-                    ungroupAction -> HistoryRepository.ungroup(id)
-                }
-                true
-            }
-            popup.show()
+            entries += ShelfMenuEntry(tr("فك المجموعة", "Ungroup"), {
+                HistoryRepository.ungroup(id)
+            }, ShelfStyle.deleteColorStart, iconRes = android.R.drawable.ic_menu_close_clear_cancel)
+            showMenuPanel(tr("إدارة المجموعة", "Group actions"), entries)
         }
         ungroup.setPadding(px(3), 0, px(3), 0)
         topLine.addView(ungroup)
@@ -3465,8 +3539,7 @@ class ShelfController(
         del.setPadding(px(3), 0, px(3), 0)
         topLine.addView(del)
 
-        // Keep the group title (for example, "Best of") on the right and
-        // the item count on the far left of the same compact header row.
+        // Locale direction mirrors title and metadata placement as one component.
         val meta = TextView(ctx)
         meta.text = tr("${members.size} عناصر", "${members.size} items")
         meta.textSize = 10f
@@ -3494,7 +3567,9 @@ class ShelfController(
         progress.text = tr("لصق " + done + "/" + members.size, "Paste " + done + "/" + members.size)
         progress.textSize = 10.5f
         progress.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
+        progress.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         progress.gravity = Gravity.END
+        progress.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
         progress.setPadding(0, px(1), px(2), 0)
         progress.isClickable = true
         progress.setOnClickListener { toggleGroup(id) }

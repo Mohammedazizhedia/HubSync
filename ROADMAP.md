@@ -800,3 +800,89 @@ All recent code changes that affect the shelf header or group header are **EXPER
 - [x] Corrected the open-shelf control insertion order to Groups → My Notes → Settings → Close → overflow; overflow remains a separate final control.
 - [ ] Exact-head CI for source commit `d593f1c76209f372e5fc9cb0cad006a34b03c8d9`.
 - [ ] Visual review at compact phone and tablet widths. This small order correction does not close the header visual pass or approve any new visual treatment.
+
+### P4 — shelf management UX implementation checkpoint — 2026-12-18
+
+- [x] Preserve locale-aware RTL/LTR direction in the in-frame management menu, its search field, menu rows, and naming dialog input/actions.
+- [x] Convert item and group management from system PopupMenu overlays to the shelf's bounded in-frame menu surface so actions remain contained by the open shelf frame.
+- [x] Expose Rename card and Rename group in their respective action menus; retain existing long-press rename affordances on the card-name/title surface and group title.
+- [x] Add compact icon+label rows with 48dp minimum action height, icon tinting, two-line safe labels, and menu width capped to the shelf frame.
+- [ ] Verify Android compilation, JVM tests, XML validation, and instrumentation on this exact branch head.
+- [ ] Review screenshots on narrow RTL phone, LTR phone, and tablet; verify long labels/URLs, menu scrolling, and touch-target placement.
+
+**Evidence boundary:** source changes are committed on `feat/shelf-ux-rtl-management-2026-12-18`. No CI run, emulator screenshot, or physical-device validation is claimed yet. The existing card/group long-press gestures remain intact; long-press rename is on the dedicated card title/name surface and group title to avoid stealing the card-wide long-press drag gesture.
+
+### P4 — Mirror layout requirement — 2026-12-18
+
+- [ ] Implement a true mirrored layout across Arabic RTL and English LTR for the shelf header, item cards, group cards, action clusters, menus, and naming dialog; changing locale must mirror spatial order/alignment, not only text gravity.
+- [ ] Replace hard-coded physical LEFT/RIGHT and forced RTL placements in affected shelf surfaces with direction-aware START/END behavior where mirroring is intended.
+- [ ] Preserve semantic direction for user content that must not mirror (URLs, email addresses, phone numbers, and Latin identifiers); keep those values readable LTR while their containing controls mirror.
+- [ ] Verify both directions at compact phone and tablet widths, including drag handles, overflow/menu anchoring, expand/collapse, rename, and action hit targets.
+
+**Acceptance rule:** Arabic and English layouts must be spatial mirrors of the same component hierarchy, while content semantics and interaction behavior remain unchanged. Locale-aware text alignment alone does not satisfy Mirror. This requirement is now part of the P4 UX scope; implementation and visual verification remain open.
+
+
+### P4 — Mirror implementation checkpoint — 2026-12-18
+
+- [x] Mirror the open shelf header, category strip, selection controls, undo bar, and group-header ordering from the app locale direction.
+- [x] Mirror swipe-to-dismiss reveal placement and animation direction for RTL/LTR while preserving the same dismiss gesture and callback.
+- [x] Mirror group containers and collapsed preview rows; keep URLs, email addresses, phone numbers, OTP values, and Latin identifiers readable LTR.
+- [x] Use relative start/end padding in the mirrored shelf surfaces touched by this pass.
+- [ ] Exact-head Android Debug/Release build, JVM tests, XML validation, and instrumentation.
+- [ ] Screenshot review on compact RTL phone, LTR phone, and tablet; verify header/menu anchoring, card/group hierarchy, drag, expand/collapse, and action hit targets.
+
+**Evidence boundary:** implementation commits b4d67b244819d8bef8cd7a8729839edfaf53f117 and 368562748568300b6f4a7d92cf9f0b8a8a495849 are on the PR #6 branch. This is not a verified visual or build pass. The floating-window screen gravity remains physical so saved edge docking/drag coordinates do not unexpectedly jump when locale changes; only the in-shelf layout and swipe affordance mirror.
+
+
+### P4 — Mirror swipe callback compile correction — 2026-12-18
+
+- [x] Remove a duplicate local `swipeTowardLeft` declaration in the swipe progress callback; the callback now uses the single locale-aware direction value calculated before configuring the reveal gradient and trash placement.
+- [ ] Re-run exact-head Debug/Release, JVM tests, XML validation, and instrumentation.
+- [ ] Complete RTL/LTR phone and tablet screenshot review.
+
+**Evidence boundary:** correction committed as `8af1a9e23fc2576543c51e8564aec4b427a2b4f6` on PR #6. The prior workflow run was cancelled and predates this correction; no validation result is claimed for this commit.
+
+
+### P4 — Prepared preset contrast correction — 2026-12-18
+
+- [x] Raise the six dark preset panel/handle/menu opacity defaults so the intended dark surfaces remain stable over both light and dark host apps while retaining each preset's own hue and accent.
+- [x] Resolve shelf, card, group, drop-state, and menu foregrounds against composited light and dark host backdrops instead of treating translucent colors as opaque RGB values.
+- [x] Raise the small preset-preview card label target from 3:1 to 4.5:1.
+- [x] Expand `PresetPaletteContrastTest` to check panel, card, menu, group, and secondary text across light/dark host backdrops for Classic, Ocean, Graphite, Aurora, Frost, Emerald, Professional, and Day.
+- [ ] Exact-head CI and instrumentation result.
+- [ ] Visual review of all six prepared presets plus Day on phone/tablet; confirm the increased opacity still matches the intended appearance.
+
+**Evidence boundary:** source commits are on PR #6. Contrast tests are authored but not yet reported as executed; visual approval is still pending.
+
+
+### P4 — Contrast surface-model refinement — 2026-12-18
+
+- [x] Card contrast now evaluates the actual card gradient stops (highlight, fill, end fill, and lower shade) over both host extremes.
+- [x] Group contrast now evaluates the same four gradient stops used by the rendered group container instead of a stale flat-fill approximation.
+- [x] Instrumentation assertions now cover those rendered card/group stops in addition to panel and menu surfaces.
+- [ ] CI must execute against the final PR head; the available run for the earlier contrast commit was cancelled by a later branch update, and no run is currently associated with the final head.
+- [ ] Visual review remains open.
+
+**Latest implementation commits:** `24d686c` (contrast surface calculation and preset opacity), `4453f01` (preview label target), `f66635c` (contrast tests), `07ceb48` (rendered card/group surface alignment), `101c490` (expanded rendered-stop assertions). The current branch head may include the subsequent roadmap checkpoint. No build/test success is claimed.
+
+
+### P4 — Group contrast model correction — 2026-12-18
+
+- [x] Correct group foreground resolution to composite text against the actual translucent solid group fill rendered by `buildGroup` (`0x1A` alpha), not a gradient that is not present in the UI.
+- [x] Expand instrumentation coverage across seven representative group hues for every prepared preset and Day, over light and dark host backdrops.
+- [ ] Exact-head CI, including Android instrumentation, must complete successfully.
+- [ ] Visual review of group cards and all prepared presets remains open.
+
+**Evidence boundary:** source commits `0b60905a7aecfece7d80865393e2f4e62a12bd8f` and `07b22f4284d389ea45e130efc747042d0a93d9d1`. Previous CI run was started before these commits and cannot validate them.
+
+
+### P4 — Exact-head CI checkpoint — 2026-12-18
+
+- [x] Exact PR-head commit `4d0e6c6e82b9daeba1357f639a6a80b93579ec08`: Android Debug build passed.
+- [x] Exact PR-head commit: persistent-signed Release build passed.
+- [x] Exact PR-head commit: JVM Unit Tests passed.
+- [x] Exact PR-head commit: Android resource XML validation passed.
+- [x] Build 333 Debug and Release artifacts uploaded by workflow run `50293449296`.
+- [ ] Android API 34 instrumentation job remains in progress; do not close this gate until its final conclusion is successful.
+- [ ] Visual review remains open: compact RTL phone, LTR phone, tablet; all presets plus Day.
+- [ ] PR #6 remains Draft/Open; no merge or release approval implied.

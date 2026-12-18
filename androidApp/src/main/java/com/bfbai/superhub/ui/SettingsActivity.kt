@@ -229,7 +229,8 @@ private fun PreviewCard(
         )
     }
     val readableText = Color(Palette.readableForeground(cardSurfaces, ShelfStyle.textColor, 4.5))
-    val readableLabel = Color(Palette.readableForeground(cardSurfaces, color.toArgb(), 3.0))
+    // Small labels use the normal WCAG text target, not the large-text 3:1 target.
+    val readableLabel = Color(Palette.readableForeground(cardSurfaces, color.toArgb(), 4.5))
     val fillColor = Color(fill)
     val cardBrush = if (ShelfStyle.cardGradient) {
         Brush.verticalGradient(
