@@ -671,13 +671,11 @@ class ShelfController(
         }
 
         topBar.orientation = LinearLayout.HORIZONTAL
-        topBar.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         topBar.gravity = Gravity.CENTER_VERTICAL
-        topBar.setPaddingRelative(px(14), px(6), px(6), 0)
+        topBar.setPadding(px(14), px(6), px(6), 0)
 
         val titleBox = LinearLayout(ctx)
         titleBox.orientation = LinearLayout.VERTICAL
-        titleBox.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         titleBox.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         titleTv.text = "HubSync"
         titleTv.textSize = 16f
@@ -717,23 +715,15 @@ class ShelfController(
         menuBtn.textSize = 22f
         menuBtn.gravity = Gravity.CENTER
         menuBtn.setPadding(px(12), px(6), px(12), px(6))
-        menuBtn.contentDescription = tr("المزيد من الخيارات", "More options")
         menuBtn.setOnClickListener {
             if (customMenu != null) hideCustomMenu() else showCustomMenu()
         }
-        listOf(
-            groupsBtn to tr("المجموعات", "Groups"),
-            notesBtn to tr("ملاحظاتي", "My Notes"),
-            settingsBtn to tr("الإعدادات", "Settings"),
-            closeBtn to tr("إغلاق الرف", "Close shelf"),
-            menuBtn to tr("المزيد من الخيارات", "More options")
-        ).forEach { (control, description) -> configureActionTarget(control, description) }
         topBar.addView(titleBox)
+        topBar.addView(menuBtn)
         topBar.addView(groupsBtn)
         topBar.addView(notesBtn)
         topBar.addView(settingsBtn)
         topBar.addView(closeBtn)
-        topBar.addView(menuBtn)
 
         closedTile.orientation = LinearLayout.VERTICAL
         closedTile.gravity = Gravity.CENTER
@@ -3128,66 +3118,7 @@ class ShelfController(
             content.ellipsize = TextUtils.TruncateAt.END
         }
         content.setPadding(0, px(if (compact) 4 else 6), 0, px(2))
-        if (det.kind == ItemKind.LINK || det.kind == ItemKind.PHONE || det.kind == ItemKind.EMAIL) {
-            content.textDirection = View.TEXT_DIRECTION_LTR
-        }
-
-        // Keep direct type actions beside the value, inside the card; the card itself
-        // remains the paste/select surface and the action targets consume their own taps.
-        val contentRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
-            gravity = Gravity.CENTER_VERTICAL
-            clipChildren = true
-            clipToPadding = true
-        }
-        fun addInlineAction(glyph: String, description: String, action: () -> Unit) {
-            val actionView = TextView(ctx).apply {
-                text = glyph
-                textSize = 18f
-                setTextColor(cardForeground(color, dimmed = dimmed))
-                configureActionTarget(this, description)
-                setOnClickListener { action() }
-            }
-            val actionParams = LinearLayout.LayoutParams(px(40), px(40))
-            actionParams.marginEnd = px(2)
-            contentRow.addView(actionView, actionParams)
-        }
-        when (det.kind) {
-            ItemKind.PHONE -> {
-                addInlineAction("☎", tr("اتصال", "Call")) {
-                    startExternal(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(det.value))))
-                }
-                val whatsappAction = ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_whatsapp)
-                    scaleType = ImageView.ScaleType.CENTER_INSIDE
-                    setPadding(px(9), px(9), px(9), px(9))
-                    setMinimumWidth(px(40))
-                    setMinimumHeight(px(40))
-                    contentDescription = tr("واتساب", "WhatsApp")
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        startExternal(Intent(Intent.ACTION_VIEW, whatsappUri(det.value)))
-                    }
-                }
-                val whatsappParams = LinearLayout.LayoutParams(px(40), px(40))
-                whatsappParams.marginEnd = px(2)
-                contentRow.addView(whatsappAction, whatsappParams)
-            }
-            ItemKind.LINK -> addInlineAction("↗", tr("فتح الرابط", "Open link")) {
-                startExternal(Intent(Intent.ACTION_VIEW, Uri.parse(det.value)))
-            }
-            ItemKind.EMAIL -> addInlineAction("✉", tr("إرسال بريد", "Send email")) {
-                startExternal(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + det.value)))
-            }
-            else -> Unit
-        }
-        contentRow.addView(
-            content,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        card.addView(contentRow)
+        card.addView(content)
         card.addView(buildMeta(item, color, dimmed))
 
         card.isClickable = true
@@ -3327,37 +3258,43 @@ class ShelfController(
     private fun previewLine(mem: ShelfItem, color: Int): View {
         val row = LinearLayout(ctx)
         row.orientation = LinearLayout.HORIZONTAL
-        row.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(px(6), px(2), px(6), px(2))
 
         val kind = if (mem.imagePath == null) detectOf(mem.text).kind else null
-        val glyph = when {
-            mem.imagePath != null -> "▧"
-            kind == ItemKind.PHONE -> "☎"
-            kind == ItemKind.LINK -> "↗"
-            kind == ItemKind.EMAIL -> "✉"
-            kind == ItemKind.OTP -> "⌁"
-            else -> "•"
+        if (kind == ItemKind.PHONE) {
+            val whatsappMark = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_whatsapp)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = tr("واتساب", "WhatsApp")
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(whatsappMark, iconParams)
+        } else {
+            val glyph = when {
+                mem.imagePath != null -> "▧"
+                kind == ItemKind.LINK -> "↗"
+                kind == ItemKind.EMAIL -> "✉"
+                kind == ItemKind.OTP -> "⌁"
+                else -> "•"
+            }
+            val mark = TextView(ctx).apply {
+                text = glyph
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(groupForeground(color, color, 3.0))
+            }
+            val iconParams = LinearLayout.LayoutParams(px(18), px(18))
+            iconParams.marginEnd = px(8)
+            row.addView(mark, iconParams)
         }
-        val mark = TextView(ctx).apply {
-            text = glyph
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(groupForeground(color, color, 3.0))
-        }
-        val iconParams = LinearLayout.LayoutParams(px(18), px(18))
-        iconParams.marginEnd = px(8)
-        row.addView(mark, iconParams)
 
         val tv = TextView(ctx)
         val base = if (mem.imagePath != null) tr("[صورة]", "[image]") else mem.text.replace('\n', ' ').trim()
         val clipped = if (base.length > 44) base.substring(0, 44) + "…" else base
         tv.text = (if (mem.pastedAt > 0L) "✓ " else "") + clipped
         tv.textSize = sz(13f)
-        if (kind == ItemKind.LINK || kind == ItemKind.PHONE || kind == ItemKind.EMAIL) {
-            tv.textDirection = View.TEXT_DIRECTION_LTR
-        }
         tv.maxLines = 1
         tv.typeface = ShelfStyle.tf(Typeface.NORMAL)
         tv.setTextColor(cardForeground(color, if (mem.pastedAt > 0L) ShelfStyle.subTextColor else ShelfStyle.textColor))
@@ -3405,8 +3342,8 @@ class ShelfController(
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
-        // Follow the active locale: group title starts at the leading edge, count at the trailing edge.
-        topLine.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+        // RTL places the group title at the far right and the count at the far left.
+        topLine.layoutDirection = View.LAYOUT_DIRECTION_RTL
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
@@ -3420,7 +3357,7 @@ class ShelfController(
         titleView.textSize = sz(16f)
         titleView.setTextColor(groupForeground(color))
         titleView.typeface = ShelfStyle.tf(Typeface.BOLD)
-        titleView.maxLines = 1
+        titleView.maxLines = 2
         titleView.minHeight = px(44)
         titleView.gravity = Gravity.CENTER_VERTICAL
         titleView.setPadding(px(4), px(2), px(4), px(2))
@@ -3434,8 +3371,7 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
-        titleView.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
-        titleView.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         topLine.addView(titleView)
         topLine.addView(chev)
 
