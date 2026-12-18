@@ -672,8 +672,9 @@ class ShelfController(
         }
 
         topBar.orientation = LinearLayout.HORIZONTAL
+        topBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         topBar.gravity = Gravity.CENTER_VERTICAL
-        topBar.setPadding(px(14), px(6), px(6), 0)
+        topBar.setPaddingRelative(px(14), px(6), px(6), 0)
 
         val titleBox = LinearLayout(ctx)
         titleBox.orientation = LinearLayout.VERTICAL
@@ -761,21 +762,25 @@ class ShelfController(
         categoryBar.isHorizontalScrollBarEnabled = false
         categoryBar.overScrollMode = View.OVER_SCROLL_NEVER
         categoryRow.orientation = LinearLayout.HORIZONTAL
+        categoryRow.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         categoryRow.gravity = Gravity.CENTER_VERTICAL
         categoryRow.setPadding(px(10), px(2), px(10), px(2))
         categoryBar.addView(categoryRow)
 
         selectBar.orientation = LinearLayout.HORIZONTAL
+        selectBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         selectBar.gravity = Gravity.CENTER_VERTICAL
         selectBar.setPadding(px(12), px(4), px(8), px(4))
         selectCountTv.textSize = 13f
         selectCountTv.setPadding(0, 0, px(8), 0)
         selectScroll.isHorizontalScrollBarEnabled = false
         selectRow.orientation = LinearLayout.HORIZONTAL
+        selectRow.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 
         undoBar.orientation = LinearLayout.HORIZONTAL
+        undoBar.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         undoBar.gravity = Gravity.CENTER_VERTICAL
-        undoBar.setPadding(px(14), px(8), px(8), px(8))
+        undoBar.setPaddingRelative(px(14), px(8), px(8), px(8))
         undoBar.visibility = View.GONE
 
         dropTv.gravity = Gravity.CENTER
@@ -3035,9 +3040,10 @@ class ShelfController(
 
         val trash = TrashView(ctx)
         val size = px(30)
-        val tp = FrameLayout.LayoutParams(size, size, Gravity.CENTER_VERTICAL or Gravity.LEFT)
-        tp.leftMargin = px(20)
-        tp.rightMargin = px(20)
+        val initialTrashGravity = if (Lang.isAr()) Gravity.RIGHT else Gravity.LEFT
+        val tp = FrameLayout.LayoutParams(size, size, Gravity.CENTER_VERTICAL or initialTrashGravity)
+        tp.marginStart = px(20)
+        tp.marginEnd = px(20)
         trash.layoutParams = tp
         trash.progress = 0f
         frame.addView(trash)
@@ -3051,13 +3057,15 @@ class ShelfController(
         frame.onProgress = { p, dir ->
             redBg.alpha = p * 0.95f
             trash.progress = p
-            redDrawable.orientation = if (dir > 0) {
+            val swipeTowardLeft = (dir > 0) xor Lang.isAr()
+            redDrawable.orientation = if (swipeTowardLeft) {
                 GradientDrawable.Orientation.LEFT_RIGHT
             } else {
                 GradientDrawable.Orientation.RIGHT_LEFT
             }
             val params = trash.layoutParams as FrameLayout.LayoutParams
-            val g = Gravity.CENTER_VERTICAL or (if (dir > 0) Gravity.LEFT else Gravity.RIGHT)
+                val swipeTowardLeft = (dir > 0) xor Lang.isAr()
+            val g = Gravity.CENTER_VERTICAL or (if (swipeTowardLeft) Gravity.LEFT else Gravity.RIGHT)
             if (params.gravity != g) {
                 params.gravity = g
                 trash.layoutParams = params
@@ -3378,8 +3386,8 @@ class ShelfController(
         head.setPadding(px(4), px(1), px(4), px(3))
         val topLine = LinearLayout(ctx)
         topLine.orientation = LinearLayout.HORIZONTAL
-        // RTL places the group title at the far right and the count at the far left.
-        topLine.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        // Mirror the complete group header with the active app locale.
+        topLine.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         topLine.gravity = Gravity.CENTER_VERTICAL
 
         val chev = TextView(ctx)
@@ -3407,7 +3415,9 @@ class ShelfController(
             openNameDialog(GroupNameActivity.MODE_RENAME, id, explicit ?: title)
             true
         }
-        titleView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        titleView.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        titleView.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        titleView.gravity = if (Lang.isAr()) Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.LEFT or Gravity.CENTER_VERTICAL
         topLine.addView(titleView)
         topLine.addView(chev)
 
@@ -3501,8 +3511,7 @@ class ShelfController(
         del.setPadding(px(3), 0, px(3), 0)
         topLine.addView(del)
 
-        // Keep the group title (for example, "Best of") on the right and
-        // the item count on the far left of the same compact header row.
+        // Locale direction mirrors title and metadata placement as one component.
         val meta = TextView(ctx)
         meta.text = tr("${members.size} عناصر", "${members.size} items")
         meta.textSize = 10f
@@ -3530,7 +3539,9 @@ class ShelfController(
         progress.text = tr("لصق " + done + "/" + members.size, "Paste " + done + "/" + members.size)
         progress.textSize = 10.5f
         progress.setTextColor(groupForeground(color, if (done == members.size) ShelfStyle.accent else ShelfStyle.subTextColor))
+        progress.layoutDirection = if (Lang.isAr()) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         progress.gravity = Gravity.END
+        progress.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
         progress.setPadding(0, px(1), px(2), 0)
         progress.isClickable = true
         progress.setOnClickListener { toggleGroup(id) }
