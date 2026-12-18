@@ -198,3 +198,16 @@ This section supersedes earlier statements above where the implementation status
 - HUBSYNC2 transport integration, explicit legacy pairing migration, and physical two-device acceptance remain blocked.
 
 The current consolidated gap list and execution order are maintained in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.md`.
+
+## Operational decision checkpoint — 2026-12-18
+
+The source audit and CI state were rechecked against PR #5 head `62dc24fe0d50b9980c4214086f43c655929981f1`. Six commits after source checkpoint `c7d6f9e8832a6558997167d83b7b722ccda6851c` change documentation only.
+
+- Build job in run `50142848511`: Debug, persistent-signed Release, XML validation, and JVM Unit Tests passed.
+- Android instrumentation retry job `154862211750`: currently in progress at Android SDK setup; emulator installation and instrumentation have not started. No Android instrumentation pass is claimed.
+- No Android Keystore API in this implementation supplies a general-purpose monotonic counter. A local HMAC-protected epoch file remains rollbackable with an older valid snapshot. Do not ship a claimed anti-rollback guarantee based on it.
+- Before implementation, choose and threat-model one of: (a) a trusted external/online witness that stores the latest epoch, including offline availability and privacy implications; or (b) an explicit user-confirmed re-pair/recovery policy that discards old trust and requires fresh fingerprints after loss/rollback suspicion. If offline use is mandatory, explicitly accept that fully privileged restoration of both app-private state and the corresponding device security state cannot be cryptographically excluded by this software design.
+- Keep the current replay journal fail-closed at 256 until that decision is reviewed. Do not clear IDs, rotate its key, or add a plain local counter.
+- ACK outbox expiry/retention is a separate required change. Implement it only with versioned authenticated persistence migration, bounded cleanup semantics, restart/lost-receipt tests, and no premature ACK deletion.
+
+The pairing UI and LAN/Relay transport remain HUBSYNC1. No HUBSYNC2 UI or transport should be enabled until the trust and identity integration gates are complete.
