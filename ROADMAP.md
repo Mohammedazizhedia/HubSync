@@ -734,3 +734,18 @@ Current evidence is consolidated in `docs/HUBSYNC2_SOURCE_GAP_AUDIT_2026-12-17.m
 - The next UI implementation batch is the **header**, followed by item-card header, then group-card cleanup; these are sequential because they share layout and RTL width constraints.
 - The three passes form one visual closure milestone and will be reported as complete only after exact-head CI and screenshot/layout review. No date-based promise is made before those gates; progress is tracked by these bounded passes.
 - Keep PR #5 Draft. Do not merge, release, issue APK, change application ID/signing identity, or alter clipboard/group data behavior as part of the visual work.
+
+
+### P4 — user correction and expanded card-content requirements — 2026-12-18
+
+**Visual authority correction:** the user explicitly rejected the proposed black matte arch/canopy and gold edge. That treatment is NOT approved and must not be implemented. P4 is limited to improving the existing HubSync visual language and card hierarchy; do not invent a new header silhouette, palette, frame, or ornament.
+
+**Additional item/group requirements:**
+- Keep item-card content/action lists inside the card's own clipped bounds, including while expanded; no URL, label, icon, or action may paint outside the card/list frame.
+- Render recognizable type-specific imagery/icons for actions and content (e.g. WhatsApp uses its WhatsApp mark; website/link uses a link/web mark; image, file, email and phone each use their matching visual). Use existing licensed/project assets where present; do not substitute a generic bullet for every type.
+- Present each list entry as its own compact sub-card/tile so the overall card reads as an orderly collection, with consistent spacing, corner treatment, contrast and touch target.
+- Long URLs must be constrained to the tile width and ellipsized/wrapped safely; opening happens through the tile action. Expanded lists must remain clipped/scroll within their parent card.
+- Apply the same RTL/LTR and mirrored-layout rules to the outer card, inner tiles, icon/text order, action clusters and overflow handling. Test Arabic, English, mixed text, long URLs, narrow phone and tablet widths.
+- Preserve all existing clipboard, group, paste, drag, swipe, pin, delete, privacy and sync behavior. UI-only change unless a separate reviewed requirement is raised.
+
+**Closed sequence:** header hierarchy (without unapproved canopy) → item-card header and inner content tiles → group-card header and contained child/list tiles → artifact cleanup → exact-head CI and visual layout evidence. Do not mark complete from source edits alone.
